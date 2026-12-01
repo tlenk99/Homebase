@@ -420,6 +420,22 @@ input[type=file]{font-size:14px;max-width:100%}
 .pet-sub.warn b{color:var(--warn)}
 .pet-top .link{background:none;border:0;color:var(--accent);font-weight:600;font-size:14px;padding:4px 0;align-self:flex-start}
 
+/* alert settings */
+.agroup{margin:0 2px 8px;font-family:var(--font-display);font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.arow{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line);min-height:56px}
+.card>.arow:first-child{border-top:0}
+.at{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.at b{font-weight:500}
+.at span{font-size:13px;color:var(--muted)}
+.arow.off .at b{color:var(--muted)}
+.rt{display:flex;align-items:center;gap:8px;flex:none}
+select.tsel{width:auto;min-height:36px;padding:6px 28px 6px 10px;font-size:15px;font-weight:600;background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;font-variant-numeric:tabular-nums}
+select.tsel:disabled{opacity:.45}
+.astatus{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.astatus svg{width:18px;height:18px}
+.linkbtn{background:none;border:0;padding:4px 0;font-weight:600;color:var(--accent);text-align:left}
+.linkbtn.danger{color:var(--bad)}
+
 /* sign-in */
 .auth{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:auto;
   padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -445,7 +461,7 @@ input[type=file]{font-size:14px;max-width:100%}
 <body>
 <header class="top"><div class="wrap">
   <div class="brand"><span class="brand-mark" id="brandMark"></span>Homebase</div>
-  <div class="top-right"><div class="faces" id="faces"></div><button class="icon-btn" id="alertBtn" aria-label="Alerts and account"></button><button class="icon-btn" id="themeBtn" aria-label="Change colors"></button></div>
+  <div class="top-right"><div class="faces" id="faces"></div><button class="icon-btn" id="alertBtn" aria-label="Alerts"></button><button class="icon-btn" id="themeBtn" aria-label="Change colors"></button></div>
 </div></header>
 
 <div class="wrap" id="bannerWrap"></div>
@@ -1317,30 +1333,81 @@ function openPetHistory(){
 /* ---------- alerts & account (standalone app) ---------- */
 S.pushStatus=null;
 async function refreshPushStatus(){ try{ S.pushStatus=window.homebase?await window.homebase.push.status():'unsupported'; }catch(e){ S.pushStatus='unsupported'; } schedule(); }
-function openAlerts(){
+/* each person's alert settings, stored at alertprefs/<their id>; the alert service reads the same shape */
+const ALERT_DEFAULTS={morning:{on:true,time:'08:00'},petAm:{on:true,time:'10:00'},petPm:{on:true,time:'19:00'},
+  bills:{on:true,time:'18:00'},date:{on:true,before:120},big:{on:true,days:7},checkin:{on:true,time:'09:00'},
+  note:true,datePlanned:true,assigned:true,liked:false,quiet:{on:true,from:'22:00',to:'06:00'}};
+function mergePrefs(p){ const o=JSON.parse(JSON.stringify(ALERT_DEFAULTS));
+  for(const [k,v] of Object.entries(p||{})) if(k in o) o[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...o[k],...v}:v; return o; }
+const TIME_OPTS=[]; for(let m=0;m<1440;m+=15){ const t=`${pad(Math.floor(m/60))}:${pad(m%60)}`; TIME_OPTS.push([t,fmtTime(t)]); }
+const BEFORE_OPTS=[[60,'1 hr before'],[120,'2 hrs before'],[180,'3 hrs before'],[240,'4 hrs before']];
+const BIG_OPTS=[[1,'1 day before'],[3,'3 days before'],[7,'1 week before'],[14,'2 weeks before']];
+const CHECKIN_OPTS=['07:00','08:00','09:00','10:00','12:00','17:00','19:00'].map(t=>[t,'Mon '+fmtTime(t)]);
+const QUIET_OPTS=[['21:00-06:00','9 PM – 6 AM'],['22:00-06:00','10 PM – 6 AM'],['22:00-07:00','10 PM – 7 AM'],['23:00-06:00','11 PM – 6 AM'],['23:00-07:00','11 PM – 7 AM'],['00:00-07:00','12 AM – 7 AM']];
+async function openAlerts(){
   const hb=window.homebase; if(!hb) return;
-  const box=h('div',{style:'display:flex;flex-direction:column;gap:12px'});
-  const paint=async()=>{
-    const st=await hb.push.status().catch(()=>'unsupported'); S.pushStatus=st; box.replaceChildren();
-    const note=h('p',{class:'form-err',role:'alert'});
-    if(st==='install') box.append(h('div',{class:'card',style:'padding:14px;display:flex;flex-direction:column;gap:8px'},
-      h('b',{text:'First, add Homebase to your Home Screen'}),
-      h('p',{class:'hint',style:'margin:0;font-size:14px',text:'In Safari, tap the Share button, then "Add to Home Screen". Open Homebase from the new icon and come back here. iPhones only send alerts to apps on the Home Screen.'})));
-    else if(st==='unsupported') box.append(h('p',{class:'hint',style:'font-size:14px',text:"This browser can't receive alerts. On iPhone, update to iOS 16.4 or newer and open Homebase from your Home Screen."}));
-    else if(st==='blocked') box.append(h('p',{class:'hint',style:'font-size:14px',text:'Alerts are blocked for Homebase. Turn them on in Settings → Notifications → Homebase.'}));
-    else if(st==='off') box.append(h('button',{class:'btn primary',type:'button',onclick:async ev=>{ ev.currentTarget.disabled=true;
-        try{ await hb.push.enable(); toast('Alerts are on'); }catch(e){ note.textContent=String(e&&e.message)==='blocked'?'Alerts were blocked. You can allow them in Settings → Notifications → Homebase.':"Alerts weren't turned on. Try again."; }
-        paint(); schedule(); }},icon('bell'),'Turn on alerts'),note);
-    else box.append(h('p',{style:'margin:0;font-weight:600',text:'Alerts are on for this phone.'}),
-      h('div',{class:'btn-row'},
-        h('button',{class:'btn',type:'button',onclick:async()=>{ try{ await hb.push.test(); toast('Test alert sent'); }catch(e){ toast("Couldn't send a test alert."); } }},'Send a test alert'),
-        h('button',{class:'btn',type:'button',onclick:async()=>{ await hb.push.disable().catch(()=>{}); toast('Alerts are off'); paint(); schedule(); }},'Turn off')));
-    box.append(h('div',{class:'card',style:'padding:14px'},h('b',{text:"You'll get alerts for"}),
-      h('ul',{style:'margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:4px'},
-        ['New notes and date nights from your partner','Tasks or plans someone adds for you','8 AM summary of your day',`${PET} not walked or fed by 10 AM or 7 PM`,'Bills due tomorrow (6 PM)','Date night 2 hours before','Monday check-in and big days a week ahead'].map(t=>h('li',{text:t})))));
-    box.append(h('button',{class:'btn danger',type:'button',onclick:()=>hb.signOut()},'Sign out'));
+  const ref=S.me&&db?db.doc('alertprefs/'+S.me):null;
+  let prefs=mergePrefs({});
+  try{ const snap=ref?await ref.get():null; if(snap&&snap.exists) prefs=mergePrefs(snap.data()); }catch(e){ /* show defaults */ }
+  let saving=Promise.resolve();
+  const save=()=>{ if(!ref) return; const body=JSON.parse(JSON.stringify(prefs)); saving=saving.then(()=>safe(()=>ref.set(body))); };
+  const partner=personOpts().map(x=>x[0]).find(id=>id!==S.me);
+  const pname=partner?firstName(partner):'your partner';
+  const box=h('div',{class:'alerts',style:'display:flex;flex-direction:column;gap:14px'});
+  const sw=(on,label,fn)=>{ const i=h('input',{type:'checkbox',class:'switch','aria-label':label}); i.checked=!!on; i.addEventListener('change',()=>fn(i.checked)); return i; };
+  const sel=(opts,val,label,fn)=>{ const x=h('select',{class:'tsel','aria-label':label},opts.map(([v,l])=>h('option',{value:String(v),text:l}))); x.value=String(val); x.addEventListener('change',()=>fn(x.value)); return x; };
+  /** One settings row: an on/off switch, plus a picker that is greyed out while the switch is off. */
+  const row=(title,sub,key,picker)=>{
+    const cur=prefs[key], on=typeof cur==='object'?cur.on:cur;
+    const r=h('div',{class:'arow'+(on?'':' off')},h('div',{class:'at'},h('b',{text:title}),sub?h('span',{text:sub}):null));
+    const right=h('div',{class:'rt'});
+    if(picker){ picker.disabled=!on; right.append(picker); }
+    right.append(sw(on,title,v=>{ if(typeof prefs[key]==='object') prefs[key].on=v; else prefs[key]=v; r.classList.toggle('off',!v); if(picker) picker.disabled=!v; save(); }));
+    r.append(right); return r;
   };
-  shell('Alerts & account',box,h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'})); paint();
+  const group=(title,...rows)=>h('div',null,h('h3',{class:'agroup',text:title}),h('div',{class:'card'},rows));
+  const statusBox=h('div');
+  const paintStatus=async()=>{
+    const st=await hb.push.status().catch(()=>'unsupported'); S.pushStatus=st; statusBox.replaceChildren();
+    const note=h('p',{class:'form-err',role:'alert'});
+    if(st==='on') statusBox.append(h('div',{class:'astatus'},icon('bell'),'Alerts are on for this phone'));
+    else if(st==='install') statusBox.append(h('div',{class:'card',style:'padding:14px;display:flex;flex-direction:column;gap:8px'},
+      h('b',{text:'First, add Homebase to your Home Screen'}),
+      h('p',{class:'hint',style:'margin:0;font-size:14px',text:'In Safari, tap Share, then "Add to Home Screen". Open Homebase from the new icon and come back here. iPhones only send alerts to apps on the Home Screen.'})));
+    else if(st==='blocked') statusBox.append(h('p',{class:'hint',style:'font-size:14px;margin:0',text:'Alerts are blocked for Homebase. Turn them on in Settings → Notifications → Homebase.'}));
+    else if(st==='unsupported') statusBox.append(h('p',{class:'hint',style:'font-size:14px;margin:0',text:"This browser can't get alerts. On iPhone, update to iOS 16.4 or newer and open Homebase from the Home Screen."}));
+    else statusBox.append(h('button',{class:'btn primary',type:'button',style:'width:100%',onclick:async ev=>{ ev.currentTarget.disabled=true;
+        try{ await hb.push.enable(); toast('Alerts are on'); }catch(e){ note.textContent=String(e&&e.message)==='blocked'?'Alerts were blocked. You can allow them in Settings → Notifications → Homebase.':"Alerts weren't turned on. Try again."; }
+        paintStatus(); schedule(); }},icon('bell'),'Turn on alerts'),note);
+  };
+  const timeRow=(title,sub,key)=>row(title,sub,key,sel(TIME_OPTS,prefs[key].time,title+' time',v=>{prefs[key].time=v;save();}));
+  const quietSel=sel(QUIET_OPTS,`${prefs.quiet.from}-${prefs.quiet.to}`,'Quiet hours',v=>{ const [f,t]=v.split('-'); prefs.quiet.from=f; prefs.quiet.to=t; save(); });
+  if(!QUIET_OPTS.some(o=>o[0]===`${prefs.quiet.from}-${prefs.quiet.to}`)) quietSel.prepend(h('option',{value:`${prefs.quiet.from}-${prefs.quiet.to}`,text:`${fmtTime(prefs.quiet.from)} – ${fmtTime(prefs.quiet.to)}`}));
+  box.append(statusBox,
+    group('Your daily reminders',
+      timeRow('Morning summary','Your shift, tasks, bills and plans','morning'),
+      timeRow(`${PET} · morning`,'If her walk or breakfast is missing','petAm'),
+      timeRow(`${PET} · evening`,'If her walk or dinner is missing','petPm'),
+      timeRow('Bills due tomorrow','Skips bills on autopay','bills')),
+    group('Plans',
+      row('Date night reminder','Before it starts','date',sel(BEFORE_OPTS,prefs.date.before,'Date night reminder',v=>{prefs.date.before=Number(v);save();})),
+      row('Big days heads-up','Birthdays and your anniversary','big',sel(BIG_OPTS,prefs.big.days,'Big days heads-up',v=>{prefs.big.days=Number(v);save();})),
+      row('Weekly check-in','Until you answer','checkin',sel(CHECKIN_OPTS,prefs.checkin.time,'Weekly check-in time',v=>{prefs.checkin.time=v;save();}))),
+    group(`Right away, when ${pname}…`,
+      row('Leaves you a note','','note'),
+      row('Plans a date night','','datePlanned'),
+      row('Adds something for you','A task or calendar item','assigned'),
+      row('Likes your note','','liked')),
+    group('Quiet hours',row('Hold alerts overnight','They arrive when quiet hours end','quiet',quietSel)),
+    h('div',{class:'card'},
+      h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:'Send a test alert'})),h('button',{class:'btn small',type:'button',onclick:async()=>{
+        if(S.pushStatus!=='on'){ toast('Turn on alerts first'); return; }
+        try{ await hb.push.test(); toast('Test alert sent'); }catch(e){ toast("Couldn't send a test alert."); } }},'Send')),
+      h('div',{class:'arow'},h('button',{class:'linkbtn danger',type:'button',onclick:()=>hb.signOut()},'Sign out')),
+      S.pushStatus==='on'?h('div',{class:'arow'},h('button',{class:'linkbtn',type:'button',onclick:async()=>{ await hb.push.disable().catch(()=>{}); toast('Alerts are off on this phone'); paintStatus(); schedule(); }},'Turn off alerts on this phone')):null),
+    h('p',{class:'hint',style:'margin:0 2px',text:partner?`These are just for you. ${pname}'s settings are separate.`:'These are just for you.'}));
+  shell('Alerts',box,h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+  paintStatus();
 }
 async function pruneNotes(){ const sorted=[...S.notes].sort((a,b)=>String(a.at).localeCompare(String(b.at)));
   for(const n of sorted.slice(0,Math.max(0,sorted.length-60))) await safe(()=>ref('notes',n.id).delete()); }
