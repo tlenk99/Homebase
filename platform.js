@@ -94,16 +94,58 @@ function showNotInvited(email) {
   });
 }
 
+function showConnecting() {
+  const s = screen();
+  s.replaceChildren(el('div', { class: 'auth-card' }, brand(), el('p', { class: 'auth-sub', text: 'Connecting…' })));
+}
+function showOffline() {
+  return new Promise(resolve => {
+    const s = screen();
+    s.replaceChildren(el('div', { class: 'auth-card' }, brand(),
+      el('p', { class: 'auth-sub', text: "Can't reach Homebase right now. Check your connection, then try again." }),
+      el('button', { class: 'btn primary', type: 'button', text: 'Try again', onclick: () => resolve() })));
+  });
+}
+const MEMBER_KEY = 'hb-member';
+function cachedMember(uid) {
+  try { const m = JSON.parse(localStorage.getItem(MEMBER_KEY) || 'null'); return m && m.user_id === uid ? m : null; } catch (e) { return null; }
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const isAuthError = e => e && (e.status === 401 || e.code === 'PGRST301' || e.code === 'PGRST303' || /jwt/i.test(String(e.message || '')));
+
+/** Look up this person's household, riding out a slow network or an expired sign-in.
+ *  Returns the member row, 'not-member', 'signed-out' or 'offline'. */
+async function findMember() {
+  const delays = [0, 600, 1200, 2500, 4000, 6000];
+  for (let i = 0; i < delays.length; i++) {
+    if (delays[i]) await wait(delays[i]);
+    if (i === 1) showConnecting();
+    const { data, error } = await sb.from('members').select('user_id,household,name,color').eq('user_id', session.user.id).maybeSingle();
+    if (data) { try { localStorage.setItem(MEMBER_KEY, JSON.stringify(data)); } catch (e) { /* fine */ } return data; }
+    if (!error) return 'not-member';
+    if (isAuthError(error)) {
+      const r = await sb.auth.refreshSession();
+      if (r.data && r.data.session) session = r.data.session;
+      else if (r.error && !/fetch|network|load failed/i.test(String(r.error.message || r.error.name || ''))) return 'signed-out';
+    }
+  }
+  return 'offline';
+}
+
 const ready = (async () => {
   const { data } = await sb.auth.getSession();
   session = data.session;
   for (;;) {
     if (!session) session = await showSignIn();
-    const { data: m, error } = await sb.from('members').select('user_id,household,name,color').eq('user_id', session.user.id).maybeSingle();
-    if (m) { member = m; household = m.household; break; }
-    if (error) { session = await showSignIn('Couldn\'t reach Homebase. Check your connection and sign in again.'); continue; }
-    await showNotInvited(session.user.email);
-    session = null;
+    const m = await findMember();
+    if (m === 'not-member') { await showNotInvited(session.user.email); session = null; continue; }
+    if (m === 'signed-out') { await sb.auth.signOut().catch(() => {}); session = null; continue; }
+    if (m === 'offline') {
+      const c = cachedMember(session.user.id);
+      if (c) { member = c; household = c.household; break; }   // open with what we have; data syncs when back online
+      await showOffline(); continue;
+    }
+    member = m; household = m.household; break;
   }
   hideScreen();
   // Keep the household's time zone current so timed alerts fire at local times.
@@ -112,7 +154,7 @@ const ready = (async () => {
     if (tz) await sb.from('households').update({ tz }).eq('id', household);
   } catch (e) { /* not critical */ }
   startRealtime();
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { try { localStorage.removeItem(MEMBER_KEY); } catch (e) { /* fine */ } location.reload(); } });
   return true;
 })();
 
