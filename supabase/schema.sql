@@ -237,3 +237,13 @@ begin
   end if;
   return new;
 end $$;
+
+-- ---------- table access ----------
+-- Newer Supabase projects don't expose tables to the API until access is granted.
+-- Row-level security above still decides which rows each person sees.
+grant usage on schema public to authenticated, service_role;
+grant select, update on public.households to authenticated;
+grant select, update on public.members to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select, insert, update, delete on public.push_subs to authenticated;
+grant all on public.households, public.invites, public.members, public.docs, public.push_subs, public.sent_log, public.legacy_ids to service_role;
