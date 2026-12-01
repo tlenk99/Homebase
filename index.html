@@ -914,6 +914,11 @@ V.today={
           h('p',{text:'Add a photo so it lands in your memories.'}),
           h('div',{class:'btn-row'},h('button',{class:'btn small primary',onclick:()=>openMemory({caption:lastDate.title,date:lastDate.date,eventId:lastDate.id})},'Add a photo')))));
       }
+      if(S.weatherPlace===''&&S.canWrite&&db){
+        nudges.push(h('div',{class:'nudge'},h('span',{class:'lead event'},icon('spark')),h('div',null,h('b',{text:'Add weather to your morning summary'}),
+          h('p',{text:'Pick your city once and the 8 AM summary includes the forecast, like "rain at 5 PM, walk Mallie early".'}),
+          h('div',{class:'btn-row'},h('button',{class:'btn small primary',onclick:openWeather},'Set city')))));
+      }
       if(S.pushStatus==='off'||S.pushStatus==='install'){
         nudges.unshift(h('div',{class:'nudge'},h('span',{class:'lead event'},icon('bell')),h('div',null,h('b',{text:'Turn on alerts'}),
           h('p',{text:S.pushStatus==='install'?'Add Homebase to your Home Screen, then turn on alerts so notes and reminders reach your phone.':'Get notes, bill reminders and Mallie check-ins on your lock screen.'}),
@@ -1025,7 +1030,10 @@ V.calendar={
   mount(root){
     if(!S.cal){const t=parse(today());S.cal={y:t.y,m:t.m,sel:today()};}
     this.ctl=h('div',{class:'calctl'}); this.card=h('div',{class:'card',style:'margin-top:12px'}); this.day=h('div'); this.work=h('div');
-    root.append(this.ctl,this.card,this.day,this.work);
+    const sync=h('div',{class:'card'},h('div',{class:'row'},h('span',{class:'lead event'},icon('cal')),
+      h('div',{class:'row-main'},h('span',{class:'row-title',text:'Show Homebase in Apple Calendar'}),h('span',{class:'row-meta'},h('span',{text:'Plans, shifts, bills and tasks, kept up to date'}))),
+      h('button',{class:'btn small',type:'button',onclick:openCalendarSync},'Set up')));
+    root.append(this.ctl,this.card,this.day,this.work,section('iPhone Calendar',sync));
   },
   update(){
     const c=S.cal, T=today();
@@ -1485,7 +1493,8 @@ function petSection(){
     can?h('button',{class:'pet-av-btn',type:'button','aria-label':`Change ${PET}'s photo`,onclick:openPetPhoto},av):av,
     h('div',{class:'pet-name'},h('b',{text:PET}),sub),
     h('button',{class:'link',type:'button',onclick:openPetHistory},'History'));
-  return h('section',{class:'section'},h('div',{class:'card'},head,grid));
+  const siri=S.canWrite&&db?h('div',{class:'pet-foot'},h('button',{class:'linkbtn',type:'button',onclick:openShortcuts},'Log walks with Siri or an NFC tag')):null;
+  return h('section',{class:'section'},h('div',{class:'card'},head,grid,siri));
 }
 function openPetPhoto(){
   if(!db||!S.canWrite) return; let data=null;
@@ -1612,7 +1621,7 @@ function openWeather(){
   const search=async()=>{ const q=inp.value.trim(); if(q.length<2) return; msg.textContent='Searching…'; list.replaceChildren();
     try{ const res=await hb.weather.search(q); msg.textContent=res.length?'Tap your city.':'No matches. Try just the city name.';
       res.forEach(r=>list.append(h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:r.place})),h('button',{class:'btn small',type:'button',onclick:async()=>{
-        try{ await hb.weather.set(r); closeSheet(); toast(`Weather set to ${r.place}`); }catch(e){ msg.textContent=errText(e); } }},'Use')))); }
+        try{ await hb.weather.set(r); S.weatherPlace=r.place; closeSheet(); toast(`Weather set to ${r.place}`); schedule(); }catch(e){ msg.textContent=errText(e); } }},'Use')))); }
     catch(e){ msg.textContent="Couldn't search right now. Check your connection."; } };
   const form=h('form',{style:'display:flex;gap:8px',onsubmit:ev=>{ev.preventDefault();search();}},inp,h('button',{class:'btn primary',type:'submit'},'Search'));
   shell('Weather',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
@@ -1652,14 +1661,17 @@ async function openShortcuts(){
   const steps=(t)=>h('ol',{class:'steps'},t.map(x=>h('li',{text:x})));
   shell('Siri & NFC shortcuts',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
     h('p',{style:'margin:0',text:'Log things without opening Homebase: say it to Siri, tap it on your Home Screen, or tap your phone on an NFC tag by the leash. Morning or evening is picked by the time of day.'}),
+    h('div',{class:'banner',style:'margin:0'},icon('alert'),h('span',{text:"Siri doesn't know Homebase on its own. Make each shortcut once (steps below), and then Siri answers to the shortcut's name."})),
     h('div',{class:'card'},items.map(([title,name,url])=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:title}),h('span',{text:`Siri: "Hey Siri, ${name}"`})),
       h('button',{class:'btn small',type:'button',onclick:()=>copyText(url,'Link')},'Copy link')))),
     h('div',{class:'card',style:'padding:14px'},h('b',{text:'Make a shortcut (once per link)'}),steps([
       'Tap Copy link next to the one you want.',
-      'Open the Shortcuts app and tap +.',
+      'Open the Shortcuts app (button below) and tap + in the top right.',
       'Add the action "Get Contents of URL" and paste the link into it.',
       'Add the action "Show Result" so you see what was logged.',
-      'Name the shortcut with the Siri phrase shown, like "Mallie walked", and tap Done.'])),
+      'Tap the shortcut\'s name at the top, choose Rename, type the Siri phrase shown (like "Mallie walked"), and tap Done.',
+      'The first time it runs, iPhone asks to connect to Homebase\'s server. Tap Always Allow.']),
+      h('div',{class:'btn-row',style:'margin-top:10px'},h('a',{class:'btn primary small',href:'shortcuts://',style:'text-decoration:none'},'Open the Shortcuts app'))),
     h('div',{class:'card',style:'padding:14px'},h('b',{text:'Groceries and notes by voice'}),steps([
       'Start with the action "Dictate Text".',
       'Then "Get Contents of URL" with the link. Tap the end of the link and insert the Dictated Text variable after text=.',
@@ -2252,6 +2264,7 @@ async function boot(){
     if(S.canWrite){ try{ const m=db.doc('members/'+S.me); const g=await m.get(); if(!g.exists) await m.set({joinedAt:nowIso()}); }catch(e){} }
   }
   refreshPushStatus();
+  if(window.homebase&&window.homebase.weather) window.homebase.weather.get().then(w=>{ S.weatherPlace=(w&&w.place)||''; schedule(); }).catch(()=>{});
   // refresh relative dates when the app comes back after midnight
   let day=today();
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&today()!==day){ day=today(); runAutopay(); go(S.tab); } });
