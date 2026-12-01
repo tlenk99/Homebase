@@ -4,7 +4,7 @@
 # Needs a Supabase personal access token in SUPABASE_ACCESS_TOKEN (or one injected by a proxy).
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${PROJECT_REF:?set PROJECT_REF}" "${APP_URL:?set APP_URL}" "${INVITES:?set INVITES}"
+: "${PROJECT_REF:?set PROJECT_REF}" "${APP_URL:?set APP_URL}"; INVITES="${INVITES:-}"
 API="https://api.supabase.com/v1/projects/$PROJECT_REF"
 AUTH="Authorization: Bearer ${SUPABASE_ACCESS_TOKEN:-placeholder}"
 
@@ -21,7 +21,7 @@ echo "== 2. Household and invite list"
 EMAILS_SQL=$(python3 - "$INVITES" <<'PY'
 import sys
 emails=[e.strip().lower() for e in sys.argv[1].split() if e.strip()]
-print(",".join("('"+e.replace("'","''")+"')" for e in emails))
+print(",".join("('"+e.replace("'","''")+"')" for e in emails) or "(null)")
 PY
 )
 sql <<SQL
@@ -29,7 +29,7 @@ with h as (
   insert into public.households (name) select 'Homebase' where not exists (select 1 from public.households) returning id
 ), hh as (select id from h union all select id from public.households limit 1)
 insert into public.invites (email, household)
-select e.email, (select id from hh) from (values $EMAILS_SQL) as e(email)
+select e.email, (select id from hh) from (values $EMAILS_SQL) as e(email) where e.email is not null
 on conflict (email) do nothing;
 SQL
 
