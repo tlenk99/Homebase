@@ -220,7 +220,7 @@ async function weatherLine(lat: number, lon: number, tz: string): Promise<{ text
     const w = await r.json();
     const hi = Math.round(w.daily.temperature_2m_max[0]), lo = Math.round(w.daily.temperature_2m_min[0]);
     const probs: number[] = w.hourly.precipitation_probability ?? [];
-    const wet = probs.map((p, h) => [h, p] as const).filter(([h, p]) => h >= 6 && h <= 22 && p >= 50).map(([h]) => h);
+    const wet = probs.map((p, h) => [h, p] as const).filter(([h, p]) => h >= 6 && h <= 23 && p >= 50).map(([h]) => h);
     const code = w.daily.weather_code[0];
     const icon = wet.length ? "🌧" : code >= 71 && code <= 77 ? "❄️" : code <= 1 ? "☀️" : code <= 3 ? "⛅" : "☁️";
     const hr = (h: number) => `${h % 12 || 12} ${h >= 12 ? "PM" : "AM"}`;
@@ -228,7 +228,7 @@ async function weatherLine(lat: number, lon: number, tz: string): Promise<{ text
     if (wet.length) text += `, rain likely ${hr(wet[0])}${wet.length > 1 ? `–${hr(wet[wet.length - 1] + 1)}` : ""}`;
     else if (hi >= 90) text += ", hot one";
     else if (hi <= 32) text += ", freezing";
-    return { text, rainyEvening: wet.some((h) => h >= 17 && h <= 20) };
+    return { text, rainyEvening: wet.some((h) => h >= 21 && h <= 22) };   // Mallie's evening walk is usually 9-10 PM
   } catch (e) { console.error("weather", e); return null; }
 }
 
@@ -283,7 +283,7 @@ async function tick() {
       if (p.morning.on && at(p.morning.time) && await once(key(`morning:${u}`))) {
         const parts: string[] = [];
         const wx = await getWeather();
-        if (wx) parts.push(wx.text + (wx.rainyEvening ? ` (walk ${PET} early)` : ""));
+        if (wx) parts.push(wx.text + (wx.rainyEvening ? ` (rain around ${PET}'s 9-10 PM walk, go early)` : ""));
         const shift = events.filter((e) => e.kind === "work" && e.who === u && eventDates(e, T, T).length)[0];
         if (shift) parts.push(`Work ${fmtTime(shift.time)}–${fmtTime(shift.end)}`);
         const due = tasks.filter((t) => t.list !== "grocery" && !t.done && t.due === T && mine(t.who));
