@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
         const title = `${who ? who + " · " : ""}${d.title || "Work"}`;
         if (Array.isArray(d.days) && d.days.length && (d.repeat === "weekly" || d.repeat === "biweekly")) {
           let start = d.date; for (let i = 0; i < 7 && !d.days.includes(wday(start)); i++) start = addDays(start, 1);
-          const rule = `FREQ=WEEKLY${d.repeat === "biweekly" ? ";INTERVAL=2" : ""};BYDAY=${d.days.map((x: number) => BYDAY[x]).join(",")}`;
+          const rule = `FREQ=WEEKLY${d.repeat === "biweekly" ? ";INTERVAL=2" : ""};WKST=SU;BYDAY=${d.days.map((x: number) => BYDAY[x]).join(",")}`; // weeks start Sunday, same as the app
           out.push(vevent(uid, title, start, { time: d.time, end: d.end, rule, until: d.until || undefined, ex: d.skip, notes: d.notes }));
         } else out.push(vevent(uid, title, d.date, { time: d.time, end: d.end, notes: d.notes }));
       } else {

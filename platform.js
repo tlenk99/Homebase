@@ -206,49 +206,76 @@ const idb = (() => {
 const saveTimers = new Map();
 function persist(c) {
   clearTimeout(saveTimers.get(c));
-  saveTimers.set(c, setTimeout(() => { const e = cache.get(c); if (e && household) idb.put(household + '|' + c, [...e.docs]); }, 400));
+  saveTimers.set(c, setTimeout(() => { const e = cache.get(c); if (e && household) idb.put(household + '|' + c, { v: 2, since: e.since || null, docs: [...e.docs] }); }, 400));
 }
 let offline = false;
 
 const cache = new Map();      // collection path -> { docs: Map(path -> data), loaded: Promise }
 const listeners = new Set();  // { coll, run }
 
+/* Loading strategy: show the saved copy instantly, then download only what changed since the last sync
+   (rows whose updated_at is newer), plus a cheap list of paths to notice deletions. */
+async function pageRows(c, cols, since) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    let q = sb.from('docs').select(cols).eq('household', household).eq('coll', c);
+    if (since) q = q.gte('updated_at', since);
+    const { data, error } = await q.order('path').range(from, from + 999);
+    if (error) throw toErr(error);
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  return rows;
+}
+const syncing = new Map();
+function syncColl(c) {
+  if (syncing.has(c)) return syncing.get(c);
+  const run = (async () => {
+    const e = cache.get(c); if (!e) return;
+    const changed = await pageRows(c, 'path,data,updated_at', e.since || null);
+    let since = e.since || '';
+    if (!e.since) e.docs = new Map();
+    for (const r of changed) { e.docs.set(r.path, r.data); if (r.updated_at > since) since = r.updated_at; }
+    if (e.since) {   // notice anything deleted since last time, and fetch anything this phone has never seen
+      const live = new Set((await pageRows(c, 'path', null)).map(r => r.path));
+      for (const path of [...e.docs.keys()]) if (!live.has(path)) e.docs.delete(path);
+      const missing = [...live].filter(path => !e.docs.has(path));
+      for (let i = 0; i < missing.length; i += 100) {
+        const { data, error } = await sb.from('docs').select('path,data,updated_at').eq('household', household).in('path', missing.slice(i, i + 100));
+        if (error) throw toErr(error);
+        for (const r of data) { e.docs.set(r.path, r.data); if (r.updated_at > since) since = r.updated_at; }
+      }
+    }
+    e.since = since || e.since || null;
+    offline = false; notify(c); persist(c);
+  })();
+  syncing.set(c, run);
+  run.finally(() => syncing.delete(c));
+  return run;
+}
 function loadColl(c) {
   let e = cache.get(c);
   if (e) return e.loaded;
-  e = { docs: new Map() };
+  e = { docs: new Map(), since: null };
   cache.set(c, e);
   e.loaded = (async () => {
-    try {
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await sb.from('docs').select('path,data').eq('household', household).eq('coll', c).range(from, from + 999);
-        if (error) throw toErr(error);
-        for (const r of data) e.docs.set(r.path, r.data);
-        if (data.length < 1000) break;
-      }
-      persist(c);
-    } catch (err) {
-      const saved = await idb.get(household + '|' + c);
-      if (!saved) throw err;
-      e.docs = new Map(saved); offline = true;   // show the last copy; reloadAll() refreshes when back online
+    const saved = await idb.get(household + '|' + c);
+    if (saved) {
+      const docs = Array.isArray(saved) ? saved : saved.docs;          // older copies were a bare list
+      e.docs = new Map(docs); e.since = Array.isArray(saved) ? null : saved.since;
+      syncColl(c).catch(() => { offline = true; notify(c); });          // open instantly, catch up in the background
+      return;
     }
+    await syncColl(c);
   })();
   e.loaded.catch(() => cache.delete(c));
   return e.loaded;
 }
-async function reloadAll() {
-  for (const [c, e] of cache) {
-    try {
-      const fresh = new Map();
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await sb.from('docs').select('path,data').eq('household', household).eq('coll', c).range(from, from + 999);
-        if (error) throw error;
-        for (const r of data) fresh.set(r.path, r.data);
-        if (data.length < 1000) break;
-      }
-      e.docs = fresh; notify(c); persist(c); offline = false;
-    } catch (err) { /* keep what we have; try again next time */ }
-  }
+let lastReload = 0;
+function reloadAll() {
+  if (Date.now() - lastReload < 4000) return;
+  lastReload = Date.now();
+  for (const c of cache.keys()) syncColl(c).catch(() => { offline = true; notify(c); });
 }
 
 const pending = new Set(); let queued = false;
@@ -482,7 +509,8 @@ const push = {
     if (ios && !isStandalone()) return 'install';
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
     if (Notification.permission === 'denied') return 'blocked';
-    const reg = swReg || await navigator.serviceWorker.ready;
+    const reg = swReg || await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
+    if (!reg) return 'unsupported';
     const sub = await reg.pushManager.getSubscription();
     return sub && Notification.permission === 'granted' ? 'on' : 'off';
   },

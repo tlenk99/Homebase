@@ -174,7 +174,7 @@ begin
     select decrypted_secret into s from vault.decrypted_secrets where name = 'cron_secret';
     if u is not null then
       perform net.http_post(
-        url := u,
+        url := u, timeout_milliseconds := 30000,
         headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', s),
         body := jsonb_build_object('type', 'doc', 'household', new.household, 'path', new.path, 'coll', new.coll, 'data', new.data)
       );
@@ -195,7 +195,7 @@ begin
   select decrypted_secret into u from vault.decrypted_secrets where name = 'notify_url';
   select decrypted_secret into s from vault.decrypted_secrets where name = 'cron_secret';
   if u is not null then
-    perform net.http_post(url := u,
+    perform net.http_post(url := u, timeout_milliseconds := 30000,
       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', s),
       body := '{"type":"tick"}'::jsonb);
   end if;
@@ -220,7 +220,8 @@ begin
   update public.docs
      set data = replace(data::text, p_old, p_new)::jsonb,
          path = replace(path, p_old, p_new),
-         coll = replace(coll, p_old, p_new)
+         coll = replace(coll, p_old, p_new),
+         updated_at = now()
    where data::text like '%' || p_old || '%' or path like '%' || p_old || '%';
 end $$;
 
@@ -270,7 +271,7 @@ begin
     select decrypted_secret into u from vault.decrypted_secrets where name = 'notify_url';
     select decrypted_secret into s from vault.decrypted_secrets where name = 'cron_secret';
     if u is not null then
-      perform net.http_post(url := u,
+      perform net.http_post(url := u, timeout_milliseconds := 30000,
         headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', s),
         body := jsonb_build_object('type', 'like', 'household', new.household, 'path', new.path,
                                    'data', new.data, 'old_likes', coalesce(old.data -> 'likes', '{}'::jsonb)));
@@ -326,3 +327,13 @@ create policy photos_write on storage.objects for insert to authenticated
 drop policy if exists photos_delete on storage.objects;
 create policy photos_delete on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = public.my_household()::text);
+
+-- ---------- tighter table permissions ----------
+-- The app only ever reads, and changes a few columns. Nothing else is granted.
+revoke all on public.households, public.invites, public.members, public.docs, public.push_subs,
+  public.sent_log, public.legacy_ids, public.held_alerts, public.user_tokens from anon, authenticated;
+grant select on public.households, public.members, public.docs, public.push_subs to authenticated;
+grant update (name, tz, lat, lon, place) on public.households to authenticated;
+grant update (name, color) on public.members to authenticated;
+grant insert, update, delete on public.docs to authenticated;
+grant insert, update, delete on public.push_subs to authenticated;
