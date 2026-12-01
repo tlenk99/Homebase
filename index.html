@@ -360,6 +360,7 @@ input[type=file]{font-size:14px;max-width:100%}
 .qchips{display:flex;flex-wrap:wrap;gap:6px}
 .qchips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
 .qchips button:active{background:var(--accent-soft)}
+.qchips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .nudge{display:flex;gap:12px;align-items:flex-start;padding:14px}
 .nudge+.nudge{border-top:1px solid var(--line)}
 .nudge>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -460,6 +461,10 @@ select.tsel:disabled{opacity:.45}
 .astatus svg{width:18px;height:18px}
 .linkbtn{background:none;border:0;padding:4px 0;font-weight:600;color:var(--accent);text-align:left}
 .linkbtn.danger{color:var(--bad)}
+
+/* setup sheets */
+.linkbox{display:block;font-size:12px;word-break:break-all;background:var(--surface-2);border-radius:8px;padding:8px;color:var(--ink)}
+.steps{margin:8px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;color:var(--muted)}
 
 /* sign-in */
 .auth{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:auto;
@@ -733,6 +738,7 @@ async function logDone(kind,title){ if(!S.me||!db) return null;
 function localDay(iso){ const d=new Date(iso); return ymd(d.getFullYear(),d.getMonth()+1,d.getDate()); }
 const autopayDone=new Set();
 async function runAutopay(){
+  return; // the cloud alert service marks autopay bills paid every 15 minutes now
   if(!S.canWrite||!db) return;
   const T=today();
   for(const b of S.bills){
@@ -1212,45 +1218,79 @@ async function shrinkPhoto(file){
     return out.length<=230000?out:null;
   } finally { URL.revokeObjectURL(url); }
 }
+/** A small preview (kept with the memory) and a full-quality JPEG (kept in photo storage). */
+async function makeImages(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image'));i.src=url;});
+    const draw=(max)=>{ const sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)); const c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.naturalWidth*sc)); c.height=Math.max(1,Math.round(img.naturalHeight*sc)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); return c; };
+    const thumb=draw(640).toDataURL('image/jpeg',.78);
+    const full=await new Promise(res=>draw(2560).toBlob(res,'image/jpeg',.9));
+    return {thumb,full};
+  } finally { URL.revokeObjectURL(url); }
+}
+const albumsOf=()=>[...new Set(S.memories.map(m=>m.album).filter(a=>typeof a==='string'&&a.trim()))].sort();
 function openMemory(preset={}){
   if(!db||!S.canWrite||!S.me){ toast('Sign in to add memories.'); return; }
-  let data=null;
+  const hb=window.homebase; let imgs=null;
   const fw=(l,el,hint)=>h('label',{class:'field'},h('span',{class:'field-label',text:l}),el,hint?h('span',{class:'hint',text:hint}):null);
   const file=h('input',{type:'file',id:'mem-file',accept:'image/*'});
   const prev=h('img',{class:'mem-big',alt:'Selected photo',hidden:true});
   const cap=h('input',{type:'text',id:'mem-cap',placeholder:'Dinner at Lucia',autocomplete:'off'}); cap.value=preset.caption||'';
   const date=h('input',{type:'date',id:'mem-date'}); date.value=preset.date||today();
+  const albums=albumsOf();
+  const albumSel=h('select',{id:'mem-album'},h('option',{value:'',text:'No album'}),albums.map(a=>h('option',{value:a,text:a})),h('option',{value:'__new',text:'+ New album…'}));
+  albumSel.value=preset.album&&albums.includes(preset.album)?preset.album:'';
+  const albumNew=h('input',{type:'text',id:'mem-album-new',placeholder:'Album name, like "Hawaii 2027"',autocomplete:'off',hidden:true});
+  albumSel.addEventListener('change',()=>{ albumNew.hidden=albumSel.value!=='__new'; if(!albumNew.hidden) albumNew.focus(); });
   const err=h('div',{class:'form-err',role:'alert'});
   const save=h('button',{class:'btn primary',type:'button'},'Save memory');
   file.addEventListener('change',async()=>{ const f=file.files&&file.files[0]; if(!f) return; err.textContent='Preparing photo…'; save.disabled=true;
-    try{ data=await shrinkPhoto(f); if(!data) throw 0; prev.src=data; prev.hidden=false; err.textContent=''; }
-    catch(e){ data=null; prev.hidden=true; err.textContent="Couldn't read that photo. Try a different one."; }
+    try{ imgs=await makeImages(f); prev.src=imgs.thumb; prev.hidden=false; err.textContent=''; }
+    catch(e){ imgs=null; prev.hidden=true; err.textContent="Couldn't read that photo. Try a different one."; }
     save.disabled=false; });
-  save.addEventListener('click',async()=>{ if(!data){ err.textContent='Choose a photo first.'; return; } save.disabled=true;
-    try{ await col('memories').add({photo:data,caption:cap.value.trim().slice(0,120),date:isDate(date.value)?date.value:today(),by:S.me,at:nowIso(),eventId:preset.eventId||''});
-      closeSheet(); toast('Memory saved'); }
-    catch(e){ err.textContent=e&&e.code==='quota_exceeded'?'Memory storage is full. Delete a few old photos, then try again.':errText(e); save.disabled=false; } });
+  save.addEventListener('click',async()=>{
+    if(!imgs){ err.textContent='Choose a photo first.'; return; }
+    const album=albumSel.value==='__new'?albumNew.value.trim().slice(0,60):albumSel.value;
+    if(albumSel.value==='__new'&&!album){ err.textContent='Name the new album, or pick "No album".'; return; }
+    save.disabled=true; err.textContent='Saving full-quality photo…';
+    try{
+      const ref=col('memories').doc();
+      let filePath='';
+      if(hb&&hb.photos&&imgs.full) filePath=await hb.photos.upload(`memories/${ref.id}.jpg`,imgs.full);
+      await ref.set({photo:imgs.thumb,file:filePath,album,caption:cap.value.trim().slice(0,120),date:isDate(date.value)?date.value:today(),by:S.me,at:nowIso(),eventId:preset.eventId||''});
+      closeSheet(); toast('Memory saved');
+    } catch(e){ err.textContent=e&&e.code==='quota_exceeded'?'Photo storage is full. Delete a few old photos, then try again.':errText(e); save.disabled=false; }
+  });
   shell('Add a memory',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
-    fw('Photo',file,'Photos are resized to save space.'),prev,fw('Caption',cap),fw('Date',date),err),h('div',{class:'sheet-foot'},save));
+    fw('Photo',file,'Saved in full quality.'),prev,fw('Caption',cap),fw('Date',date),fw('Album',albumSel),albumNew,err),h('div',{class:'sheet-foot'},save));
 }
 function viewMemory(m){
   const src=safePhoto(m); const img=h('img',{class:'mem-big',alt:m.caption||'Memory'}); if(src) img.src=src;
-  const meta=h('p',{class:'hint',text:`${fmtDate(m.date,true)} · added by ${m.by===S.me?'you':whoName(m.by)}`});
-  const foot=S.canWrite&&db?h('div',{class:'sheet-foot'},armedBtn('Delete',async()=>{ await safe(()=>ref('memories',m.id).delete()); closeSheet(); toast('Memory deleted'); })):null;
+  if(m.file&&window.homebase&&window.homebase.photos) window.homebase.photos.url(m.file).then(u=>{ const full=new Image(); full.onload=()=>{ img.src=u; }; full.src=u; }).catch(()=>{});
+  const meta=h('p',{class:'hint',text:`${fmtDate(m.date,true)} · added by ${m.by===S.me?'you':whoName(m.by)}${m.album?` · ${m.album}`:''}`});
+  const foot=S.canWrite&&db?h('div',{class:'sheet-foot'},armedBtn('Delete',async()=>{
+    if(m.file&&window.homebase&&window.homebase.photos) await window.homebase.photos.remove(m.file).catch(()=>{});
+    await safe(()=>ref('memories',m.id).delete()); closeSheet(); toast('Memory deleted'); })):null;
   shell(m.caption||'Memory',h('div',{style:'display:flex;flex-direction:column;gap:10px'},img,meta),foot);
 }
 function memoriesSection(){
-  const list=[...S.memories].filter(safePhoto).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const all=[...S.memories].filter(safePhoto).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const albums=albumsOf(); if(S.memAlbum&&!albums.includes(S.memAlbum)) S.memAlbum='';
+  const list=S.memAlbum?all.filter(m=>m.album===S.memAlbum):all;
   const shown=S.memAll?list:list.slice(0,6);
   let body;
-  if(!list.length) body=emptyCard('No memories yet.','Add a photo after a date night or any moment you want to keep. On a big day, Homebase shows what you were doing a year ago.');
+  if(!all.length) body=emptyCard('No memories yet.','Add a photo after a date night or any moment you want to keep. Make an album for a trip and you can both add to it.');
   else {
+    const chips=albums.length?h('div',{class:'qchips',style:'margin-bottom:10px'},
+      [['','All'],...albums.map(a=>[a,a])].map(([v,l])=>h('button',{type:'button','aria-pressed':String((S.memAlbum||'')===v),onclick:()=>{S.memAlbum=v;S.memAll=false;update();}},l))):null;
     const grid=h('div',{class:'photos'});
     for(const m of shown){ const im=h('img',{alt:'',loading:'lazy'}); im.src=safePhoto(m);
       grid.append(h('button',{class:'ph',onclick:()=>viewMemory(m),'aria-label':`${m.caption||'Memory'}, ${fmtDate(m.date)}`},im,h('span',{class:'ph-cap'},m.caption||'',h('small',{text:fmtDate(m.date)})))); }
-    body=[grid,list.length>6?h('div',{class:'btn-row',style:'margin-top:10px'},h('button',{class:'btn small',onclick:()=>{S.memAll=!S.memAll;update();}},S.memAll?'Show fewer':`Show all ${list.length}`)):null];
+    body=[chips,grid,list.length>6?h('div',{class:'btn-row',style:'margin-top:10px'},h('button',{class:'btn small',onclick:()=>{S.memAll=!S.memAll;update();}},S.memAll?'Show fewer':`Show all ${list.length}`)):null];
   }
-  return section('Memories',body,S.canWrite&&db&&S.me?h('button',{class:'link',onclick:()=>openMemory()},'+ Photo'):null);
+  return section('Memories',body,S.canWrite&&db&&S.me?h('button',{class:'link',onclick:()=>openMemory({album:S.memAlbum})},'+ Photo'):null);
 }
 /* themes (each viewer picks their own; saved in this browser) */
 const THEMES=[['teal','Teal','The original',['#0E7469','#D3ECE7','#C93D62']],['plum','Plum','Soft and warm',['#8A3A70','#F1DDEA','#D0435C']],['midnight','Midnight','Always dark, gold accents',['#0F1424','#E8B04B','#FF8FA3']],['ocean','Ocean','Deep blue',['#1D5FA8','#DCE8F7','#E0566F']],['sunset','Sunset','Coral and violet',['#C94F35','#F8DFD6','#B6417A']],['forest','Forest','Pine and moss',['#2F6B3A','#DCEBD9','#C4503F']],['lavender','Lavender','Soft purple',['#6B55C9','#E5E0F7','#D2507A']],['blush','Blush','Rose pink',['#C2456E','#F6DCE5','#C2456E']],['graphite','Graphite','Clean and minimal',['#2B2F36','#E1E3E6','#E0566F']],['mallie','Mallie','Black, white and her pink collar',['#1C1C20','#F6E3EF','#D96BA8']],['sky','Sky','Bright and airy',['#0E7FAA','#D6EEF7','#F07A5A']]];
@@ -1406,11 +1446,18 @@ async function openAlerts(){
         paintStatus(); schedule(); }},icon('bell'),'Turn on alerts'),note);
   };
   const timeRow=(title,sub,key)=>row(title,sub,key,sel(TIME_OPTS,prefs[key].time,title+' time',v=>{prefs[key].time=v;save();}));
+  const btnRow=(title,sub,label,fn)=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:title}),sub?h('span',{text:sub}):null),
+    h('button',{class:'btn small',type:'button',onclick:()=>{closeSheet();fn();}},label));
+  const wxSub=h('span',{text:'Loading…'});
+  const wxRow=h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:'Weather in your summary'}),wxSub),
+    h('button',{class:'btn small',type:'button',onclick:()=>{closeSheet();openWeather();}},'Change'));
+  hb.weather.get().then(w=>{ wxSub.textContent=w&&w.place?w.place:'Add your city to get the forecast'; }).catch(()=>{ wxSub.textContent='Add your city to get the forecast'; });
   const quietSel=sel(QUIET_OPTS,`${prefs.quiet.from}-${prefs.quiet.to}`,'Quiet hours',v=>{ const [f,t]=v.split('-'); prefs.quiet.from=f; prefs.quiet.to=t; save(); });
   if(!QUIET_OPTS.some(o=>o[0]===`${prefs.quiet.from}-${prefs.quiet.to}`)) quietSel.prepend(h('option',{value:`${prefs.quiet.from}-${prefs.quiet.to}`,text:`${fmtTime(prefs.quiet.from)} – ${fmtTime(prefs.quiet.to)}`}));
   box.append(statusBox,
     group('Your daily reminders',
       timeRow('Morning summary','Your shift, tasks, bills and plans','morning'),
+      wxRow,
       timeRow(`${PET} · morning`,'If her walk or breakfast is missing','petAm'),
       timeRow(`${PET} · evening`,'If her walk or dinner is missing','petPm'),
       timeRow('Bills due tomorrow','Skips bills on autopay','bills')),
@@ -1424,6 +1471,9 @@ async function openAlerts(){
       row('Adds something for you','A task or calendar item','assigned'),
       row('Likes your note','','liked')),
     group('Quiet hours',row('Hold alerts overnight','They arrive when quiet hours end','quiet',quietSel)),
+    group('iPhone extras',
+      btnRow('iPhone Calendar','Plans, shifts, bills and tasks in Apple Calendar','Set up',openCalendarSync),
+      btnRow('Siri & NFC shortcuts','"Hey Siri, Mallie walked"','Set up',openShortcuts)),
     h('div',{class:'card'},
       h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:'Send a test alert'})),h('button',{class:'btn small',type:'button',onclick:async()=>{
         if(S.pushStatus!=='on'){ toast('Turn on alerts first'); return; }
@@ -1433,6 +1483,74 @@ async function openAlerts(){
     h('p',{class:'hint',style:'margin:0 2px',text:partner?`These are just for you. ${pname}'s settings are separate.`:'These are just for you.'}));
   shell('Alerts',box,h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
   paintStatus();
+}
+/* ---------- weather, iPhone Calendar and Siri setup ---------- */
+function openWeather(){
+  const hb=window.homebase; if(!hb) return;
+  const inp=h('input',{type:'text',id:'wx-city',placeholder:'City, like Tampa',autocomplete:'off',enterkeyhint:'search'});
+  const list=h('div',{class:'card'}); const msg=h('p',{class:'hint',style:'margin:0'});
+  const search=async()=>{ const q=inp.value.trim(); if(q.length<2) return; msg.textContent='Searching…'; list.replaceChildren();
+    try{ const res=await hb.weather.search(q); msg.textContent=res.length?'Tap your city.':'No matches. Try just the city name.';
+      res.forEach(r=>list.append(h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:r.place})),h('button',{class:'btn small',type:'button',onclick:async()=>{
+        try{ await hb.weather.set(r); closeSheet(); toast(`Weather set to ${r.place}`); }catch(e){ msg.textContent=errText(e); } }},'Use')))); }
+    catch(e){ msg.textContent="Couldn't search right now. Check your connection."; } };
+  const form=h('form',{style:'display:flex;gap:8px',onsubmit:ev=>{ev.preventDefault();search();}},inp,h('button',{class:'btn primary',type:'submit'},'Search'));
+  shell('Weather',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('p',{class:'hint',style:'margin:0;font-size:14px',text:'Your 8 AM summary will include the high and low, and a heads-up if rain is coming, like "walk Mallie early".'}),form,msg,list),
+    h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+  setTimeout(()=>inp.focus(),60);
+}
+async function copyText(text,label){
+  try{ await navigator.clipboard.writeText(text); toast(`${label} copied`); }
+  catch(e){ toast('Press and hold the link to copy it'); }
+}
+async function openCalendarSync(){
+  const hb=window.homebase; if(!hb) return;
+  let L; try{ L=await hb.links.get(); }catch(e){ toast("Couldn't load your calendar link. Try again."); return; }
+  const link=h('code',{class:'linkbox',text:L.calendarHttps});
+  shell('iPhone Calendar',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('p',{style:'margin:0',text:'Your plans, date nights, work shifts, bills and tasks show up in the iPhone Calendar app and its widgets. It updates on its own.'}),
+    h('a',{class:'btn primary',href:L.calendar,style:'text-decoration:none'},icon('cal'),'Add to iPhone Calendar'),
+    h('p',{class:'hint',style:'margin:0',text:'Tap Subscribe when your iPhone asks. To refresh more often: Settings → Apps → Calendar → Calendar Accounts → Fetch New Data → Every 15 minutes.'}),
+    h('div',{class:'card',style:'padding:12px;display:flex;flex-direction:column;gap:8px'},
+      h('b',{text:'Or add it by hand'}),
+      h('p',{class:'hint',style:'margin:0',text:'Calendar app → Calendars → Add Calendar → Add Subscription Calendar, then paste this link. This link is private to you; anyone with it can see your Homebase calendar.'}),
+      link,h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>copyText(L.calendarHttps,'Calendar link')},'Copy link'),
+        armedBtn('Make a new link',async()=>{ try{ await hb.links.reset(); closeSheet(); toast('New links made. Set up Calendar and shortcuts again.'); }catch(e){ toast(errText(e)); } })))),
+    h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+}
+async function openShortcuts(){
+  const hb=window.homebase; if(!hb) return;
+  let L; try{ L=await hb.links.get(); }catch(e){ toast("Couldn't load your shortcut links. Try again."); return; }
+  const items=[
+    ['Mallie walked',`${PET} walked`,L.quick+'&do=walk'],
+    ['Mallie walked, pee and poop',`${PET} pottied`,L.quick+'&do=walk&pee=1&poop=1'],
+    ['Mallie fed',`${PET} fed`,L.quick+'&do=fed'],
+    ['Add to groceries','Add groceries',L.quick+'&do=grocery&text='],
+    ['Leave a note','Note for Homebase',L.quick+'&do=note&text='],
+  ];
+  const steps=(t)=>h('ol',{class:'steps'},t.map(x=>h('li',{text:x})));
+  shell('Siri & NFC shortcuts',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('p',{style:'margin:0',text:'Log things without opening Homebase: say it to Siri, tap it on your Home Screen, or tap your phone on an NFC tag by the leash. Morning or evening is picked by the time of day.'}),
+    h('div',{class:'card'},items.map(([title,name,url])=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:title}),h('span',{text:`Siri: "Hey Siri, ${name}"`})),
+      h('button',{class:'btn small',type:'button',onclick:()=>copyText(url,'Link')},'Copy link')))),
+    h('div',{class:'card',style:'padding:14px'},h('b',{text:'Make a shortcut (once per link)'}),steps([
+      'Tap Copy link next to the one you want.',
+      'Open the Shortcuts app and tap +.',
+      'Add the action "Get Contents of URL" and paste the link into it.',
+      'Add the action "Show Result" so you see what was logged.',
+      'Name the shortcut with the Siri phrase shown, like "Mallie walked", and tap Done.'])),
+    h('div',{class:'card',style:'padding:14px'},h('b',{text:'Groceries and notes by voice'}),steps([
+      'Start with the action "Dictate Text".',
+      'Then "Get Contents of URL" with the link. Tap the end of the link and insert the Dictated Text variable after text=.',
+      'Say "Hey Siri, add groceries", then "milk and eggs".'])),
+    h('div',{class:'card',style:'padding:14px'},h('b',{text:'NFC tag by the leash'}),steps([
+      'Buy any NFC sticker tag (a few dollars for a pack).',
+      'Shortcuts app → Automation → + → NFC → Scan, and hold your phone to the tag.',
+      'Choose Run Immediately, then pick your "Mallie walked" shortcut.',
+      'Now tapping your phone on the tag logs the walk.'])),
+    h('p',{class:'hint',style:'margin:0',text:'These links are private to you. Anyone who has one can log things in your Homebase, so don\'t share them. If one gets out, make new links in iPhone Calendar setup.'})),
+    h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
 }
 async function pruneNotes(){ const sorted=[...S.notes].sort((a,b)=>String(a.at).localeCompare(String(b.at)));
   for(const n of sorted.slice(0,Math.max(0,sorted.length-60))) await safe(()=>ref('notes',n.id).delete()); }
@@ -1776,7 +1894,8 @@ const TABS=[['today','Today','home'],['calendar','Calendar','cal'],['lists','Lis
 function renderTabs(){ $('tabs').replaceChildren(...TABS.map(([k,l,ic])=>h('button',{class:'tab'+(k==='us'?' us':''),'aria-current':S.tab===k?'page':null,onclick:()=>go(k)},h('span',{class:'tab-ic'},icon(ic)),l))); }
 function renderBanner(){
   const w=$('bannerWrap'); w.replaceChildren(); let msg='';
-  if(S.status==='nodb') msg='You are not set up in this Homebase yet.';
+  if(window.homebase&&window.homebase.isOffline()) msg="You're offline. Showing your last saved copy; changes need a connection.";
+  else if(S.status==='nodb') msg='You are not set up in this Homebase yet.';
   else if(S.status==='slow') msg="Can't reach your data yet. Check your connection. It updates by itself once it connects.";
   else if(S.status==='error') msg='Lost the connection to your data. Reload the page to reconnect.';
   else if(!S.canWrite) msg="You can view everything here but can't change it. Ask the owner to share it with you as a Contributor.";
@@ -1843,7 +1962,7 @@ async function boot(){
     watch('data/users/'+S.me,'mine');
     const T0=today();
     db.collection('activity').where('week','>=',weekOf(addDays(T0,-7))).onSnapshot(snap=>{S.activity=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
-    db.collection('memories').orderBy('date','desc').limit(30).onSnapshot(snap=>{S.memories=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
+    db.collection('memories').orderBy('date','desc').limit(80).onSnapshot(snap=>{S.memories=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
     const ya=addDays(T0,-365);
     db.collection('memories').where('date','>=',addDays(ya,-2)).where('date','<=',addDays(ya,2)).limit(3).get()
       .then(snap=>{S.yearAgo=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();}).catch(()=>{});

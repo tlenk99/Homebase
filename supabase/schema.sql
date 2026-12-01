@@ -281,3 +281,48 @@ end $$;
 drop trigger if exists docs_like on public.docs;
 create trigger docs_like after update on public.docs
   for each row when (new.coll = 'notes') execute function public.notify_like();
+
+-- ---------- weather location ----------
+alter table public.households add column if not exists lat double precision;
+alter table public.households add column if not exists lon double precision;
+alter table public.households add column if not exists place text;
+
+-- ---------- private links for iPhone Calendar and Siri shortcuts ----------
+-- Each person gets two secret tokens: one for their calendar feed, one for shortcuts.
+create table if not exists public.user_tokens (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  cal text not null unique default encode(gen_random_bytes(18), 'hex'),
+  quick text not null unique default encode(gen_random_bytes(18), 'hex'),
+  created_at timestamptz not null default now()
+);
+alter table public.user_tokens enable row level security;
+grant all on public.user_tokens to service_role;
+
+create or replace function public.my_tokens() returns table (cal text, quick text)
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if public.my_household() is null then raise exception 'not a member' using errcode = '42501'; end if;
+  insert into public.user_tokens (user_id) values (auth.uid()) on conflict (user_id) do nothing;
+  return query select t.cal, t.quick from public.user_tokens t where t.user_id = auth.uid();
+end $$;
+grant execute on function public.my_tokens() to authenticated;
+
+create or replace function public.reset_my_tokens() returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  delete from public.user_tokens where user_id = auth.uid();
+end $$;
+grant execute on function public.reset_my_tokens() to authenticated;
+
+-- ---------- full-quality photos ----------
+-- Private bucket; each household can only reach files inside its own folder.
+insert into storage.buckets (id, name, public) values ('photos', 'photos', false) on conflict (id) do nothing;
+drop policy if exists photos_read on storage.objects;
+create policy photos_read on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = public.my_household()::text);
+drop policy if exists photos_write on storage.objects;
+create policy photos_write on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = public.my_household()::text);
+drop policy if exists photos_delete on storage.objects;
+create policy photos_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = public.my_household()::text);

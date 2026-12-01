@@ -154,7 +154,7 @@ const ready = (async () => {
     if (tz) await sb.from('households').update({ tz }).eq('id', household);
   } catch (e) { /* not critical */ }
   startRealtime();
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { try { localStorage.removeItem(MEMBER_KEY); } catch (e) { /* fine */ } location.reload(); } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { try { localStorage.removeItem(MEMBER_KEY); } catch (e) { /* fine */ } idb.clear().finally(() => location.reload()); } });
   return true;
 })();
 
@@ -188,6 +188,28 @@ function toErr(e) {
   return { code: 'unavailable', message: msg };
 }
 
+/* An offline copy of each collection, so Homebase opens with your last data when there's no signal. */
+const idb = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('homebase', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('colls');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (mode, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction('colls', mode); const out = fn(t.objectStore('colls')); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); };
+  return {
+    get: k => tx('readonly', st => st.get(k)).catch(() => null),
+    put: (k, v) => tx('readwrite', st => st.put(v, k)).catch(() => {}),
+    clear: () => tx('readwrite', st => st.clear()).catch(() => {}),
+  };
+})();
+const saveTimers = new Map();
+function persist(c) {
+  clearTimeout(saveTimers.get(c));
+  saveTimers.set(c, setTimeout(() => { const e = cache.get(c); if (e && household) idb.put(household + '|' + c, [...e.docs]); }, 400));
+}
+let offline = false;
+
 const cache = new Map();      // collection path -> { docs: Map(path -> data), loaded: Promise }
 const listeners = new Set();  // { coll, run }
 
@@ -197,11 +219,18 @@ function loadColl(c) {
   e = { docs: new Map() };
   cache.set(c, e);
   e.loaded = (async () => {
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await sb.from('docs').select('path,data').eq('household', household).eq('coll', c).range(from, from + 999);
-      if (error) throw toErr(error);
-      for (const r of data) e.docs.set(r.path, r.data);
-      if (data.length < 1000) break;
+    try {
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('docs').select('path,data').eq('household', household).eq('coll', c).range(from, from + 999);
+        if (error) throw toErr(error);
+        for (const r of data) e.docs.set(r.path, r.data);
+        if (data.length < 1000) break;
+      }
+      persist(c);
+    } catch (err) {
+      const saved = await idb.get(household + '|' + c);
+      if (!saved) throw err;
+      e.docs = new Map(saved); offline = true;   // show the last copy; reloadAll() refreshes when back online
     }
   })();
   e.loaded.catch(() => cache.delete(c));
@@ -217,7 +246,7 @@ async function reloadAll() {
         for (const r of data) fresh.set(r.path, r.data);
         if (data.length < 1000) break;
       }
-      e.docs = fresh; notify(c);
+      e.docs = fresh; notify(c); persist(c); offline = false;
     } catch (err) { /* keep what we have; try again next time */ }
   }
 }
@@ -244,7 +273,7 @@ function startRealtime() {
       const c = row.coll || collOf(row.path), e = cache.get(c);
       if (!e) return;
       if (p.eventType === 'DELETE') e.docs.delete(row.path); else e.docs.set(row.path, p.new.data);
-      notify(c);
+      notify(c); persist(c);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: 'household=eq.' + household }, () => { membersAt = 0; })
     .subscribe();
@@ -319,10 +348,10 @@ class DocRef {
     await ready;
     await loadColl(this.coll).catch(() => {});
     const e = cache.get(this.coll), before = e ? e.docs.get(this.path) : undefined;
-    if (e) { local(e); notify(this.coll); }
+    if (e) { local(e); notify(this.coll); persist(this.coll); }
     try { await remote(); }
     catch (err) {
-      if (e) { if (before === undefined) e.docs.delete(this.path); else e.docs.set(this.path, before); notify(this.coll); }
+      if (e) { if (before === undefined) e.docs.delete(this.path); else e.docs.set(this.path, before); notify(this.coll); persist(this.coll); }
       throw toErr(err);
     }
   }
@@ -481,8 +510,56 @@ const push = {
   },
 };
 
+/* ---------- full-quality photos (private Supabase Storage bucket) ---------- */
+const urlCache = new Map();
+const photos = {
+  /** Upload a JPEG blob; returns the stored path, inside this household's own folder. */
+  async upload(name, blob) {
+    await ready;
+    const path = `${household}/${name}`;
+    const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
+    if (error) throw toErr(error);
+    return path;
+  },
+  /** A short-lived private link to view a stored photo. */
+  async url(path) {
+    await ready;
+    const hit = urlCache.get(path);
+    if (hit && hit.until > Date.now()) return hit.url;
+    const { data, error } = await sb.storage.from('photos').createSignedUrl(path, 3600);
+    if (error) throw toErr(error);
+    urlCache.set(path, { url: data.signedUrl, until: Date.now() + 50 * 60000 });
+    return data.signedUrl;
+  },
+  async remove(path) { await ready; await sb.storage.from('photos').remove([path]); urlCache.delete(path); },
+};
+
+/* ---------- private links for iPhone Calendar and Siri ---------- */
+const links = {
+  async get() {
+    await ready;
+    const { data, error } = await sb.rpc('my_tokens');
+    if (error) throw toErr(error);
+    const t = Array.isArray(data) ? data[0] : data;
+    const base = CFG.supabaseUrl.replace(/\/$/, '') + '/functions/v1/';
+    return { calendar: base.replace(/^https:/, 'webcal:') + 'ics?t=' + t.cal, calendarHttps: base + 'ics?t=' + t.cal, quick: base + 'quick?t=' + t.quick };
+  },
+  async reset() { await ready; const { error } = await sb.rpc('reset_my_tokens'); if (error) throw toErr(error); return this.get(); },
+};
+
+/* ---------- weather location for the morning summary ---------- */
+const weather = {
+  async get() { await ready; const { data } = await sb.from('households').select('place,lat,lon').eq('id', household).maybeSingle(); return data || {}; },
+  async search(q) {
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=' + encodeURIComponent(q));
+    const j = await r.json();
+    return (j.results || []).map(x => ({ place: [x.name, x.admin1, x.country_code === 'US' ? '' : x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude }));
+  },
+  async set(loc) { await ready; const { error } = await sb.from('households').update(loc).eq('id', household); if (error) throw toErr(error); },
+};
+
 /* ---------- what the app sees ---------- */
 const spaces = { db, user, sample: CFG.aiEnabled ? sample : null };
 window.claude = Object.freeze({ use: name => ready.then(() => spaces[name] || null) });
-window.homebase = Object.freeze({ push, signOut: () => sb.auth.signOut(), isStandalone, client: sb });
+window.homebase = Object.freeze({ push, photos, links, weather, signOut: () => sb.auth.signOut(), isStandalone, client: sb, isOffline: () => offline, ready });
 })();
