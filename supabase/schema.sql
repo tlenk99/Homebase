@@ -204,3 +204,36 @@ end $$;
 
 select cron.unschedule('homebase-tick') where exists (select 1 from cron.job where jobname = 'homebase-tick');
 select cron.schedule('homebase-tick', '*/15 * * * *', $$ select public.notify_tick() $$);
+
+-- ---------- moving data from the claude.ai version ----------
+-- Old records name people by their claude.ai ids. When an invited person signs up,
+-- every mention of their old id is swapped for their new account id.
+create table if not exists public.legacy_ids (
+  email text primary key,
+  old_id text not null
+);
+alter table public.legacy_ids enable row level security;
+
+create or replace function public.remap_legacy(p_old text, p_new text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.docs
+     set data = replace(data::text, p_old, p_new)::jsonb,
+         path = replace(path, p_old, p_new),
+         coll = replace(coll, p_old, p_new)
+   where data::text like '%' || p_old || '%' or path like '%' || p_old || '%';
+end $$;
+
+create or replace function public.on_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare h uuid;
+begin
+  select household into h from public.invites where lower(email) = lower(new.email);
+  if h is not null then
+    insert into public.members (user_id, household, name)
+    values (new.id, h, coalesce(new.raw_user_meta_data ->> 'name', ''))
+    on conflict (user_id) do nothing;
+    perform public.remap_legacy(l.old_id, new.id::text) from public.legacy_ids l where lower(l.email) = lower(new.email);
+  end if;
+  return new;
+end $$;
