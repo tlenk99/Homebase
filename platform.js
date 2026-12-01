@@ -1,0 +1,446 @@
+/* Homebase platform layer.
+ * The app was first built as a claude.ai artifact and talks to `window.claude.use("db" | "user" | "sample")`.
+ * This file provides that same API on top of Supabase, plus sign-in and push alerts,
+ * so the app code itself barely changes. */
+(() => {
+'use strict';
+const CFG = window.HOMEBASE_CONFIG || {};
+const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+});
+
+let session = null, member = null, household = null;
+
+/* ---------- small DOM helper for the sign-in screen ---------- */
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : String(c));
+  return e;
+}
+
+/* ---------- sign-in gate ---------- */
+function screen() {
+  let s = document.getElementById('auth');
+  if (!s) { s = el('div', { id: 'auth', class: 'auth' }); document.body.append(s); }
+  s.hidden = false;
+  return s;
+}
+function hideScreen() { const s = document.getElementById('auth'); if (s) s.hidden = true; }
+
+function brand() {
+  return el('div', { class: 'auth-brand' },
+    el('img', { src: 'icons/icon-192.png', alt: '', width: 56, height: 56 }),
+    el('h1', { text: 'Homebase' }));
+}
+
+function showSignIn(message) {
+  return new Promise(resolve => {
+    let mode = 'in';
+    const s = screen();
+    const render = () => {
+      const name = el('input', { type: 'text', id: 'auth-name', autocomplete: 'given-name', placeholder: 'Your first name' });
+      const email = el('input', { type: 'email', id: 'auth-email', autocomplete: 'email', inputmode: 'email', placeholder: 'you@example.com', required: true });
+      const pass = el('input', { type: 'password', id: 'auth-pass', autocomplete: mode === 'in' ? 'current-password' : 'new-password', placeholder: mode === 'in' ? 'Password' : 'At least 8 characters', required: true });
+      const err = el('p', { class: 'auth-err', role: 'alert', text: message || '' });
+      const btn = el('button', { class: 'btn primary', type: 'submit', text: mode === 'in' ? 'Sign in' : 'Create account' });
+      const form = el('form', { class: 'auth-form', onsubmit: async ev => {
+        ev.preventDefault(); err.textContent = ''; btn.disabled = true;
+        try {
+          if (mode === 'up') {
+            if (!name.value.trim()) throw new Error('Add your first name.');
+            if (pass.value.length < 8) throw new Error('Use a password with at least 8 characters.');
+            const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: pass.value, options: { data: { name: name.value.trim() } } });
+            if (error) throw error;
+            if (!data.session) { mode = 'in'; message = 'Check your email for a confirmation link, then sign in here.'; render(); return; }
+            resolve(data.session);
+          } else {
+            const { data, error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pass.value });
+            if (error) throw error;
+            resolve(data.session);
+          }
+        } catch (e) {
+          const m = String(e && e.message || e);
+          err.textContent = /invalid login/i.test(m) ? 'That email and password don\'t match. Try again.' :
+            /already registered/i.test(m) ? 'That email already has an account. Sign in instead.' : m;
+          btn.disabled = false;
+        }
+      } },
+        mode === 'up' ? el('label', { class: 'field', for: 'auth-name' }, el('span', { class: 'field-label', text: 'First name' }), name) : null,
+        el('label', { class: 'field', for: 'auth-email' }, el('span', { class: 'field-label', text: 'Email' }), email),
+        el('label', { class: 'field', for: 'auth-pass' }, el('span', { class: 'field-label', text: 'Password' }), pass),
+        err, btn,
+        el('button', { class: 'btn ghost', type: 'button', text: mode === 'in' ? 'New here? Create an account' : 'Have an account? Sign in',
+          onclick: () => { mode = mode === 'in' ? 'up' : 'in'; message = ''; render(); } }));
+      s.replaceChildren(el('div', { class: 'auth-card' }, brand(),
+        el('p', { class: 'auth-sub', text: mode === 'in' ? 'Sign in to your shared home.' : 'Use the email that was invited to this Homebase.' }), form));
+    };
+    render();
+  });
+}
+
+function showNotInvited(email) {
+  return new Promise(resolve => {
+    const s = screen();
+    s.replaceChildren(el('div', { class: 'auth-card' }, brand(),
+      el('p', { class: 'auth-sub', text: `${email} isn't on this Homebase's invite list yet. Ask whoever set it up to add your email, then sign in again.` }),
+      el('button', { class: 'btn primary', type: 'button', text: 'Sign out', onclick: async () => { await sb.auth.signOut(); resolve(); } })));
+  });
+}
+
+const ready = (async () => {
+  const { data } = await sb.auth.getSession();
+  session = data.session;
+  for (;;) {
+    if (!session) session = await showSignIn();
+    const { data: m, error } = await sb.from('members').select('user_id,household,name,color').eq('user_id', session.user.id).maybeSingle();
+    if (m) { member = m; household = m.household; break; }
+    if (error) { session = await showSignIn('Couldn\'t reach Homebase. Check your connection and sign in again.'); continue; }
+    await showNotInvited(session.user.email);
+    session = null;
+  }
+  hideScreen();
+  // Keep the household's time zone current so timed alerts fire at local times.
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz) await sb.from('households').update({ tz }).eq('id', household);
+  } catch (e) { /* not critical */ }
+  startRealtime();
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
+  return true;
+})();
+
+/* ---------- document store (same shape as the artifact db API) ---------- */
+const SEG = /^[A-Za-z0-9_\-.~:@+]{1,200}$/;
+const collOf = p => p.slice(0, p.lastIndexOf('/'));
+const idOf = p => p.slice(p.lastIndexOf('/') + 1);
+function checkPath(p, even) {
+  if (typeof p !== 'string' || !p) throw new TypeError('Path must be a non-empty string');
+  const parts = p.split('/');
+  if (parts.some(x => !SEG.test(x) || x === '.' || x === '..')) throw new TypeError('Invalid path: ' + p);
+  if ((parts.length % 2 === 0) !== even) throw new TypeError(`Path needs an ${even ? 'even' : 'odd'} number of segments: ${p}`);
+}
+function newId() {
+  const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b = crypto.getRandomValues(new Uint8Array(20));
+  return Array.from(b, x => a[x % a.length]).join('');
+}
+function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+function mergeDeep(a, b) {
+  if (!a || typeof a !== 'object' || Array.isArray(a) || !b || typeof b !== 'object' || Array.isArray(b)) return clone(b);
+  const r = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    r[k] = v && typeof v === 'object' && !Array.isArray(v) && r[k] && typeof r[k] === 'object' && !Array.isArray(r[k]) ? mergeDeep(r[k], v) : clone(v);
+  }
+  return r;
+}
+function toErr(e) {
+  const code = e && e.code, msg = String(e && (e.message || e) || 'error');
+  if (code === '42501' || code === 'P0002' || /row-level security/i.test(msg)) return { code: 'invalid_argument', message: msg };
+  if (code === '53100' || /disk|quota/i.test(msg)) return { code: 'quota_exceeded', message: msg };
+  return { code: 'unavailable', message: msg };
+}
+
+const cache = new Map();      // collection path -> { docs: Map(path -> data), loaded: Promise }
+const listeners = new Set();  // { coll, run }
+
+function loadColl(c) {
+  let e = cache.get(c);
+  if (e) return e.loaded;
+  e = { docs: new Map() };
+  cache.set(c, e);
+  e.loaded = (async () => {
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from('docs').select('path,data').eq('household', household).eq('coll', c).range(from, from + 999);
+      if (error) throw toErr(error);
+      for (const r of data) e.docs.set(r.path, r.data);
+      if (data.length < 1000) break;
+    }
+  })();
+  e.loaded.catch(() => cache.delete(c));
+  return e.loaded;
+}
+async function reloadAll() {
+  for (const [c, e] of cache) {
+    try {
+      const fresh = new Map();
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('docs').select('path,data').eq('household', household).eq('coll', c).range(from, from + 999);
+        if (error) throw error;
+        for (const r of data) fresh.set(r.path, r.data);
+        if (data.length < 1000) break;
+      }
+      e.docs = fresh; notify(c);
+    } catch (err) { /* keep what we have; try again next time */ }
+  }
+}
+
+const pending = new Set(); let queued = false;
+function notify(c) {
+  pending.add(c);
+  if (queued) return;
+  queued = true;
+  queueMicrotask(() => {
+    queued = false;
+    const cs = new Set(pending); pending.clear();
+    for (const l of [...listeners]) if (cs.has(l.coll)) l.run();
+  });
+}
+
+let channel = null;
+function startRealtime() {
+  if (channel) return;
+  channel = sb.channel('docs-' + household)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'household=eq.' + household }, p => {
+      const row = (p.new && p.new.path) ? p.new : p.old;
+      if (!row || !row.path) return;
+      const c = row.coll || collOf(row.path), e = cache.get(c);
+      if (!e) return;
+      if (p.eventType === 'DELETE') e.docs.delete(row.path); else e.docs.set(row.path, p.new.data);
+      notify(c);
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: 'household=eq.' + household }, () => { membersAt = 0; })
+    .subscribe();
+  // Phones pause pages in the background; catch up on anything missed when Homebase comes back.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reloadAll(); });
+  window.addEventListener('online', reloadAll);
+}
+
+const meta = { fromCache: false, hasPendingWrites: false };
+const dsnap = (path, data) => ({ id: idOf(path), exists: data !== undefined, data: () => data, metadata: meta });
+
+function cmp(x, op, v) {
+  switch (op) {
+    case '==': return x === v;
+    case '!=': return x !== v;
+    case '<': return x !== undefined && x < v;
+    case '<=': return x !== undefined && x <= v;
+    case '>': return x !== undefined && x > v;
+    case '>=': return x !== undefined && x >= v;
+    case 'in': return Array.isArray(v) && v.includes(x);
+    case 'not-in': return Array.isArray(v) && !v.includes(x);
+    case 'array-contains': return Array.isArray(x) && x.includes(v);
+    default: throw new TypeError('Unsupported operator ' + op);
+  }
+}
+
+class Query {
+  constructor(coll, f = [], o = null, l = 0) { this.coll = coll; this.f = f; this.o = o; this.l = l; }
+  where(field, op, value) { return new Query(this.coll, [...this.f, [field, op, value]], this.o, this.l); }
+  orderBy(field, dir = 'asc') { return new Query(this.coll, this.f, [field, dir], this.l); }
+  limit(n) { return new Query(this.coll, this.f, this.o, n); }
+  _eval() {
+    const e = cache.get(this.coll);
+    let rows = e ? [...e.docs].map(([path, data]) => ({ path, data })) : [];
+    rows = rows.filter(r => this.f.every(([k, op, v]) => cmp(r.data ? r.data[k] : undefined, op, v)));
+    if (this.o) {
+      const [k, dir] = this.o;
+      rows.sort((a, b) => {
+        const x = a.data ? a.data[k] : undefined, y = b.data ? b.data[k] : undefined;
+        if (x === undefined && y === undefined) return 0;
+        if (x === undefined) return 1;
+        if (y === undefined) return -1;
+        const r = x < y ? -1 : x > y ? 1 : 0;
+        return dir === 'desc' ? -r : r;
+      });
+    } else rows.sort((a, b) => (idOf(a.path) < idOf(b.path) ? -1 : 1));
+    if (this.l) rows = rows.slice(0, this.l);
+    const docs = rows.map(r => dsnap(r.path, r.data));
+    return { docs, size: docs.length, empty: !docs.length, metadata: meta, docChanges: () => [] };
+  }
+  async get() { await ready; await loadColl(this.coll); return this._eval(); }
+  onSnapshot(next, error) {
+    let dead = false;
+    const l = { coll: this.coll, run: () => { if (!dead) { try { next(this._eval()); } catch (e) { console.error(e); } } } };
+    ready.then(() => loadColl(this.coll)).then(() => { if (dead) return; listeners.add(l); l.run(); },
+      e => { if (!dead && error) error(e && e.code ? e : toErr(e)); });
+    return () => { dead = true; listeners.delete(l); };
+  }
+}
+
+class Collection extends Query {
+  constructor(path) { checkPath(path, false); super(path); this.path = path; }
+  doc(id) { return new DocRef(this.path + '/' + (id == null ? newId() : id)); }
+  async add(data) { const r = this.doc(); await r.set(data); return r; }
+}
+
+class DocRef {
+  constructor(path) { checkPath(path, true); this.path = path; this.id = idOf(path); this.coll = collOf(path); }
+  collection(sub) { return new Collection(this.path + '/' + sub); }
+  async get() { await ready; await loadColl(this.coll); return dsnap(this.path, cache.get(this.coll).docs.get(this.path)); }
+  async _write(local, remote) {
+    await ready;
+    await loadColl(this.coll).catch(() => {});
+    const e = cache.get(this.coll), before = e ? e.docs.get(this.path) : undefined;
+    if (e) { local(e); notify(this.coll); }
+    try { await remote(); }
+    catch (err) {
+      if (e) { if (before === undefined) e.docs.delete(this.path); else e.docs.set(this.path, before); notify(this.coll); }
+      throw toErr(err);
+    }
+  }
+  set(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return Promise.reject({ code: 'invalid_argument', message: 'Document body must be an object' });
+    const body = clone(data);
+    return this._write(e => e.docs.set(this.path, body), async () => {
+      const { error } = await sb.rpc('doc_set', { p_path: this.path, p_data: body }); if (error) throw error;
+    });
+  }
+  update(patch) {
+    const body = clone(patch);
+    return this._write(e => { const cur = e.docs.get(this.path); if (cur !== undefined) e.docs.set(this.path, mergeDeep(cur, body)); },
+      async () => { const { error } = await sb.rpc('doc_update', { p_path: this.path, p_patch: body }); if (error) throw error; });
+  }
+  delete() {
+    return this._write(e => e.docs.delete(this.path), async () => {
+      const { error } = await sb.rpc('doc_delete', { p_path: this.path }); if (error) throw error;
+    });
+  }
+  onSnapshot(next, error) {
+    let dead = false;
+    const l = { coll: this.coll, run: () => { if (!dead) { try { next(dsnap(this.path, cache.get(this.coll).docs.get(this.path))); } catch (e) { console.error(e); } } } };
+    ready.then(() => loadColl(this.coll)).then(() => { if (dead) return; listeners.add(l); l.run(); },
+      e => { if (!dead && error) error(e && e.code ? e : toErr(e)); });
+    return () => { dead = true; listeners.delete(l); };
+  }
+  async acquire() { return { acquired: true }; }
+}
+
+const db = Object.freeze({ doc: p => new DocRef(p), collection: p => new Collection(p) });
+
+/* ---------- people ---------- */
+let membersAt = 0, membersList = [];
+async function loadMembers() {
+  if (Date.now() - membersAt < 60000) return membersList;
+  const { data } = await sb.from('members').select('user_id,name,color').eq('household', household);
+  if (data) { membersList = data; membersAt = Date.now(); }
+  return membersList;
+}
+function avatar(name, color) {
+  const ini = (name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${color}"/><text x="32" y="41" font-family="system-ui,sans-serif" font-size="26" font-weight="600" fill="#fff" text-anchor="middle">${ini.replace(/[<&"]/g, '')}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+const user = Object.freeze({
+  async isOwner() { return false; },
+  async canEdit() { return true; },
+  async can(name) { await ready; return name === 'data.write'; },
+  async id() { await ready; return session.user.id; },
+  async name() { await ready; return member.name || ''; },
+  async email() { await ready; return session.user.email || null; },
+  async me() {
+    await ready;
+    const color = /^#[0-9a-fA-F]{6}$/.test(member.color) ? member.color : '#0E7469';
+    return { id: session.user.id, name: member.name || '', avatarUrl: avatar(member.name, color), color, email: session.user.email || null, isOwner: false, canEdit: true };
+  },
+  async avatarUrl() { const m = await this.me(); return m.avatarUrl; },
+  async profiles(ids) {
+    await ready;
+    const list = await loadMembers(), out = {};
+    for (const id of [...new Set([].concat(ids || []))]) {
+      const m = list.find(x => x.user_id === id);
+      const color = m && /^#[0-9a-fA-F]{6}$/.test(m.color) ? m.color : '#7A8A87';
+      out[id] = { id, name: (m && m.name) || '', avatarUrl: avatar(m && m.name, color), color, email: null, isMe: id === session.user.id, guest: false, roles: null };
+    }
+    return out;
+  },
+  async search() { return []; },
+});
+
+/* ---------- Claude (only when an API key is set up; off by default) ---------- */
+function blobToJpeg(blob, max = 1600) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject({ code: 'invalid_request', message: 'Image could not be read' }); };
+    img.src = url;
+  });
+}
+async function askClaude(input, opts = {}) {
+  await ready;
+  const prompt = typeof input === 'string' ? input : (input || []).map(t => t.content).join('\n\n');
+  const images = [];
+  for (const b of opts.images || []) images.push({ media_type: 'image/jpeg', data: await blobToJpeg(b) });
+  const { data, error } = await sb.functions.invoke('claude', { body: { prompt, images, tier: opts.modelTier || 'default' } });
+  if (error) {
+    let code = 'upstream_error';
+    try { const j = await error.context.json(); if (j && j.code) code = j.code; } catch (e) { /* keep default */ }
+    throw { code, message: String(error.message || error) };
+  }
+  return String((data && data.text) || '');
+}
+function parseJson(text) {
+  try { return JSON.parse(text); } catch (e) { /* try the looser forms below */ }
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fence) { try { return JSON.parse(fence[1]); } catch (e) { /* keep looking */ } }
+  const a = text.search(/[[{]/), z = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'));
+  if (a >= 0 && z > a) { try { return JSON.parse(text.slice(a, z + 1)); } catch (e) { /* fall through */ } }
+  throw { code: 'invalid_json', message: 'Reply was not JSON', text };
+}
+const sample = Object.assign(async (input, opts) => ({ text: await askClaude(input, opts), truncated: false }), {
+  json: async (input, opts) => parseJson(await askClaude(input, opts)),
+  limits: async () => ({ maxPromptBytes: 200000, images: { maxCount: 1, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'] } }),
+});
+
+/* ---------- push alerts ---------- */
+function b64ToBytes(s) {
+  const pad = '='.repeat((4 - (s.length % 4)) % 4), raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+let swReg = null;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(e => console.warn('Service worker failed', e));
+}
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const push = {
+  /** 'unsupported' | 'install' (iPhone: add to Home Screen first) | 'blocked' | 'off' | 'on' */
+  async status() {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    if (ios && !isStandalone()) return 'install';
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
+    if (Notification.permission === 'denied') return 'blocked';
+    const reg = swReg || await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    return sub && Notification.permission === 'granted' ? 'on' : 'off';
+  },
+  /** Call straight from a tap: iPhones only show the permission prompt for a tap. */
+  async enable() {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') throw new Error(perm === 'denied' ? 'blocked' : 'dismissed');
+    await ready;
+    const reg = swReg || await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(CFG.vapidPublicKey) });
+    const j = sub.toJSON();
+    const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: session.user.id, p256dh: j.keys.p256dh, auth: j.keys.auth });
+    if (error) throw error;
+  },
+  async disable() {
+    const reg = swReg || await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+  },
+  async test() {
+    await ready;
+    const { error } = await sb.functions.invoke('notify', { body: { type: 'test' } });
+    if (error) throw error;
+  },
+};
+
+/* ---------- what the app sees ---------- */
+const spaces = { db, user, sample: CFG.aiEnabled ? sample : null };
+window.claude = Object.freeze({ use: name => ready.then(() => spaces[name] || null) });
+window.homebase = Object.freeze({ push, signOut: () => sb.auth.signOut(), isStandalone, client: sb });
+})();

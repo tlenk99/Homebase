@@ -1,0 +1,206 @@
+-- Homebase database schema for Supabase.
+-- One household, shared by the people whose emails are on the invite list.
+-- Every record is a JSON document at a path such as "tasks/abc123", which keeps
+-- the app's data model the same as the original claude.ai version.
+
+create extension if not exists pg_net;
+create extension if not exists pg_cron;
+
+-- ---------- tables ----------
+create table if not exists public.households (
+  id uuid primary key default gen_random_uuid(),
+  name text not null default 'Homebase',
+  tz text not null default 'America/New_York',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.invites (
+  email text primary key,
+  household uuid not null references public.households(id) on delete cascade
+);
+
+create table if not exists public.members (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  household uuid not null references public.households(id) on delete cascade,
+  name text not null default '',
+  color text not null default '#0E7469',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.docs (
+  household uuid not null references public.households(id) on delete cascade,
+  path text not null,
+  coll text not null,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (household, path)
+);
+create index if not exists docs_household_coll on public.docs (household, coll);
+
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+
+-- Alerts already sent, so the 15-minute check never repeats one.
+create table if not exists public.sent_log (
+  key text primary key,
+  at timestamptz not null default now()
+);
+
+-- ---------- helpers ----------
+create or replace function public.my_household() returns uuid
+language sql stable security definer set search_path = public as $$
+  select household from public.members where user_id = auth.uid()
+$$;
+
+-- A path under data/users/<id>/ belongs to that one person only.
+create or replace function public.can_touch(p_household uuid, p_path text) returns boolean
+language sql stable set search_path = public as $$
+  select p_household = public.my_household()
+     and (p_path not like 'data/users/%' or split_part(p_path, '/', 3) = auth.uid()::text)
+$$;
+
+create or replace function public.jsonb_merge_deep(a jsonb, b jsonb) returns jsonb
+language plpgsql immutable as $$
+declare k text; v jsonb; r jsonb;
+begin
+  if a is null or jsonb_typeof(a) <> 'object' or b is null or jsonb_typeof(b) <> 'object' then
+    return b;
+  end if;
+  r := a;
+  for k, v in select * from jsonb_each(b) loop
+    if jsonb_typeof(v) = 'object' and jsonb_typeof(r -> k) = 'object' then
+      r := jsonb_set(r, array[k], public.jsonb_merge_deep(r -> k, v));
+    else
+      r := jsonb_set(r, array[k], v, true);
+    end if;
+  end loop;
+  return r;
+end $$;
+
+-- ---------- row level security ----------
+alter table public.households enable row level security;
+alter table public.invites   enable row level security;
+alter table public.members   enable row level security;
+alter table public.docs      enable row level security;
+alter table public.push_subs enable row level security;
+alter table public.sent_log  enable row level security;
+
+drop policy if exists hh_read on public.households;
+create policy hh_read on public.households for select using (id = public.my_household());
+drop policy if exists hh_update on public.households;
+create policy hh_update on public.households for update using (id = public.my_household());
+
+drop policy if exists mem_read on public.members;
+create policy mem_read on public.members for select using (household = public.my_household());
+drop policy if exists mem_update on public.members;
+create policy mem_update on public.members for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists docs_all on public.docs;
+create policy docs_all on public.docs for all
+  using (public.can_touch(household, path))
+  with check (public.can_touch(household, path));
+
+drop policy if exists push_own on public.push_subs;
+create policy push_own on public.push_subs for all
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ---------- document operations the app calls ----------
+create or replace function public.doc_set(p_path text, p_data jsonb) returns void
+language plpgsql security invoker set search_path = public as $$
+declare h uuid := public.my_household();
+begin
+  if h is null then raise exception 'not a member' using errcode = '42501'; end if;
+  insert into public.docs (household, path, coll, data, updated_at)
+  values (h, p_path, regexp_replace(p_path, '/[^/]+$', ''), p_data, now())
+  on conflict (household, path) do update set data = excluded.data, updated_at = now();
+end $$;
+
+create or replace function public.doc_update(p_path text, p_patch jsonb) returns void
+language plpgsql security invoker set search_path = public as $$
+declare h uuid := public.my_household();
+begin
+  if h is null then raise exception 'not a member' using errcode = '42501'; end if;
+  update public.docs set data = public.jsonb_merge_deep(data, p_patch), updated_at = now()
+   where household = h and path = p_path;
+  if not found then raise exception 'document does not exist' using errcode = 'P0002'; end if;
+end $$;
+
+create or replace function public.doc_delete(p_path text) returns void
+language plpgsql security invoker set search_path = public as $$
+declare h uuid := public.my_household();
+begin
+  if h is null then raise exception 'not a member' using errcode = '42501'; end if;
+  delete from public.docs where household = h and path = p_path;
+end $$;
+
+-- ---------- sign-up: only invited emails join the household ----------
+create or replace function public.on_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare h uuid;
+begin
+  select household into h from public.invites where lower(email) = lower(new.email);
+  if h is not null then
+    insert into public.members (user_id, household, name)
+    values (new.id, h, coalesce(new.raw_user_meta_data ->> 'name', ''))
+    on conflict (user_id) do nothing;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.on_new_user();
+
+-- ---------- live updates ----------
+do $$ begin
+  alter publication supabase_realtime add table public.docs;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.members;
+exception when duplicate_object then null; end $$;
+
+-- ---------- instant alerts (new notes, things assigned to someone) ----------
+create or replace function public.notify_doc() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare u text; s text;
+begin
+  if new.coll in ('notes', 'tasks', 'events') then
+    select decrypted_secret into u from vault.decrypted_secrets where name = 'notify_url';
+    select decrypted_secret into s from vault.decrypted_secrets where name = 'cron_secret';
+    if u is not null then
+      perform net.http_post(
+        url := u,
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', s),
+        body := jsonb_build_object('type', 'doc', 'household', new.household, 'path', new.path, 'coll', new.coll, 'data', new.data)
+      );
+    end if;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists docs_notify on public.docs;
+create trigger docs_notify after insert on public.docs
+  for each row execute function public.notify_doc();
+
+-- ---------- timed alerts: run the check every 15 minutes ----------
+create or replace function public.notify_tick() returns void
+language plpgsql security definer set search_path = public as $$
+declare u text; s text;
+begin
+  select decrypted_secret into u from vault.decrypted_secrets where name = 'notify_url';
+  select decrypted_secret into s from vault.decrypted_secrets where name = 'cron_secret';
+  if u is not null then
+    perform net.http_post(url := u,
+      headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', s),
+      body := '{"type":"tick"}'::jsonb);
+  end if;
+  delete from public.sent_log where at < now() - interval '30 days';
+end $$;
+
+select cron.unschedule('homebase-tick') where exists (select 1 from cron.job where jobname = 'homebase-tick');
+select cron.schedule('homebase-tick', '*/15 * * * *', $$ select public.notify_tick() $$);
