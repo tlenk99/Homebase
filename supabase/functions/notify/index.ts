@@ -189,9 +189,48 @@ async function onLike(b: Doc) {
   return sendTo([d.by], { title: `${first(ms.find((m) => m.user_id === likers[0]))} liked your note ❤️`, body: text.length > 120 ? text.slice(0, 117) + "…" : text, url: "./#today", tag: "like" }, { prefs, min });
 }
 
+// ---------- weather (Open-Meteo: free, no account) ----------
+async function weatherLine(lat: number, lon: number, tz: string): Promise<{ text: string; rainyEvening: boolean } | null> {
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&temperature_unit=fahrenheit&timezone=${encodeURIComponent(tz)}&forecast_days=1`;
+    const r = await fetch(u); if (!r.ok) return null;
+    const w = await r.json();
+    const hi = Math.round(w.daily.temperature_2m_max[0]), lo = Math.round(w.daily.temperature_2m_min[0]);
+    const probs: number[] = w.hourly.precipitation_probability ?? [];
+    const wet = probs.map((p, h) => [h, p] as const).filter(([h, p]) => h >= 6 && h <= 22 && p >= 50).map(([h]) => h);
+    const code = w.daily.weather_code[0];
+    const icon = wet.length ? "🌧" : code >= 71 && code <= 77 ? "❄️" : code <= 1 ? "☀️" : code <= 3 ? "⛅" : "☁️";
+    const hr = (h: number) => `${h % 12 || 12} ${h >= 12 ? "PM" : "AM"}`;
+    let text = `${icon} ${hi}°/${lo}°`;
+    if (wet.length) text += `, rain likely ${hr(wet[0])}${wet.length > 1 ? `–${hr(wet[wet.length - 1] + 1)}` : ""}`;
+    else if (hi >= 90) text += ", hot one";
+    else if (hi <= 32) text += ", freezing";
+    return { text, rainyEvening: wet.some((h) => h >= 17 && h <= 20) };
+  } catch (e) { console.error("weather", e); return null; }
+}
+
+// ---------- autopay: mark bills paid on their due date, even if nobody opens the app ----------
+async function runAutopay(household: string, T: string, bills: Doc[]) {
+  let n = 0;
+  for (const b of bills) {
+    if (!b.autopay || !isDate(b.due) || b.due > T) continue;
+    let due = b.due as string, guard = 0; const hist: Doc[] = Array.isArray(b.history) ? [...b.history] : [];
+    const one = !b.repeat || b.repeat === "none";
+    while (due && due <= T && guard++ < 24) {
+      hist.unshift({ due, paidOn: due, by: "autopay", amount: Number(b.amount) || 0 });
+      due = one ? "" : (nextAfter(b.anchor || b.due, b.repeat, due) ?? "");
+    }
+    const { id, ...rest } = b;
+    const data = { ...rest, due, history: hist.slice(0, 24), paid: one };
+    const { error } = await admin.from("docs").update({ data, updated_at: new Date().toISOString() }).eq("household", household).eq("path", `bills/${id}`);
+    if (!error) { n++; b.due = due; }
+  }
+  return n;
+}
+
 // ---------- timed reminders ----------
 async function tick() {
-  const { data: hhs } = await admin.from("households").select("id,tz");
+  const { data: hhs } = await admin.from("households").select("id,tz,lat,lon");
   let sent = 0;
   for (const hh of hhs ?? []) {
     const tz = hh.tz || "America/New_York";
@@ -207,6 +246,12 @@ async function tick() {
     const events = by("events"), tasks = by("tasks"), bills = by("bills"), checkins = by("checkins");
     const pet = (rows ?? []).find((r) => r.path === `mallie/${T}`)?.data ?? {};
     const key = (k: string) => `${hh.id}:${k}:${T}`;
+    await runAutopay(hh.id, T, bills);
+    let weather: { text: string; rainyEvening: boolean } | null | undefined;
+    const getWeather = async () => {
+      if (weather === undefined) weather = hh.lat != null && hh.lon != null ? await weatherLine(hh.lat, hh.lon, tz) : null;
+      return weather;
+    };
 
     for (const m of ms) {
       const p = prefOf(prefs, m.user_id), u = m.user_id;
@@ -214,6 +259,8 @@ async function tick() {
       // Morning summary at this person's time
       if (p.morning.on && at(p.morning.time) && await once(key(`morning:${u}`))) {
         const parts: string[] = [];
+        const wx = await getWeather();
+        if (wx) parts.push(wx.text + (wx.rainyEvening ? ` (walk ${PET} early)` : ""));
         const shift = events.filter((e) => e.kind === "work" && e.who === u && eventDates(e, T, T).length)[0];
         if (shift) parts.push(`Work ${fmtTime(shift.time)}–${fmtTime(shift.end)}`);
         const due = tasks.filter((t) => t.list !== "grocery" && !t.done && t.due === T && mine(t.who));

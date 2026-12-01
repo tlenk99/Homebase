@@ -1,6 +1,36 @@
-/* Homebase service worker: shows push alerts and opens the app when one is tapped. */
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* Homebase service worker: shows push alerts, opens the app when one is tapped,
+   and keeps a copy of the app's files so it opens with no signal. */
+const CACHE = 'homebase-app-v1';
+const SHELL = ['./', './index.html', './platform.js', './config.js', './manifest.webmanifest', './mallie.jpg',
+  './icons/icon-192.png', './icons/apple-touch-icon.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+// Network first, so updates show up right away; the saved copy is only used when offline.
+const CACHEABLE = u => u.origin === self.location.origin || u.hostname === 'cdn.jsdelivr.net' ||
+  u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
+self.addEventListener('fetch', e => {
+  const req = e.request, u = new URL(req.url);
+  if (req.method !== 'GET' || !CACHEABLE(u)) return;
+  e.respondWith((async () => {
+    try {
+      const res = await fetch(req);
+      if (res && (res.ok || res.type === 'opaque')) { const c = await caches.open(CACHE); c.put(req, res.clone()); }
+      return res;
+    } catch (err) {
+      const hit = await caches.match(req, { ignoreSearch: u.origin === self.location.origin });
+      if (hit) return hit;
+      if (req.mode === 'navigate') { const shell = await caches.match('./index.html'); if (shell) return shell; }
+      throw err;
+    }
+  })());
+});
 
 self.addEventListener('push', e => {
   let d = {};
