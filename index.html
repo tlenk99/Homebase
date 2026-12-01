@@ -565,6 +565,7 @@ const ICONS = {
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   grip:'<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   cake:'<path d="M4 21V12a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9M2 21h20M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0M12 10V7M12 4.5v.01"/>',
 };
 function icon(name,filled){ const s=document.createElement('span'); s.style.display='contents';
@@ -865,6 +866,7 @@ V.today={
       const myName=S.me&&S.profiles[S.me]&&S.profiles[S.me].name; this.h1.textContent=myName?`${this.greet}, ${myName.split(' ')[0]}`:this.greet;
       const shifts=agenda(T,T).filter(it=>it.type==='event'&&isWork(it.e));
       const lateN=lateTasks.length+lateBills.length, lines=[];
+      if(S.wx) lines.push(['sun',S.wx.text+(S.wx.rainyEvening?` · walk ${PET} early`:''),openWeather]);
       if(shifts.length) lines.push(['brief',shifts.map(it=>`${it.e.who===S.me?'You work':whoName(it.e.who)+' works'} ${timeRange(it.e)}`).join(' · '),()=>go('calendar')]);
       if(lateN) lines.push(['alert',lateN>1?`${lateN} things are late`:lateBills[0]?`${lateBills[0].name} ${money(lateBills[0].amount)} is late`:`${lateTasks[0].title} is late`,null]);
       const petLate=petOverdue(); if(petLate) lines.push(['paw',petLate,null]);
@@ -873,7 +875,7 @@ V.today={
       const dnx=agenda(T,addDays(T,7)).find(it=>it.type==='event'&&it.e.kind==='date');
       if(dnx){ const dd=dn(dnx.date)-dn(T); lines.push(['heart',`Date night ${dd===0?'tonight':dd===1?'tomorrow':'in '+dd+' days'} · ${dnx.e.title}`,()=>openEvent(dnx.e)]); }
       lines.push(['check',todays.length?`${todays.length} thing${todays.length>1?'s':''} on today`:'Nothing due today',null]);
-      this.lines.replaceChildren(...lines.slice(0,4).map(([ic,t,fn])=>fn?h('button',{type:'button',onclick:fn},icon(ic),h('span',{text:t})):h('div',null,icon(ic),h('span',{text:t}))));
+      this.lines.replaceChildren(...lines.slice(0,S.wx?5:4).map(([ic,t,fn])=>fn?h('button',{type:'button',onclick:fn},icon(ic),h('span',{text:t})):h('div',null,icon(ic),h('span',{text:t}))));
     }
     if(B.mallie) B.mallie.replaceChildren(petSection());
     if(B.today){
@@ -1613,6 +1615,34 @@ async function openAlerts(){
   shell('Alerts',box,h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
   paintStatus();
 }
+/* ---------- weather on the Today summary card (Open-Meteo: free, no account) ---------- */
+function wxSummary(w){
+  const hi=Math.round(w.daily.temperature_2m_max[0]), lo=Math.round(w.daily.temperature_2m_min[0]);
+  const now=w.current&&w.current.temperature_2m!=null?Math.round(w.current.temperature_2m):null;
+  const times=(w.hourly&&w.hourly.time)||[], probs=(w.hourly&&w.hourly.precipitation_probability)||[];
+  const nowH=new Date().getHours();
+  const wet=probs.map((p,i)=>[Number(String(times[i]||'').slice(11,13)),p]).filter(([hr,p])=>hr>=Math.max(6,nowH)&&hr<=22&&p>=50).map(([hr])=>hr);
+  const hr=h=>`${h%12||12} ${h>=12?'PM':'AM'}`;
+  let text=`${now!=null?now+'° now · ':''}high ${hi}°, low ${lo}°`;
+  if(wet.length) text+=` · rain likely ${hr(wet[0])}${wet.length>1?`–${hr(wet[wet.length-1]+1)}`:''}`;
+  return {text,rainyEvening:wet.some(h=>h>=17&&h<=20)};
+}
+async function loadWeather(force){
+  const hb=window.homebase; if(!hb||!hb.weather) return;
+  try{
+    const w=await hb.weather.get(); S.weatherPlace=(w&&w.place)||'';
+    if(!w||w.lat==null||w.lon==null){ S.wx=null; schedule(); return; }
+    const T=today(); let c=null; try{ c=JSON.parse(localStorage.getItem('hb-wx')||'null'); }catch(e){}
+    if(!force&&c&&c.day===T&&c.place===w.place&&Date.now()-c.at<2*36e5){ S.wx=c.wx; schedule(); return; }
+    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York';
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=${encodeURIComponent(tz)}&forecast_days=1`);
+    if(!r.ok) return;
+    S.wx=wxSummary(await r.json());
+    try{ localStorage.setItem('hb-wx',JSON.stringify({day:T,place:w.place,at:Date.now(),wx:S.wx})); }catch(e){}
+    schedule();
+  }catch(e){ /* keep whatever was showing */ }
+}
+
 /* ---------- weather, iPhone Calendar and Siri setup ---------- */
 function openWeather(){
   const hb=window.homebase; if(!hb) return;
@@ -1621,7 +1651,7 @@ function openWeather(){
   const search=async()=>{ const q=inp.value.trim(); if(q.length<2) return; msg.textContent='Searching…'; list.replaceChildren();
     try{ const res=await hb.weather.search(q); msg.textContent=res.length?'Tap your city.':'No matches. Try just the city name.';
       res.forEach(r=>list.append(h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:r.place})),h('button',{class:'btn small',type:'button',onclick:async()=>{
-        try{ await hb.weather.set(r); S.weatherPlace=r.place; closeSheet(); toast(`Weather set to ${r.place}`); schedule(); }catch(e){ msg.textContent=errText(e); } }},'Use')))); }
+        try{ await hb.weather.set(r); S.weatherPlace=r.place; closeSheet(); toast(`Weather set to ${r.place}`); loadWeather(true); }catch(e){ msg.textContent=errText(e); } }},'Use')))); }
     catch(e){ msg.textContent="Couldn't search right now. Check your connection."; } };
   const form=h('form',{style:'display:flex;gap:8px',onsubmit:ev=>{ev.preventDefault();search();}},inp,h('button',{class:'btn primary',type:'submit'},'Search'));
   shell('Weather',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
@@ -2264,10 +2294,10 @@ async function boot(){
     if(S.canWrite){ try{ const m=db.doc('members/'+S.me); const g=await m.get(); if(!g.exists) await m.set({joinedAt:nowIso()}); }catch(e){} }
   }
   refreshPushStatus();
-  if(window.homebase&&window.homebase.weather) window.homebase.weather.get().then(w=>{ S.weatherPlace=(w&&w.place)||''; schedule(); }).catch(()=>{});
+  loadWeather();
   // refresh relative dates when the app comes back after midnight
   let day=today();
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&today()!==day){ day=today(); runAutopay(); go(S.tab); } });
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; loadWeather(); if(today()!==day){ day=today(); runAutopay(); go(S.tab); } });
 }
 boot();
 })();
