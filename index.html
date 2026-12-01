@@ -501,7 +501,7 @@ select.tsel:disabled{opacity:.45}
 
 <nav class="tabbar" aria-label="Sections"><div class="in" id="tabs"></div></nav>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
 <script src="platform.js"></script>
 <script>
@@ -1717,10 +1717,12 @@ function openEvent(e,preset={},after){
       {key:'repeat',type:'select',label:'Repeats',options:REPEAT_OPTS},
       {key:'who',type:'who',label:'Who'},
       {key:'notes',type:'textarea',label:'Notes',placeholder:'Address, what to bring, reservation number…'}],
-    extra:h('p',{class:'hint',text:'For birthdays and anniversaries, use the real year so the age or year count shows.'}),
+    extra:h('p',{class:'hint',text:"For birthdays and anniversaries, use the real year so the age or year count shows. For a birthday, set Who to the birthday person so they don't get their own gift reminders."}),
     onChange:(k,x,set)=>{ if(k==='kind'&&(x.kind==='birthday'||x.kind==='anniversary')) set('repeat','yearly'); },
     onSave:async x=>{
       const data={title:x.title.slice(0,200),kind:x.kind,date:x.date,time:x.time||'',repeat:x.repeat||'none',who:x.who||'both',notes:(x.notes||'').slice(0,2000)};
+      // A birthday named after one of you belongs to that person, so they don't get their own gift reminders.
+      if(data.kind==='birthday'&&data.who==='both'){ const t=data.title.toLowerCase(); const owner=personOpts().map(o=>o[0]).find(id=>{ const n=(S.profiles[id]&&S.profiles[id].name||'').split(' ')[0].toLowerCase(); return n&&t.startsWith(n); }); if(owner) data.who=owner; }
       if(isNew){ await col('events').add({...data,createdBy:S.me,createdAt:nowIso()}); toast(data.kind==='date'?'Date night planned':'Added'); if(after) await after(); }
       else await ref('events',e.id).update(data);
     },
@@ -1898,7 +1900,7 @@ function renderBanner(){
   else if(S.status==='nodb') msg='You are not set up in this Homebase yet.';
   else if(S.status==='slow') msg="Can't reach your data yet. Check your connection. It updates by itself once it connects.";
   else if(S.status==='error') msg='Lost the connection to your data. Reload the page to reconnect.';
-  else if(!S.canWrite) msg="You can view everything here but can't change it. Ask the owner to share it with you as a Contributor.";
+  else if(!S.canWrite) msg="You can view everything here but can't change it right now.";
   if(msg) w.append(h('div',{class:'banner',role:'status'},icon('alert'),h('span',{text:msg})));
 }
 function renderFaces(){
