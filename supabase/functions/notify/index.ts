@@ -117,7 +117,30 @@ function inQuiet(p: Prefs, min: number) {
 
 // ---------- sending ----------
 type Payload = { title: string; body: string; url?: string; tag?: string };
+/** Late items plus unread notes from the other person: the number shown on the app icon. */
+const badgeCache = new Map<string, number>();
+async function badgeFor(userId: string): Promise<number | undefined> {
+  if (badgeCache.has(userId)) return badgeCache.get(userId);
+  try {
+    const { data: m } = await admin.from("members").select("household").eq("user_id", userId).maybeSingle();
+    if (!m) return undefined;
+    const { data: hh } = await admin.from("households").select("tz").eq("id", m.household).maybeSingle();
+    const T = localNow(hh?.tz || "America/New_York").date;
+    const { data: rows } = await admin.from("docs").select("coll,data").eq("household", m.household).in("coll", ["tasks", "bills", "notes"]);
+    let n = 0;
+    for (const r of rows ?? []) {
+      const d = r.data as Doc;
+      if (r.coll === "tasks" && d.list !== "grocery" && !d.done && isDate(d.due) && d.due < T) n++;
+      else if (r.coll === "bills" && isDate(d.due) && d.due < T) n++;
+      else if (r.coll === "notes" && d.by && d.by !== userId && !(d.likes && d.likes[userId]) && Date.now() - Date.parse(d.at) < 3 * 864e5) n++;
+    }
+    badgeCache.set(userId, n);
+    return n;
+  } catch (e) { console.error("badge", e); return undefined; }
+}
 async function deliver(userId: string, payload: Payload) {
+  const badge = await badgeFor(userId);
+  if (badge !== undefined) (payload as any) = { ...payload, badge };
   const { data: subs } = await admin.from("push_subs").select("endpoint,p256dh,auth").eq("user_id", userId);
   let sent = 0;
   for (const s of subs ?? []) {
@@ -339,6 +362,7 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  badgeCache.clear();
   try {
     const body = await req.json().catch(() => ({}));
     if (body.type === "test") {

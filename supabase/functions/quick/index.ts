@@ -69,6 +69,9 @@ function localNow(tz: string) {
 // Replies with one plain sentence, which the Shortcuts app shows or Siri reads aloud.
 const PET = "Mallie";
 const newId = () => { const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"; return Array.from(crypto.getRandomValues(new Uint8Array(20)), (x) => a[x % a.length]).join(""); };
+const QTY_RE = /^\s*(\d+(\.\d+)?|a|an|one|two|three|four|five|six|a few|some)\s*(x|lbs?|pounds?|oz|ounces?|gallons?|gal|dozen|packs?|bags?|boxes?|cans?|bottles?|jars?|bunch(es)?|heads?|loaf|loaves|cartons?)?\s+(of\s+)?/i;
+const gkey = (n: string) => String(n || "").toLowerCase().replace(QTY_RE, "").replace(/[^a-z0-9 &'-]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+const gname = (n: string) => { const x = String(n || "").replace(QTY_RE, "").trim(); return x.charAt(0).toUpperCase() + x.slice(1); };
 const say = (text: string, status = 200) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": "*" } });
 
 async function setDoc(household: string, path: string, data: Doc) {
@@ -123,6 +126,15 @@ Deno.serve(async (req) => {
       const items = String(p.text ?? "").split(/\s*(?:,|\band\b|\n)\s*/i).map((x) => x.trim()).filter(Boolean).slice(0, 20);
       if (!items.length) return say("Say what to add, like milk and eggs.", 400);
       for (const it of items) await setDoc(hh, `tasks/${newId()}`, { title: it.slice(0, 200), list: "grocery", who: "both", done: false, repeat: "none", due: "", createdBy: me, createdAt: now });
+      // count them toward the one-tap "usuals" on the grocery list
+      const stats = (await getDoc(hh, "grocerystats/all")) ?? { items: {} };
+      stats.items = stats.items ?? {};
+      for (const it of items) {
+        const k = gkey(it); if (!k) continue;
+        const cur = stats.items[k] ?? {};
+        stats.items[k] = { name: cur.name || gname(it), n: (Number(cur.n) || 0) + 1, last: now };
+      }
+      await setDoc(hh, "grocerystats/all", stats);
       return say(`Added ${items.join(", ")} to groceries.`);
     }
     if (what === "note") {
