@@ -247,3 +247,37 @@ grant select, update on public.members to authenticated;
 grant select, insert, update, delete on public.docs to authenticated;
 grant select, insert, update, delete on public.push_subs to authenticated;
 grant all on public.households, public.invites, public.members, public.docs, public.push_subs, public.sent_log, public.legacy_ids to service_role;
+
+-- ---------- per-person alert settings ----------
+-- Settings live as documents at alertprefs/<user id>. Alerts that arrive during
+-- someone's quiet hours wait here until those hours end.
+create table if not exists public.held_alerts (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  payload jsonb not null,
+  created_at timestamptz not null default now()
+);
+alter table public.held_alerts enable row level security;
+grant all on public.held_alerts to service_role;
+grant usage, select on sequence public.held_alerts_id_seq to service_role;
+
+-- "Kayla liked your note": fire when a note's likes change.
+create or replace function public.notify_like() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare u text; s text;
+begin
+  if (new.data -> 'likes') is distinct from (old.data -> 'likes') then
+    select decrypted_secret into u from vault.decrypted_secrets where name = 'notify_url';
+    select decrypted_secret into s from vault.decrypted_secrets where name = 'cron_secret';
+    if u is not null then
+      perform net.http_post(url := u,
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', s),
+        body := jsonb_build_object('type', 'like', 'household', new.household, 'path', new.path,
+                                   'data', new.data, 'old_likes', coalesce(old.data -> 'likes', '{}'::jsonb)));
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists docs_like on public.docs;
+create trigger docs_like after update on public.docs
+  for each row when (new.coll = 'notes') execute function public.notify_like();
