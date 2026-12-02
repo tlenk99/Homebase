@@ -1,6 +1,6 @@
 /* Homebase service worker: shows push alerts, opens the app when one is tapped,
    and keeps a copy of the app's files so it opens with no signal. */
-const CACHE = 'homebase-app-v3';
+const CACHE = 'homebase-app-v4';
 const SHELL = ['./', './index.html', './platform.js', './config.js', './manifest.webmanifest', './mallie.jpg',
   './icons/icon-192.png', './icons/apple-touch-icon.png', './vendor/supabase.js', './quickparse.js'];
 
@@ -39,9 +39,11 @@ self.addEventListener('push', e => {
   if (typeof d.badge === 'number' && self.navigator && self.navigator.setAppBadge) {
     try { (d.badge ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()).catch(() => {}); } catch (err) { /* not supported */ }
   }
+  // Every alert gets its own tag. iPhones silently replace a notification that reuses the tag
+  // of one still in Notification Center (no banner, no sound), which hid repeat alerts.
   e.waitUntil(self.registration.showNotification(d.title || 'Homebase', {
     body: d.body || '',
-    tag: d.tag || undefined,
+    tag: (d.tag || 'homebase') + '-' + Date.now(),
     icon: 'icons/icon-192.png',
     badge: 'icons/icon-192.png',
     data: { url: d.url || './' },

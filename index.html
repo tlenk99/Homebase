@@ -1510,7 +1510,7 @@ function petSection(){
     h('button',{class:'link',type:'button',onclick:openPetHistory},'History'));
   const siri=S.canWrite&&db?h('div',{class:'pet-foot',style:'display:flex;flex-wrap:wrap;gap:4px 16px'},
     h('button',{class:'linkbtn',type:'button',onclick:openPetHistory},'Fix a time or earlier day'),
-    h('button',{class:'linkbtn',type:'button',onclick:openShortcuts},'Log walks with Siri or an NFC tag')):null;
+    h('button',{class:'linkbtn',type:'button',onclick:openShortcuts},'Log walks with Siri: "Update Homebase"')):null;
   return h('section',{class:'section'},h('div',{class:'card'},head,grid,siri));
 }
 function openPetPhoto(){
@@ -1646,7 +1646,7 @@ async function openAlerts(){
     group('Quiet hours',row('Hold alerts overnight','They arrive when quiet hours end','quiet',quietSel)),
     group('iPhone extras',
       btnRow('iPhone Calendar','Plans, shifts, bills and tasks in Apple Calendar','Set up',openCalendarSync),
-      btnRow('Siri & NFC shortcuts','"Hey Siri, Mallie walked"','Set up',openShortcuts)),
+      btnRow('Siri & shortcuts','"Hey Siri, Update Homebase"','Set up',openShortcuts)),
     h('div',{class:'card'},
       h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:'Send a test alert'})),h('button',{class:'btn small',type:'button',onclick:async()=>{
         if(S.pushStatus!=='on'){ toast('Turn on alerts first'); return; }
@@ -1726,35 +1726,42 @@ async function openShortcuts(){
   const hb=window.homebase; if(!hb) return;
   let L; try{ L=await hb.links.get(); }catch(e){ toast("Couldn't load your shortcut links. Try again."); return; }
   const items=[
-    ['Mallie walked',`${PET} walked`,L.quick+'&do=walk'],
-    ['Mallie walked, pee and poop',`${PET} pottied`,L.quick+'&do=walk&pee=1&poop=1'],
-    ['Mallie fed',`${PET} fed`,L.quick+'&do=fed'],
-    ['Add to groceries','Add groceries',L.quick+'&do=grocery&text='],
-    ['Leave a note','Note for Homebase',L.quick+'&do=note&text='],
+    ['Walked',L.quick+'&do=walk'],
+    ['Walked, pee and poop',L.quick+'&do=walk&pee=1&poop=1'],
+    ['Fed',L.quick+'&do=fed'],
   ];
   const steps=(t)=>h('ol',{class:'steps'},t.map(x=>h('li',{text:x})));
-  shell('Siri & NFC shortcuts',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
-    h('p',{style:'margin:0',text:'Log things without opening Homebase: say it to Siri, tap it on your Home Screen, or tap your phone on an NFC tag by the leash. Morning or evening is picked by the time of day.'}),
-    h('div',{class:'banner',style:'margin:0'},icon('alert'),h('span',{text:"Siri doesn't know Homebase on its own. Make each shortcut once (steps below), and then Siri answers to the shortcut's name."})),
-    h('div',{class:'card'},items.map(([title,name,url])=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:title}),h('span',{text:`Siri: "Hey Siri, ${name}"`})),
+  const say=(q,a)=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:`"${q}"`}),h('span',{text:a})));
+  shell('Siri & shortcuts',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('p',{style:'margin:0',text:'Log things without opening Homebase. Morning or evening is picked by the time of day, and a walk after midnight counts for the night before.'}),
+    h('div',{class:'card',style:'padding:14px'},
+      h('b',{text:'"Hey Siri, Update Homebase" (recommended)'}),
+      h('p',{class:'hint',style:'margin:6px 0 0;font-size:14px',text:'One shortcut for everything. Siri asks "What happened?" and you answer in your own words. Short phrases like "Dog walked" sound like a request to Siri, so it opens Notes or searches the web. "Update Homebase" is a name only your shortcut has, so Siri finds it every time.'}),
+      h('div',{class:'btn-row',style:'margin-top:10px'},h('button',{class:'btn primary small',type:'button',onclick:()=>copyText(L.quick+'&do=say&text=','Link')},'Copy link'),
+        h('a',{class:'btn small',href:'shortcuts://',style:'text-decoration:none;color:inherit'},'Open Shortcuts')),
+      steps([
+        'Tap Copy link above, then open the Shortcuts app and tap + in the top right.',
+        'Add the action "Ask for Input". Leave it on Text and change the question to: What happened?',
+        'Add the action "Get Contents of URL". Paste the link, tap at the very end of it (after text=), and pick "Provided Input" from the bar above the keyboard.',
+        'Add the action "Show Result" so Siri reads back what was logged.',
+        'Tap the name at the top, choose Rename, type Update Homebase, and tap Done.',
+        'Try it: "Hey Siri, Update Homebase". The first time, tap Always Allow when iPhone asks to connect.'])),
+    h('div',{class:'card'},h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:'Things you can say'}))),
+      say('Dog walked','Logs the walk'),
+      say('Dog peed and pooped','Logs the walk with both'),
+      say('Walked her, peed but no poop','Pee yes, poop no'),
+      say('Dog fed  ·  Mallie ate dinner','Logs the feeding'),
+      say('Walked and fed','Logs both at once'),
+      say('Add milk and eggs','Grocery list'),
+      say('Note, running 10 minutes late','Sends a note to the Today page')),
+    h('div',{class:'card',style:'padding:14px'},h('b',{text:'No talking needed'}),steps([
+      'Back Tap: Settings → Accessibility → Touch → Back Tap → Double Tap, then pick a shortcut. Tap the back of your phone twice to log a walk.',
+      'Action Button (iPhone 15 Pro and newer): Settings → Action Button → Shortcut.',
+      'Lock Screen or Control Center: add a Shortcut control, then pick one.',
+      'NFC sticker by the leash: Shortcuts → Automation → + → NFC, scan the tag, choose Run Immediately, and pick a shortcut.']),
+      h('p',{class:'hint',style:'margin:8px 0 0;font-size:14px',text:'For these, make one-tap shortcuts with the links below: Get Contents of URL with the link, then Show Result.'})),
+    h('div',{class:'card'},items.map(([title,url])=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:`${PET}: ${title.toLowerCase()}`})),
       h('button',{class:'btn small',type:'button',onclick:()=>copyText(url,'Link')},'Copy link')))),
-    h('div',{class:'card',style:'padding:14px'},h('b',{text:'Make a shortcut (once per link)'}),steps([
-      'Tap Copy link next to the one you want.',
-      'Open the Shortcuts app (button below) and tap + in the top right.',
-      'Add the action "Get Contents of URL" and paste the link into it.',
-      'Add the action "Show Result" so you see what was logged.',
-      'Tap the shortcut\'s name at the top, choose Rename, type the Siri phrase shown (like "Mallie walked"), and tap Done.',
-      'The first time it runs, iPhone asks to connect to Homebase\'s server. Tap Always Allow.']),
-      h('div',{class:'btn-row',style:'margin-top:10px'},h('a',{class:'btn primary small',href:'shortcuts://',style:'text-decoration:none'},'Open the Shortcuts app'))),
-    h('div',{class:'card',style:'padding:14px'},h('b',{text:'Groceries and notes by voice'}),steps([
-      'Start with the action "Dictate Text".',
-      'Then "Get Contents of URL" with the link. Tap the end of the link and insert the Dictated Text variable after text=.',
-      'Say "Hey Siri, add groceries", then "milk and eggs".'])),
-    h('div',{class:'card',style:'padding:14px'},h('b',{text:'NFC tag by the leash'}),steps([
-      'Buy any NFC sticker tag (a few dollars for a pack).',
-      'Shortcuts app → Automation → + → NFC → Scan, and hold your phone to the tag.',
-      'Choose Run Immediately, then pick your "Mallie walked" shortcut.',
-      'Now tapping your phone on the tag logs the walk.'])),
     h('p',{class:'hint',style:'margin:0',text:'These links are private to you. Anyone who has one can log things in your Homebase, so don\'t share them. If one gets out, make new links in iPhone Calendar setup.'})),
     h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
 }
