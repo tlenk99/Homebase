@@ -493,6 +493,9 @@ select.tsel:disabled{opacity:.45}
 .calctl{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 @media (max-width:374px){.faces{display:none}}
 
+.cellbtn{background:none;border:0;padding:4px 2px;font:inherit;color:inherit;font-variant-numeric:tabular-nums;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.pet-hist td.no .cellbtn{color:var(--muted);text-decoration:none;padding:4px 10px}
+
 /* sign-in */
 .auth{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:auto;
   padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -1445,16 +1448,21 @@ const PET='Mallie';
 const PET_PARTS=[['am','Morning'],['pm','Evening']];
 const petDay=d=>S.pet.find(x=>x.id===d)||null;
 const petRec=(d,part,kind)=>{ const x=petDay(d); const r=x&&x[part]&&x[part][kind]; return r&&r.at?r:null; };
-function petNowPart(){ return new Date().getHours()<14?'am':'pm'; }
-/** Overdue if morning items are missing after 10am, evening items after 7pm. */
-function petIsLate(part,kind){ const hr=new Date().getHours(); if(petRec(today(),part,kind)) return false; return part==='am'?hr>=10:hr>=19; }
+/** Mallie's day runs until 4 AM, so a late-night walk counts toward the evening before. */
+const PET_DAY_END=4;
+function petToday(){ return new Date().getHours()<PET_DAY_END?addDays(today(),-1):today(); }
+function petNowPart(){ const hr=new Date().getHours(); return hr<PET_DAY_END||hr>=14?'pm':'am'; }
+/** Overdue if morning items are missing after 10am, evening items after 7pm (not after midnight: you're probably on the walk). */
+function petIsLate(part,kind){ const hr=new Date().getHours(); if(hr<PET_DAY_END||petRec(petToday(),part,kind)) return false; return part==='am'?hr>=10:hr>=19; }
+/** A time on a Mallie day: evening times before 4 AM belong to the next calendar day. */
+function petIso(day,part,time){ const d=part==='pm'&&time<`0${PET_DAY_END}:00`?addDays(day,1):day; return new Date(`${d}T${time}:00`).toISOString(); }
 function petOverdue(){ const miss=[];
   for(const [part,lab] of PET_PARTS) for(const [kind,word] of [['walk','walk'],['fed','feeding']]) if(petIsLate(part,kind)) miss.push(`${lab.toLowerCase()} ${word}`);
   return miss.length?`${PET} still needs: ${miss.join(', ')}`:null; }
 async function petWrite(d,patch){ const r=db.doc('mallie/'+d);
   if(petDay(d)) await r.update(patch); else await r.set({date:d,...patch}); }
 async function petToggle(part,kind){
-  if(!S.canWrite||!db||!S.me) return; const T=today(), cur=petRec(T,part,kind), lab=PET_PARTS.find(x=>x[0]===part)[1].toLowerCase();
+  if(!S.canWrite||!db||!S.me) return; const T=petToday(), cur=petRec(T,part,kind), lab=PET_PARTS.find(x=>x[0]===part)[1].toLowerCase();
   if(cur){
     if(!await safe(async()=>{await petWrite(T,{[part]:{[kind]:null}});return true;})) return;
     if(cur.act) db.doc('activity/'+cur.act).delete().catch(()=>{});
@@ -1465,7 +1473,7 @@ async function petToggle(part,kind){
   }
 }
 async function petMark(part,what){
-  if(!S.canWrite||!db||!S.me) return; const T=today(), w=petRec(T,part,'walk'), on=!(w&&w[what]);
+  if(!S.canWrite||!db||!S.me) return; const T=petToday(), w=petRec(T,part,'walk'), on=!(w&&w[what]);
   if(w) await safe(()=>petWrite(T,{[part]:{walk:{[what]:on}}}));
   else { const act=await logDone('pet',`Walked ${PET} (${PET_PARTS.find(x=>x[0]===part)[1].toLowerCase()})`);
     await safe(()=>petWrite(T,{[part]:{walk:{by:S.me,at:nowIso(),act:act?act.id:'',[what]:true}}})); }
@@ -1476,7 +1484,7 @@ function lastPoop(){
   return null;
 }
 function petSection(){
-  const T=today(), now=petNowPart(), can=S.canWrite&&!!db&&!!S.me;
+  const T=petToday(), now=petNowPart(), can=S.canWrite&&!!db&&!!S.me, lateNight=T!==today();
   const tile=(part,kind)=>{
     const r=petRec(T,part,kind), late=petIsLate(part,kind), walk=kind==='walk';
     const name=walk?(r?'Walked':'Walk'):(r?'Fed':'Feed');
@@ -1490,9 +1498,9 @@ function petSection(){
     return box;
   };
   const grid=h('div',{class:'pet'},PET_PARTS.map(([part,lab])=>h('div',{class:'pet-col'},
-    h('div',{class:'pet-head'},lab,part===now?h('span',{class:'pill'},'Now'):null),tile(part,'walk'),tile(part,'fed'))));
+    h('div',{class:'pet-head'},lateNight&&part==='pm'?'Last night':lab,part===now?h('span',{class:'pill'},'Now'):null),tile(part,'walk'),tile(part,'fed'))));
   const lp=lastPoop(); let sub;
-  if(lp){ const hrs=(Date.now()-Date.parse(lp.at))/36e5; const when=lp.d===T?'today':dn(T)-dn(lp.d)===1?'yesterday':fmtDate(lp.d);
+  if(lp){ const hrs=(Date.now()-Date.parse(lp.at))/36e5, ld=localDay(lp.at), when=ld===today()?'today':dn(today())-dn(ld)===1?'yesterday':fmtDate(ld);
     sub=h('span',{class:'pet-sub'+(hrs>30?' warn':'')},'Last poop: ',h('b',{text:`${when} at ${fmtTime(localTime(lp.at))}`})); }
   else sub=h('span',{class:'pet-sub',text:S.pet.length?'No poop logged in the last week.':`Tap a tile when you walk or feed ${PET}.`});
   const av=h('img',{class:'pet-av',alt:`${PET}'s photo`}); av.src=S.petPhoto||'mallie.jpg';
@@ -1500,7 +1508,9 @@ function petSection(){
     can?h('button',{class:'pet-av-btn',type:'button','aria-label':`Change ${PET}'s photo`,onclick:openPetPhoto},av):av,
     h('div',{class:'pet-name'},h('b',{text:PET}),sub),
     h('button',{class:'link',type:'button',onclick:openPetHistory},'History'));
-  const siri=S.canWrite&&db?h('div',{class:'pet-foot'},h('button',{class:'linkbtn',type:'button',onclick:openShortcuts},'Log walks with Siri or an NFC tag')):null;
+  const siri=S.canWrite&&db?h('div',{class:'pet-foot',style:'display:flex;flex-wrap:wrap;gap:4px 16px'},
+    h('button',{class:'linkbtn',type:'button',onclick:openPetHistory},'Fix a time or earlier day'),
+    h('button',{class:'linkbtn',type:'button',onclick:openShortcuts},'Log walks with Siri or an NFC tag')):null;
   return h('section',{class:'section'},h('div',{class:'card'},head,grid,siri));
 }
 function openPetPhoto(){
@@ -1520,16 +1530,43 @@ function openPetPhoto(){
 }
 function localTime(iso){ const d=new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 function openPetHistory(){
-  const T=today(); const rows=[];
+  const T=petToday(); const rows=[]; const can=S.canWrite&&!!db&&!!S.me;
   const cell=(d,part,kind)=>{ const x=petDay(d), r=x&&x[part]&&x[part][kind];
-    if(!r||!r.at) return h('td',{class:'no',text:'–'});
-    const t=fmtTime(localTime(r.at)).replace(':00','').replace(' ','').toLowerCase();
-    return h('td',{title:`${whoName(r.by)} at ${fmtTime(localTime(r.at))}`,text:t+(kind==='walk'?(r.pee?' 💧':'')+(r.poop?' 💩':''):'')}); };
+    const label=r&&r.at?fmtTime(localTime(r.at)).replace(':00','').replace(' ','').toLowerCase()+(kind==='walk'?(r.pee?' 💧':'')+(r.poop?' 💩':''):''):'–';
+    const what=`${part==='am'?'Morning':'Evening'} ${kind==='walk'?'walk':'feeding'}, ${fmtDate(d)}`;
+    return h('td',{class:r&&r.at?'':'no'},can?h('button',{class:'cellbtn',type:'button','aria-label':`${what}: ${r&&r.at?'logged at '+fmtTime(localTime(r.at)):'not logged'}. Tap to change.`,onclick:()=>openPetEdit(d,part,kind)},label):label); };
   for(let i=0;i<7;i++){ const d=addDays(T,-i);
-    rows.push(h('tr',null,h('td',{text:i===0?'Today':i===1?'Yesterday':fmtDate(d).split(',')[0]+' '+parse(d).d}),cell(d,'am','walk'),cell(d,'am','fed'),cell(d,'pm','walk'),cell(d,'pm','fed'))); }
+    rows.push(h('tr',null,h('td',{text:i===0?(T===today()?'Today':'Last night'):i===1&&T===today()?'Yesterday':fmtDate(d).split(',')[0]+' '+parse(d).d}),cell(d,'am','walk'),cell(d,'am','fed'),cell(d,'pm','walk'),cell(d,'pm','fed'))); }
   const table=h('table',{class:'pet-hist'},h('thead',null,h('tr',null,h('th',{text:'Day'}),h('th',{text:'AM walk'}),h('th',{text:'AM food'}),h('th',{text:'PM walk'}),h('th',{text:'PM food'}))),h('tbody',null,rows));
   shell(`${PET} · last 7 days`,h('div',{style:'display:flex;flex-direction:column;gap:10px'},h('div',{style:'overflow-x:auto'},table),
-    h('p',{class:'hint',text:'Times show when it was logged. 💧 pee · 💩 poop'})),h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+    h('p',{class:'hint',text:`Tap any time to change it, or a dash to log something you forgot. Walks before ${PET_DAY_END} AM count toward the night before. 💧 pee · 💩 poop`})),
+    h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+}
+function openPetEdit(day,part,kind){
+  const r=petRec(day,part,kind), walk=kind==='walk';
+  const lab=`${part==='am'?'Morning':'Evening'} ${walk?'walk':'feeding'}`;
+  const nowT=localTime(new Date().toISOString());
+  const def=r?localTime(r.at):(day===petToday()&&petNowPart()===part?nowT:part==='am'?(walk?'07:30':'08:00'):(walk?'21:30':'18:00'));
+  const time=h('input',{type:'time',id:'pet-time'}); time.value=def;
+  const pee=h('input',{type:'checkbox',class:'switch',id:'pet-pee'}); pee.checked=!!(r&&r.pee);
+  const poop=h('input',{type:'checkbox',class:'switch',id:'pet-poop'}); poop.checked=!!(r&&r.poop);
+  const err=h('div',{class:'form-err',role:'alert'});
+  const save=h('button',{class:'btn primary',type:'button'},r?'Save':'Log it');
+  save.addEventListener('click',async()=>{
+    if(!/^\d{2}:\d{2}$/.test(time.value)){ err.textContent='Pick a time.'; return; }
+    save.disabled=true;
+    const rec={...(r||{}),by:(r&&r.by)||S.me,at:petIso(day,part,time.value)};
+    if(walk){ rec.pee=pee.checked; rec.poop=poop.checked; }
+    if(!r){ const act=await logDone('pet',`${walk?'Walked':'Fed'} ${PET} (${part==='am'?'morning':'evening'})`); rec.act=act?act.id:''; }
+    try{ await petWrite(day,{[part]:{[kind]:rec}}); closeSheet(); toast(r?'Updated':`Logged for ${fmtDate(day)}`); }
+    catch(e){ err.textContent=errText(e); save.disabled=false; }
+  });
+  const foot=h('div',{class:'sheet-foot'},r?armedBtn('Clear',async()=>{ await safe(()=>petWrite(day,{[part]:{[kind]:null}})); if(r.act) db.doc('activity/'+r.act).delete().catch(()=>{}); closeSheet(); toast('Cleared'); }):null,save);
+  shell(`${lab} · ${fmtDate(day)}`,h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('label',{class:'field',for:'pet-time'},h('span',{class:'field-label',text:'Time'}),time,part==='pm'?h('span',{class:'hint',text:`Times after midnight (before ${PET_DAY_END} AM) count as this evening.`}):null),
+    walk?h('label',{class:'field-toggle',for:'pet-pee'},h('span',{style:'font-weight:500',text:'Pee'}),pee):null,
+    walk?h('label',{class:'field-toggle',for:'pet-poop'},h('span',{style:'font-weight:500',text:'Poop'}),poop):null,
+    r?h('p',{class:'hint',style:'margin:0',text:`Logged by ${r.by===S.me?'you':whoName(r.by)}.`}):null,err),foot);
 }
 /* ---------- alerts & account (standalone app) ---------- */
 S.pushStatus=null;

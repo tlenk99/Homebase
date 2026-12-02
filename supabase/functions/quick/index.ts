@@ -95,8 +95,11 @@ Deno.serve(async (req) => {
   if (!mem) return say("You're not in a Homebase household.", 403);
   const hh = mem.household;
   const { data: house } = await admin.from("households").select("tz").eq("id", hh).maybeSingle();
-  const { date: T, min } = localNow(house?.tz || "America/New_York");
-  const part = min < 14 * 60 ? "am" : "pm", label = part === "am" ? "morning" : "evening";
+  const clock = localNow(house?.tz || "America/New_York");
+  // Mallie's day runs until 4 AM, so a walk after midnight counts toward the evening before.
+  const lateNight = clock.min < 4 * 60;
+  const T = lateNight ? addDays(clock.date, -1) : clock.date;
+  const part = lateNight || clock.min >= 14 * 60 ? "pm" : "am", label = part === "am" ? "morning" : "evening";
   const now = new Date().toISOString();
   const what = String(p.do ?? "").toLowerCase();
   const truthy = (v: unknown) => v === true || v === "1" || v === "true" || v === "yes";
