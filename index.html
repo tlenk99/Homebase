@@ -1743,10 +1743,12 @@ async function openShortcuts(){
       steps([
         'Tap Copy link above, then open the Shortcuts app and tap + in the top right.',
         'Add the action "Ask for Input". Leave it on Text and change the question to: What\'s up?',
-        'Add the action "Get Contents of URL". Paste the link, tap at the very end of it (after text=), and pick "Provided Input" from the bar above the keyboard.',
+        'Add the action "URL Encode". It picks up Provided Input on its own. This keeps your whole sentence together; without it only the first word gets through.',
+        'Add the action "Get Contents of URL". Paste the link, tap at the very end of it (after text=), and pick "URL Encoded Text" from the bar above the keyboard.',
         'Add the action "Show Result" so Siri reads back what was logged.',
         'Tap the name at the top, choose Rename, type Update Homebase, and tap Done.',
         'Try it: "Hey Siri, Update Homebase". The first time, tap Always Allow when iPhone asks to connect.']),
+      h('p',{class:'hint',style:'margin:8px 0 0;font-size:14px',text:'Already made it? If Siri answers "I only heard" one word, open the shortcut, add "URL Encode" right after "Ask for Input", then in "Get Contents of URL" replace Provided Input with URL Encoded Text.'}),
       h('p',{class:'hint',style:'margin:8px 0 0;font-size:14px',text:'If Siri offers to open Homebase in Safari instead, Siri is matching the Home Screen app, not your shortcut. Check the shortcut is named exactly Update Homebase. If it still happens, rename the shortcut to House update and say "Hey Siri, House update".'})),
     h('div',{class:'card',style:'padding:14px'},h('b',{text:'Things you can say'}),
       h('p',{class:'hint',style:'margin:4px 0 8px;font-size:14px',text:'Say it your own way. These are just examples.'}),
