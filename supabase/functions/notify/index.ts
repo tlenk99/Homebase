@@ -138,17 +138,29 @@ async function badgeFor(userId: string): Promise<number | undefined> {
     return n;
   } catch (e) { console.error("badge", e); return undefined; }
 }
+/** Keeps a record of every alert handed to Apple, so a missing one can be traced. */
+async function logPush(userId: string, payload: Payload, status: number | null, error: string | null, endpoint?: string) {
+  try {
+    await admin.from("push_log").insert({ user_id: userId, tag: payload.tag ?? null, title: payload.title ?? null, status, error,
+      host: endpoint ? new URL(endpoint).host : null });
+  } catch { /* logging never blocks an alert */ }
+}
 async function deliver(userId: string, payload: Payload) {
   const badge = await badgeFor(userId);
   if (badge !== undefined) (payload as any) = { ...payload, badge };
   const { data: subs } = await admin.from("push_subs").select("endpoint,p256dh,auth").eq("user_id", userId);
   let sent = 0;
+  if (!subs?.length) await logPush(userId, payload, null, "no devices with alerts on");
   for (const s of subs ?? []) {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ url: "./", ...payload }), { TTL: 6 * 3600 });
+      // Unique tag per alert, so an iPhone never swaps it silently into an older one.
+      const body = JSON.stringify({ url: "./", ...payload, tag: `${payload.tag ?? "homebase"}-${Date.now()}` });
+      const r = await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+        body, { TTL: 6 * 3600, urgency: "high" });
+      await logPush(userId, payload, r?.statusCode ?? 201, null, s.endpoint);
       sent++;
     } catch (e: any) {
+      await logPush(userId, payload, e?.statusCode ?? null, String(e?.body ?? e?.message ?? e).slice(0, 500), s.endpoint);
       if (e?.statusCode === 404 || e?.statusCode === 410) await admin.from("push_subs").delete().eq("endpoint", s.endpoint);
       else console.error("push failed", e?.statusCode, e?.body ?? e);
     }

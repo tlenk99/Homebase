@@ -51,6 +51,20 @@ create table if not exists public.sent_log (
   at timestamptz not null default now()
 );
 
+-- Every alert handed to Apple's push service, with the answer it gave (kept 14 days).
+create table if not exists public.push_log (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(),
+  user_id uuid,
+  tag text,
+  title text,
+  status int,
+  error text,
+  host text
+);
+alter table public.push_log enable row level security;
+grant all on public.push_log to service_role;
+
 -- ---------- helpers ----------
 create or replace function public.my_household() returns uuid
 language sql stable security definer set search_path = public as $$
@@ -200,6 +214,7 @@ begin
       body := '{"type":"tick"}'::jsonb);
   end if;
   delete from public.sent_log where at < now() - interval '30 days';
+  delete from public.push_log where at < now() - interval '14 days';
 end $$;
 
 select cron.unschedule('homebase-tick') where exists (select 1 from cron.job where jobname = 'homebase-tick');
@@ -331,7 +346,7 @@ create policy photos_delete on storage.objects for delete to authenticated
 -- ---------- tighter table permissions ----------
 -- The app only ever reads, and changes a few columns. Nothing else is granted.
 revoke all on public.households, public.invites, public.members, public.docs, public.push_subs,
-  public.sent_log, public.legacy_ids, public.held_alerts, public.user_tokens from anon, authenticated;
+  public.sent_log, public.legacy_ids, public.held_alerts, public.user_tokens, public.push_log from anon, authenticated;
 grant select on public.households, public.members, public.docs, public.push_subs to authenticated;
 grant update (name, tz, lat, lon, place) on public.households to authenticated;
 grant update (name, color) on public.members to authenticated;

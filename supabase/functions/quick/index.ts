@@ -65,7 +65,8 @@ function localNow(tz: string) {
 
 
 // ---------- Siri and NFC shortcuts ----------
-// https://<project>.supabase.co/functions/v1/quick?t=<your shortcut token>&do=walk|fed|pee|poop|grocery|note[&text=...]
+// https://<project>.supabase.co/functions/v1/quick?t=<your shortcut token>&do=say&text=dog walked and peed
+// (or do=walk|fed|pee|poop|grocery|note[&text=...] for one-tap buttons and NFC tags)
 // Replies with one plain sentence, which the Shortcuts app shows or Siri reads aloud.
 const PET = "Mallie";
 const newId = () => { const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"; return Array.from(crypto.getRandomValues(new Uint8Array(20)), (x) => a[x % a.length]).join(""); };
@@ -73,6 +74,29 @@ const QTY_RE = /^\s*(\d+(\.\d+)?|a|an|one|two|three|four|five|six|a few|some)\s*
 const gkey = (n: string) => String(n || "").toLowerCase().replace(QTY_RE, "").replace(/[^a-z0-9 &'-]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
 const gname = (n: string) => { const x = String(n || "").replace(QTY_RE, "").trim(); return x.charAt(0).toUpperCase() + x.slice(1); };
 const say = (text: string, status = 200) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": "*" } });
+
+/** Reads a spoken sentence ("dog walked and pooped", "fed Mallie", "add milk and eggs", "note: call the vet")
+    and returns what to do. Dog words win over everything else, since that's what the shortcut is mostly for. */
+export function understand(raw: string) {
+  let t = String(raw || "").toLowerCase().replace(/[“”"]/g, "").replace(/[.!?]+$/g, "").trim();
+  t = t.replace(/^(hey siri,?\s*)?(please\s+)?(update|tell|log (to|in))\s+(home ?base|homebass|home bass)\s*(with|that|to say)?\s*[:,]?\s*/, "")
+       .replace(/^(home ?base)\s*[:,]?\s*/, "").trim();
+  // groceries and notes first, so "add dog food" or "note: the dog ate a sock" go where they say
+  let m = t.match(/^(?:add|put|buy|get|grocery|groceries|we need|need)\s+(.+?)(?:\s+(?:to|on)\s+(?:the\s+)?(?:grocery|groceries|shopping)(?:\s+list)?)?$/);
+  if (m && !/\b(walk|walked|walking)\b/.test(m[1])) return { grocery: m[1] };
+  m = t.match(/^(?:groceries|grocery list|shopping list)\s*[:,-]?\s*(.+)$/);
+  if (m) return { grocery: m[1] };
+  m = t.match(/^(?:note|leave a note|send a note|message|tell (?:kayla|trevor|her|him))\s*(?:that|saying|:|,|-)?\s*(.+)$/);
+  if (m) return { note: raw.replace(/^[^:,]*?(note|message|tell \w+)\s*(that|saying|:|,|-)?\s*/i, "").trim() || m[1] };
+  const walk = /\b(walk|walked|walkies|walking|went out|took (her|the dog|mallie) out|outside)\b/.test(t);
+  const pee = /\b(pee|peed|pees|peeing|wee|weed|piss|pissed|tinkle|tinkled|number one|#1)\b/.test(t);
+  const poop = /\b(poop|pooped|poops|pooping|poo|pooed|poo'd|pood|dump|dumped|number two|#2|did her business)\b/.test(t);
+  const fed = /\b(fed|feed|fead|fet|ate|eaten|eat|food|breakfast|dinner|meal|kibble)\b/.test(t);
+  const noPee = /\b(no|didn'?t|did not|without)\s+(pee|peeing|wee)/.test(t);
+  const noPoop = /\b(no|didn'?t|did not|without)\s+(poop|pooping|poo)/.test(t);
+  if (walk || pee || poop || fed) return { pet: { walk: walk || pee || poop, pee: pee && !noPee, poop: poop && !noPoop, fed } };
+  return {};
+}
 
 async function setDoc(household: string, path: string, data: Doc) {
   const coll = path.slice(0, path.lastIndexOf("/"));
@@ -104,30 +128,34 @@ Deno.serve(async (req) => {
   const what = String(p.do ?? "").toLowerCase();
   const truthy = (v: unknown) => v === true || v === "1" || v === "true" || v === "yes";
   try {
-    if (["walk", "fed", "feed", "pee", "poop"].includes(what)) {
+    // Log a walk and/or feeding for the current part of Mallie's day; returns the sentence to say back.
+    const logPet = async (o: { walk?: boolean; fed?: boolean; pee?: boolean; poop?: boolean }) => {
       const path = `mallie/${T}`, cur = (await getDoc(hh, path)) ?? { date: T };
-      const slot = { ...(cur[part] ?? {}) };
-      const kind = what === "fed" || what === "feed" ? "fed" : "walk";
-      const already = slot[kind]?.at;
-      const rec = { ...(slot[kind] ?? {}) };
-      if (!already) {
-        const act = newId();
-        await setDoc(hh, `activity/${act}`, { by: me, kind: "pet", title: `${kind === "walk" ? "Walked" : "Fed"} ${PET} (${label})`, at: now, week: weekOf(T) });
-        Object.assign(rec, { by: me, at: now, act });
+      const slot = { ...(cur[part] ?? {}) }, said: string[] = [];
+      for (const kind of ["walk", "fed"] as const) {
+        if (!o[kind]) continue;
+        const already = slot[kind]?.at, rec = { ...(slot[kind] ?? {}) };
+        if (!already) {
+          const act = newId();
+          await setDoc(hh, `activity/${act}`, { by: me, kind: "pet", title: `${kind === "walk" ? "Walked" : "Fed"} ${PET} (${label})`, at: now, week: weekOf(T) });
+          Object.assign(rec, { by: me, at: now, act });
+        }
+        if (kind === "walk") {
+          if (o.pee) rec.pee = true;
+          if (o.poop) rec.poop = true;
+          const extras = [rec.pee ? "pee" : "", rec.poop ? "poop" : ""].filter(Boolean).join(" and ");
+          said.push(`${already ? "updated" : "logged"} ${PET}'s ${label} walk${extras ? ` with ${extras}` : ""}`);
+        } else said.push(already ? `${PET} was already fed this ${label}` : `logged ${PET}'s ${label} feeding`);
+        slot[kind] = rec;
       }
-      if (kind === "walk") {
-        if (what === "pee" || truthy(p.pee)) rec.pee = true;
-        if (what === "poop" || truthy(p.poop)) rec.poop = true;
-      }
-      slot[kind] = rec; cur[part] = slot; cur.date = T;
+      cur[part] = slot; cur.date = T;
       await setDoc(hh, path, cur);
-      if (kind === "fed") return say(already ? `${PET} was already fed this ${label}.` : `Logged ${PET}'s ${label} feeding.`);
-      const extras = [rec.pee ? "pee" : "", rec.poop ? "poop" : ""].filter(Boolean).join(" and ");
-      return say(`${already ? "Updated" : "Logged"} ${PET}'s ${label} walk${extras ? ` with ${extras}` : ""}.`);
-    }
-    if (what === "grocery" || what === "groceries") {
-      const items = String(p.text ?? "").split(/\s*(?:,|\band\b|\n)\s*/i).map((x) => x.trim()).filter(Boolean).slice(0, 20);
-      if (!items.length) return say("Say what to add, like milk and eggs.", 400);
+      const out = said.join(", and ");
+      return out.charAt(0).toUpperCase() + out.slice(1) + ".";
+    };
+    const addGroceries = async (text: string) => {
+      const items = String(text ?? "").split(/\s*(?:,|\band\b|\n)\s*/i).map((x) => x.trim()).filter(Boolean).slice(0, 20);
+      if (!items.length) return null;
       for (const it of items) await setDoc(hh, `tasks/${newId()}`, { title: it.slice(0, 200), list: "grocery", who: "both", done: false, repeat: "none", due: "", createdBy: me, createdAt: now });
       // count them toward the one-tap "usuals" on the grocery list
       const stats = (await getDoc(hh, "grocerystats/all")) ?? { items: {} };
@@ -138,14 +166,29 @@ Deno.serve(async (req) => {
         stats.items[k] = { name: cur.name || gname(it), n: (Number(cur.n) || 0) + 1, last: now };
       }
       await setDoc(hh, "grocerystats/all", stats);
-      return say(`Added ${items.join(", ")} to groceries.`);
+      return `Added ${items.join(", ")} to groceries.`;
+    };
+    const addNote = async (text: string) => {
+      const n = String(text ?? "").trim().slice(0, 1000);
+      if (!n) return null;
+      await setDoc(hh, `notes/${newId()}`, { text: n, by: me, at: now, likes: {} });
+      return "Note sent.";
+    };
+
+    // One shortcut for everything: "Update Homebase", then say what happened.
+    if (what === "say" || what === "update" || (!what && p.text)) {
+      const u = understand(String(p.text ?? ""));
+      if (u.pet) return say(await logPet(u.pet));
+      if (u.grocery) return say((await addGroceries(u.grocery)) ?? "Say what to add, like milk and eggs.");
+      if (u.note) return say((await addNote(u.note)) ?? "Say the note you want to leave.");
+      return say(`Homebase didn't catch that. Try "dog walked and peed", "dog fed", "add milk", or "note, I'll be late".`, 400);
     }
-    if (what === "note") {
-      const text = String(p.text ?? "").trim().slice(0, 1000);
-      if (!text) return say("Say the note you want to leave.", 400);
-      await setDoc(hh, `notes/${newId()}`, { text, by: me, at: now, likes: {} });
-      return say("Note sent.");
+    if (["walk", "fed", "feed", "pee", "poop"].includes(what)) {
+      const fed = what === "fed" || what === "feed";
+      return say(await logPet({ walk: !fed, fed, pee: what === "pee" || truthy(p.pee), poop: what === "poop" || truthy(p.poop) }));
     }
+    if (what === "grocery" || what === "groceries") return say((await addGroceries(String(p.text ?? ""))) ?? "Say what to add, like milk and eggs.", 200);
+    if (what === "note") return say((await addNote(String(p.text ?? ""))) ?? "Say the note you want to leave.", 200);
     return say("Homebase didn't understand that shortcut.", 400);
   } catch (e) {
     console.error(e);
