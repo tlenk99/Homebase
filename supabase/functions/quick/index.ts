@@ -240,6 +240,10 @@ Deno.serve(async (req) => {
     // ---------- "Update Homebase": say anything ----------
     const text = String(p.text ?? "").trim();
     if (!text) return say(`What should I do? ${HELP}`);
+    // One word that only starts a sentence ("Send", "Tell", "Dog") means the shortcut cut the rest off:
+    // iPhone sends everything after the first space only when the words are URL-encoded.
+    if (/^(send|tell|leave|let|text|message|add|put|remind|ask|mark|check|paid|pay|what|what's|whats|when|has|have|did|does|do|is|are|can|could|please|update|the|i|we|my|our|dog|mallie|molly|note|date|schedule|we're|got|bought|kayla|trevor|hey|ok|okay)$/i.test(text) && !/\s/.test(text))
+      return say(`I only heard ${quote(text)}. Your shortcut is cutting off everything after the first word. In the Shortcuts app, add a "URL Encode" step before "Get Contents of URL" (steps are in Homebase under Siri & shortcuts).`, 400);
     const it = interpret(text, { today, people, parseQuick: QP.parseQuick, grocerySection: QP.grocerySection });
 
     switch (it.kind) {
