@@ -662,6 +662,7 @@ let db=null,user=null,sample=null;
 const use=n=>window.claude&&window.claude.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
 
 function firstName(id){const n=S.profiles[id]&&S.profiles[id].name;return n?n.split(' ')[0]:'Partner';}
+function partnerFirst(){const p=S.members.find(m=>m.id!==S.me);return p?firstName(p.id):'your partner';}
 function whoName(w){if(!w||w==='both')return 'Both';if(w===S.me)return 'You';return firstName(w);}
 function whoChip(w){const c=h('span',{class:'chip'});const dot=h('i');
   if(w&&w!=='both'&&S.profiles[w]) dot.style.background=S.profiles[w].color; else if(w==='both') dot.style.background='var(--heart)';
@@ -1736,24 +1737,26 @@ async function openShortcuts(){
     h('p',{style:'margin:0',text:'Log things without opening Homebase. Morning or evening is picked by the time of day, and a walk after midnight counts for the night before.'}),
     h('div',{class:'card',style:'padding:14px'},
       h('b',{text:'"Hey Siri, Update Homebase" (recommended)'}),
-      h('p',{class:'hint',style:'margin:6px 0 0;font-size:14px',text:'One shortcut for everything. Siri asks "What happened?" and you answer in your own words. Short phrases like "Dog walked" sound like a request to Siri, so it opens Notes or searches the web. "Update Homebase" is a name only your shortcut has, so Siri finds it every time.'}),
+      h('p',{class:'hint',style:'margin:6px 0 0;font-size:14px',text:'One shortcut for everything. Siri asks "What's up?" and you answer in your own words: log something, add something, or ask a question. Short phrases like "Dog walked" sound like a request to Siri, so it opens Notes or searches the web. "Update Homebase" is a name only your shortcut has, so Siri finds it every time.'}),
       h('div',{class:'btn-row',style:'margin-top:10px'},h('button',{class:'btn primary small',type:'button',onclick:()=>copyText(L.quick+'&do=say&text=','Link')},'Copy link'),
         h('a',{class:'btn small',href:'shortcuts://',style:'text-decoration:none;color:inherit'},'Open Shortcuts')),
       steps([
         'Tap Copy link above, then open the Shortcuts app and tap + in the top right.',
-        'Add the action "Ask for Input". Leave it on Text and change the question to: What happened?',
+        'Add the action "Ask for Input". Leave it on Text and change the question to: What's up?',
         'Add the action "Get Contents of URL". Paste the link, tap at the very end of it (after text=), and pick "Provided Input" from the bar above the keyboard.',
         'Add the action "Show Result" so Siri reads back what was logged.',
         'Tap the name at the top, choose Rename, type Update Homebase, and tap Done.',
         'Try it: "Hey Siri, Update Homebase". The first time, tap Always Allow when iPhone asks to connect.'])),
-    h('div',{class:'card'},h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:'Things you can say'}))),
-      say('Dog walked','Logs the walk'),
-      say('Dog peed and pooped','Logs the walk with both'),
-      say('Walked her, peed but no poop','Pee yes, poop no'),
-      say('Dog fed  ·  Mallie ate dinner','Logs the feeding'),
-      say('Walked and fed','Logs both at once'),
-      say('Add milk and eggs','Grocery list'),
-      say('Note, running 10 minutes late','Sends a note to the Today page')),
+    h('div',{class:'card',style:'padding:14px'},h('b',{text:'Things you can say'}),
+      h('p',{class:'hint',style:'margin:4px 0 8px;font-size:14px',text:'Say it your own way. These are just examples.'}),
+      ...[[PET,['Dog walked','Dog peed and pooped','Walked her, peed but no poop','Fed the dog','Kayla walked her']],
+        ['Notes',['Send Kayla a note saying hi','Tell Kayla I\'m on my way','Leave a note, dinner\'s in the fridge','Like her note']],
+        ['Groceries',['Add milk and eggs','We\'re out of paper towels','Got the bread and coffee']],
+        ['To-dos and calendar',['Remind me to call the vet tomorrow','Remind Kayla to pick up the dry cleaning','Dentist Friday at 2','Date night Saturday at 7','Mark laundry done','I took out the trash']],
+        ['Bills and ideas',['Paid the water bill','Internet bill $70 on the 15th monthly','Date idea: sushi and bowling']],
+        ['Ask anything',['What\'s on today?','What do I have tomorrow?','Has Mallie been fed?','What\'s on the grocery list?','What bills are due?','When do I work next?','Any new notes?','Is it going to rain?']],
+        ['Oops',['Undo']]].map(([head,xs])=>h('div',{style:'margin-top:8px'},h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em',text:head}),
+          h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:4px'},xs.map(x=>h('span',{class:'pill',text:`"${x.replace(/Kayla/g,partnerFirst())}"`})))))),
     h('div',{class:'card',style:'padding:14px'},h('b',{text:'No talking needed'}),steps([
       'Back Tap: Settings → Accessibility → Touch → Back Tap → Double Tap, then pick a shortcut. Tap the back of your phone twice to log a walk.',
       'Action Button (iPhone 15 Pro and newer): Settings → Action Button → Shortcut.',
