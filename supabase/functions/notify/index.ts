@@ -302,10 +302,13 @@ async function tick() {
       // Mallie, at this person's morning and evening times, only if something is missing
       for (const [part, pp, label] of [["am", p.petAm, "morning"], ["pm", p.petPm, "evening"]] as const) {
         if (!pp.on || !at(pp.time)) continue;
-        const rec = pet[part] ?? {}, miss: string[] = [];
+        // An evening reminder set after midnight checks the evening that just ended.
+        const day = part === "pm" && toMin(pp.time) < 4 * 60 ? addDays(T, -1) : T;
+        const petDoc = (rows ?? []).find((r) => r.path === `mallie/${day}`)?.data ?? {};
+        const rec = petDoc[part] ?? {}, miss: string[] = [];
         if (!rec.walk?.at) miss.push(`${label} walk`);
         if (!rec.fed?.at) miss.push(`${label} feeding`);
-        if (miss.length && await once(key(`pet-${part}:${u}`))) {
+        if (miss.length && await once(`${hh.id}:pet-${part}:${u}:${day}`)) {
           sent += await deliver(u, { title: `${PET} 🐾`, body: `Still needs: ${miss.join(" and ")}`, url: "./#today", tag: `pet-${part}` });
         }
       }
