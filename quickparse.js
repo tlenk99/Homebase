@@ -286,4 +286,5 @@
   const api = { parseQuick, grocerySection, SECTIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') Object.assign(window, api);
+  if (typeof globalThis !== 'undefined') globalThis.HomebaseQuick = api;   // the Siri function on the server
 })();

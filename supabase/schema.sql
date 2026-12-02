@@ -322,6 +322,8 @@ begin
   return query select t.cal, t.quick from public.user_tokens t where t.user_id = auth.uid();
 end $$;
 grant execute on function public.my_tokens() to authenticated;
+-- What the last "Update Homebase" changed, so saying "undo" can put it back.
+alter table public.user_tokens add column if not exists last_voice jsonb;
 
 create or replace function public.reset_my_tokens() returns void
 language plpgsql security definer set search_path = public, extensions as $$
