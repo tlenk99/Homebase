@@ -306,7 +306,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 /* tab bar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
-.tabbar .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tabbar .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 .tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:11px;font-weight:600;color:var(--muted);border-radius:10px}
 .tab svg{width:22px;height:22px}
 .tab[aria-current="page"]{color:var(--accent)}
@@ -508,6 +508,10 @@ select.tsel:disabled{opacity:.45}
 .auth-form .btn{min-height:46px}
 .auth-err{margin:0;color:var(--bad);font-size:14px;font-weight:500;min-height:1em}
 
+/* lights tab: the lights page (lights/index.html) fills the space between the header and the tab bar */
+body.tab-lights{padding-bottom:0}
+.lights-frame{display:block;width:100%;border:0;background:transparent;height:calc(100dvh - var(--lights-top,70px) - var(--lights-bottom,76px))}
+
 /* toast */
 .toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:14px;font-size:14px;font-weight:500;box-shadow:var(--shadow);max-width:calc(100% - 32px);animation:fade .2s ease}
 .toast button{background:none;border:0;color:var(--accent-soft);font-weight:700;padding:2px 0}
@@ -566,6 +570,7 @@ const ICONS = {
   bowl:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7.5c0-1.4 1-1.8 1-3.2M12 7.5c0-1.4 1-1.8 1-3.2M16 7.5c0-1.4 1-1.8 1-3.2"/>',
   bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   grip:'<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -2266,8 +2271,22 @@ function fabAction(){
     {label:'Groceries',desc:'Add to the shared shopping list',icon:'check',fn:()=>openTask(null,{list:'grocery'})}]);
 }
 
+/* LIGHTS: the lights page (lights/), switching the Govee lights through Supabase and Govee's cloud */
+V.lights={
+  mount(root){
+    const f=h('iframe',{class:'lights-frame',title:'Lights',src:'lights/index.html',allow:'fullscreen'});
+    root.append(f);
+    const fit=()=>{ if(!f.isConnected){ removeEventListener('resize',fit); return; }
+      const top=f.getBoundingClientRect().top+window.scrollY, bar=$('tabs').parentElement.getBoundingClientRect().height;
+      document.documentElement.style.setProperty('--lights-top',Math.round(top)+'px');
+      document.documentElement.style.setProperty('--lights-bottom',Math.round(bar+8)+'px'); };
+    requestAnimationFrame(fit); addEventListener('resize',fit);
+  },
+  update(){}
+};
+
 /* ---------- shell rendering ---------- */
-const TABS=[['today','Today','home'],['calendar','Calendar','cal'],['lists','Lists','list'],['bills','Bills','bill'],['us','Us','heart']];
+const TABS=[['today','Today','home'],['calendar','Calendar','cal'],['lists','Lists','list'],['bills','Bills','bill'],['lights','Lights','bulb'],['us','Us','heart']];
 function renderTabs(){ $('tabs').replaceChildren(...TABS.map(([k,l,ic])=>h('button',{class:'tab'+(k==='us'?' us':''),'aria-current':S.tab===k?'page':null,onclick:()=>go(k)},h('span',{class:'tab-ic'},icon(ic)),l))); }
 function renderBanner(){
   const w=$('bannerWrap'); w.replaceChildren(); let msg='';
@@ -2284,7 +2303,7 @@ function renderFaces(){
 }
 function go(tab){
   if(!V[tab]) tab='today';
-  S.tab=tab; const main=$('main'); main.replaceChildren(); V[tab].mount(main);
+  S.tab=tab; const main=$('main'); main.replaceChildren(); document.body.classList.toggle('tab-lights',tab==='lights'); V[tab].mount(main);
   renderTabs(); update(); window.scrollTo(0,0);
   if(location.hash.slice(1)!==tab){ try{ location.hash=tab; }catch(e){} }
 }
@@ -2293,7 +2312,7 @@ function schedule(){ if(raf) return; raf=requestAnimationFrame(()=>{raf=0;update
 function update(){
   renderBanner(); renderFaces();
   try{ V[S.tab].update(); }catch(e){ console.error(e); }
-  $('fab').hidden=!S.canWrite; refreshProfiles(); updateBadge();
+  $('fab').hidden=!S.canWrite||S.tab==='lights'; refreshProfiles(); updateBadge();
 }
 let profKey='';
 async function refreshProfiles(){

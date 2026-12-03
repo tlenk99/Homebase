@@ -1,0 +1,549 @@
+// Homebase lights: the rules, kept apart from the database and Govee so they can be tested.
+// index.ts loads one household's rows, makes a Home, runs one action and saves what changed.
+// The same rules as the PC app (lib/lights.js and lib/routines.js there).
+
+export type Patch = { on?: boolean; brightness?: number; color?: string; kelvin?: number; toggle?: boolean };
+export type Caps = { color?: boolean; kelvin?: [number, number] | null; brightness?: [number, number]; missing?: boolean };
+export type LightRow = {
+  id: string; name: string; room: string; kind: string; sku: string; device: string; sort: number;
+  caps: Caps; is_on: boolean; brightness: number; color: string | null; kelvin: number | null;
+  reachable: boolean | null; error: string | null; state_at: string | null; hold_until: string | null;
+};
+export type RoutineRow = {
+  id: string; name: string; icon: string; action: string; scene: string | null;
+  lights: Record<string, Patch>; auto_off: number; off_at: string | null; matching: boolean | null;
+  misses: number; sort: number;
+};
+export type Scene = { name: string; set: Record<string, Patch> };
+export type HomeRow = { scenes: Scene[]; layout: any; layout_from: string | null; caps_at: string | null };
+export type GoveeDevice = { sku: string; device: string; deviceName?: string; capabilities?: any[] };
+export type GoveeState = { online: boolean; on: boolean; brightness: number | null; rgb: number | null; kelvin: number | null };
+
+/** Govee's cloud. index.ts makes the real one; tests use a fake. */
+export interface Govee {
+  devices(): Promise<GoveeDevice[]>;
+  state(sku: string, device: string): Promise<GoveeState>;
+  control(sku: string, device: string, capability: { type: string; instance: string; value: number }): Promise<void>;
+}
+
+/** Saving. Only the fields named are written, so two calls at once don't undo each other. */
+export interface Store {
+  light(id: string, fields: Partial<LightRow>, onlyIfNotHeld?: boolean): Promise<void>;
+  routine(id: string, fields: Partial<RoutineRow>, ifOffAtIs?: string | null): Promise<boolean>;
+  addRoutine(row: RoutineRow): Promise<void>;
+  removeRoutine(id: string): Promise<void>;
+  link(routineId: string, url: string | null): Promise<void>;
+  getLink(routineId: string): Promise<string | null>;
+  home(fields: Partial<HomeRow>): Promise<void>;
+}
+
+export class Fail extends Error {
+  status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export const ICONS = new Set(['sun', 'moon', 'bulb', 'sofa', 'film', 'bed', 'door', 'home', 'sparkle', 'coffee', 'book', 'music', 'power', 'leaf', 'alexa']);
+export const KINDS = new Set(['ceiling', 'lamp', 'pendant', 'strip', 'bars']);
+const MAX_ROUTINES = 24;
+const HOLD_MS = 15000; // Govee's cloud can report the old state for a few seconds after a change
+const TIMER_POLL_MS = 50000; // lights with an off timer are read every minute
+const OTHER_POLL_MS = 5 * 60000; // the rest every 5 minutes (Govee allows 10,000 requests a day)
+const OPEN_POLL_MS = 20000; // while someone has the Lights tab open
+
+export function kelvinToHex(kelvin: number): string {
+  const t = Math.max(1000, Math.min(40000, kelvin)) / 100;
+  const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, '0')).join('');
+}
+
+const iso = (ms: number) => new Date(ms).toISOString();
+const ms = (s: string | null) => (s ? Date.parse(s) : 0);
+
+/** What Govee's device list says a light can do. */
+export function capsFrom(d: GoveeDevice): Caps {
+  const caps: Caps = { color: false, kelvin: null, brightness: [1, 100] };
+  for (const c of d.capabilities || []) {
+    const range = c?.parameters?.range;
+    if (c.instance === 'colorRgb') caps.color = true;
+    if (c.instance === 'colorTemperatureK' && range) caps.kelvin = [Number(range.min) || 2000, Number(range.max) || 9000];
+    if (c.instance === 'brightness' && range) caps.brightness = [Number(range.min) || 0, Number(range.max) || 100];
+  }
+  return caps;
+}
+
+export class Home {
+  lights: LightRow[];
+  routines: RoutineRow[];
+  home: HomeRow;
+  govee: Govee;
+  store: Store;
+  now: number;
+
+  constructor(o: { lights: LightRow[]; routines: RoutineRow[]; home: HomeRow; govee: Govee; store: Store; now?: number }) {
+    this.lights = o.lights.slice().sort((a, b) => a.sort - b.sort);
+    this.routines = o.routines.slice().sort((a, b) => a.sort - b.sort);
+    this.home = o.home;
+    this.govee = o.govee;
+    this.store = o.store;
+    this.now = o.now ?? Date.now();
+  }
+
+  light(id: string): LightRow {
+    const l = this.lights.find((x) => x.id === id);
+    if (!l) throw new Fail(`No light called "${id}"`, 404);
+    return l;
+  }
+
+  /** Lights moved into another room in Edit layout belong to that room. */
+  roomOf(l: LightRow): string {
+    const s = this.home.layout && this.home.layout.lights && this.home.layout.lights[l.id];
+    return (s && typeof s.room === 'string' && s.room) || l.room;
+  }
+
+  colorable(l: LightRow) {
+    return l.caps.color !== false;
+  }
+
+  // ---------- reading the lights ----------
+
+  /** Ask Govee how the lights are. why: 'tick' (every minute), 'open' (the tab is open) */
+  async refresh(why: 'tick' | 'open') {
+    await this.refreshCaps();
+    const timerIds = new Set(
+      this.routines.filter((r) => r.action === 'lights' && r.auto_off > 0).flatMap((r) => Object.keys(r.lights || {})),
+    );
+    const due = this.lights.filter((l) => {
+      if (!l.device || l.caps.missing) return false;
+      if (ms(l.hold_until) > this.now) return false;
+      const age = this.now - ms(l.state_at);
+      if (why === 'open') return age >= OPEN_POLL_MS;
+      return age >= (timerIds.has(l.id) ? TIMER_POLL_MS : OTHER_POLL_MS);
+    });
+    await Promise.all(due.map((l) => this.readOne(l)));
+  }
+
+  async readOne(l: LightRow) {
+    const at = iso(Date.now());
+    try {
+      const s = await this.govee.state(l.sku, l.device);
+      if (!s.online) {
+        Object.assign(l, { reachable: false, error: "Govee says it's offline (no power or no Wi-Fi)", state_at: at });
+        return this.store.light(l.id, { reachable: false, error: l.error, state_at: at });
+      }
+      const kelvin = s.kelvin && s.kelvin > 0 ? s.kelvin : null;
+      const color = kelvin ? kelvinToHex(kelvin) : s.rgb != null && s.rgb > 0 ? '#' + s.rgb.toString(16).padStart(6, '0') : l.color;
+      const [lo, hi] = l.caps.brightness || [1, 100];
+      const brightness = s.brightness == null ? l.brightness : Math.max(1, Math.min(100, Math.round(hi === 100 && lo <= 1 ? s.brightness : ((s.brightness - lo) / (hi - lo)) * 100)));
+      const next = { is_on: s.on, brightness, color, kelvin, reachable: true, error: null, state_at: at };
+      Object.assign(l, next);
+      await this.store.light(l.id, next, true);
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      Object.assign(l, { reachable: false, error, state_at: at });
+      await this.store.light(l.id, { reachable: false, error, state_at: at });
+    }
+  }
+
+  /** Model, colour and brightness ranges come from Govee's device list (read once a day). */
+  async refreshCaps(force = false) {
+    const age = this.now - ms(this.home.caps_at);
+    // A light that wasn't in the Govee account is looked for again every 10 minutes.
+    const stale = age > 24 * 3600e3 || (age > 10 * 60000 && this.lights.some((l) => l.caps && l.caps.missing));
+    if (!force && !stale && this.lights.every((l) => l.caps && Object.keys(l.caps).length)) return;
+    let list: GoveeDevice[];
+    try {
+      list = await this.govee.devices();
+    } catch (err) {
+      console.warn('[lights] Govee device list:', err instanceof Error ? err.message : err);
+      return;
+    }
+    const norm = (s: string) => s.replace(/[^0-9a-f]/gi, '').toLowerCase();
+    for (const l of this.lights) {
+      const d = list.find((x) => norm(x.device) === norm(l.device));
+      const caps: Caps = d ? capsFrom(d) : { missing: true };
+      const fields: Partial<LightRow> = { caps };
+      if (d && d.sku && d.sku !== l.sku) fields.sku = d.sku;
+      if (!d) Object.assign(fields, { reachable: false, error: 'Not found in your Govee account (Govee Home app)' });
+      Object.assign(l, fields);
+      await this.store.light(l.id, fields);
+    }
+    this.home.caps_at = iso(this.now);
+    await this.store.home({ caps_at: this.home.caps_at });
+  }
+
+  // ---------- changing the lights ----------
+
+  async set(id: string, patch: Patch): Promise<LightRow> {
+    const l = this.light(id);
+    if (patch.toggle) patch = { on: !l.is_on };
+    const clean: Patch = {};
+    if (typeof patch.on === 'boolean') clean.on = patch.on;
+    if (Number.isFinite(patch.brightness)) clean.brightness = Math.max(1, Math.min(100, Math.round(patch.brightness as number)));
+    if (Number.isFinite(patch.kelvin)) {
+      const [lo, hi] = l.caps.kelvin || [2000, 9000];
+      clean.kelvin = Math.max(lo, Math.min(hi, Math.round(patch.kelvin as number)));
+      // Bulbs without separate white LEDs get the matching tint instead.
+      if (!l.caps.kelvin && l.caps.color !== undefined) {
+        clean.color = kelvinToHex(clean.kelvin);
+        delete clean.kelvin;
+      }
+    } else if (typeof patch.color === 'string' && /^#[0-9a-f]{6}$/i.test(patch.color)) clean.color = patch.color.toLowerCase();
+    if (!this.colorable(l)) {
+      delete clean.color;
+      delete clean.kelvin;
+    }
+    if (clean.brightness && clean.on === undefined && !l.is_on) clean.on = true; // the slider turns it on
+    if (!Object.keys(clean).length) return l;
+    if (!l.device) throw new Fail(`${l.name} isn't linked to a Govee device yet`, 409);
+
+    const before = { is_on: l.is_on, brightness: l.brightness, color: l.color, kelvin: l.kelvin };
+    const next: Partial<LightRow> = { hold_until: iso(Date.now() + HOLD_MS) };
+    if (clean.on !== undefined) next.is_on = clean.on;
+    if (clean.brightness) next.brightness = clean.brightness;
+    if (clean.kelvin) Object.assign(next, { kelvin: clean.kelvin, color: kelvinToHex(clean.kelvin) });
+    else if (clean.color) Object.assign(next, { color: clean.color, kelvin: null });
+    Object.assign(l, next);
+    await this.store.light(id, next); // everyone sees it straight away
+
+    const cap = (type: string, instance: string, value: number) => this.govee.control(l.sku, l.device, { type, instance, value });
+    try {
+      if (clean.on === true) await cap('devices.capabilities.on_off', 'powerSwitch', 1);
+      if (clean.brightness) {
+        const [lo, hi] = l.caps.brightness || [1, 100];
+        const value = hi === 100 && lo <= 1 ? clean.brightness : Math.round(lo + ((hi - lo) * clean.brightness) / 100);
+        await cap('devices.capabilities.range', 'brightness', value);
+      }
+      if (clean.kelvin) await cap('devices.capabilities.color_setting', 'colorTemperatureK', clean.kelvin);
+      else if (clean.color) await cap('devices.capabilities.color_setting', 'colorRgb', parseInt(clean.color.slice(1), 16));
+      if (clean.on === false) await cap('devices.capabilities.on_off', 'powerSwitch', 0);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const undo = { ...before, hold_until: null, reachable: false, error: msg };
+      Object.assign(l, undo);
+      await this.store.light(id, undo);
+      throw new Fail(`${l.name}: ${msg}`, 502);
+    }
+    const ok = { reachable: true, error: null };
+    Object.assign(l, ok);
+    await this.store.light(id, ok);
+    return l;
+  }
+
+  /** Several lights at once: { id: patch }. Resolves with the error messages, if any. */
+  async applyPatches(patches: Record<string, Patch>): Promise<string[]> {
+    const ids = Object.keys(patches || {}).filter((id) => this.lights.some((l) => l.id === id));
+    const out = await Promise.all(ids.map((id) => this.set(id, { ...patches[id] }).then(() => null, (e) => (e instanceof Error ? e.message : String(e)))));
+    return out.filter((x): x is string => Boolean(x));
+  }
+
+  // ---------- scenes ----------
+
+  sceneNames() {
+    return (this.home.scenes || []).map((s) => s.name);
+  }
+
+  /** "*" < "room:<room>" < "kind:<kind>" < a light's id: more specific wins. */
+  scenePatches(name: string): Record<string, Patch> {
+    const scene = (this.home.scenes || []).find((s) => s.name === name);
+    const out: Record<string, Patch> = {};
+    if (!scene) return out;
+    const set = scene.set || {};
+    for (const l of this.lights) {
+      const p: Patch = { ...set['*'], ...set[`room:${this.roomOf(l)}`], ...set[`kind:${l.kind}`], ...set[l.id] };
+      if (!Object.keys(p).length) continue;
+      if (p.on === false) {
+        delete p.brightness;
+        delete p.color;
+        delete p.kelvin;
+      }
+      out[l.id] = p;
+    }
+    return out;
+  }
+
+  async applyScene(name: string) {
+    if (!this.sceneNames().includes(name)) throw new Fail(`No scene called "${name}"`, 404);
+    return { scene: name, errors: await this.applyPatches(this.scenePatches(name)) };
+  }
+
+  /** True when every light already looks the way these patches would set it. */
+  matches(patches: Record<string, Patch>): boolean {
+    const ids = Object.keys(patches || {}).filter((id) => this.lights.some((l) => l.id === id));
+    if (!ids.length) return false;
+    return ids.every((id) => {
+      const st = this.light(id);
+      const p = patches[id];
+      const on = p.on ?? (p.brightness ? true : st.is_on);
+      if (Boolean(st.is_on) !== on) return false;
+      if (!on) return true;
+      if (Number.isFinite(p.brightness) && Math.abs((st.brightness ?? 100) - (p.brightness as number)) > 2) return false;
+      if (Number.isFinite(p.kelvin) && st.kelvin && Math.abs(st.kelvin - (p.kelvin as number)) > 60) return false;
+      if (typeof p.color === 'string' && st.color && st.color.toLowerCase() !== p.color.toLowerCase()) return false;
+      return true;
+    });
+  }
+
+  /** Every light as it is now, as patches that bring it back (saving a routine). */
+  capture(): Record<string, Patch> {
+    const out: Record<string, Patch> = {};
+    for (const l of this.lights) {
+      if (!l.is_on) {
+        out[l.id] = { on: false };
+        continue;
+      }
+      const p: Patch = { on: true, brightness: l.brightness ?? 100 };
+      if (this.colorable(l) && l.kelvin) p.kelvin = l.kelvin;
+      else if (this.colorable(l) && l.color) p.color = l.color;
+      out[l.id] = p;
+    }
+    return out;
+  }
+
+  // ---------- routines ----------
+
+  routine(id: string): RoutineRow {
+    const r = this.routines.find((x) => x.id === id);
+    if (!r) throw new Fail('That routine no longer exists', 404);
+    return r;
+  }
+
+  async run(id: string) {
+    const r = this.routine(id);
+    if (r.action === 'lights') {
+      if (r.auto_off) {
+        // running it again restarts the timer
+        const fields = { off_at: iso(Date.now() + r.auto_off * 60000), matching: true, misses: 0 };
+        Object.assign(r, fields);
+        await this.store.routine(r.id, fields);
+      }
+      return { errors: await this.applyPatches(r.lights) };
+    }
+    if (r.action === 'scene') return this.applyScene(r.scene || '');
+    // Alexa: opening the trigger link "presses" the doorbell that starts the routine.
+    const url = await this.store.getLink(r.id);
+    if (!url) throw new Fail(`"${r.name}" has no Alexa link. Change the routine and paste it again.`, 409);
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+    } catch (err) {
+      throw new Fail(`Couldn't reach Alexa (${err instanceof Error && err.name === 'TimeoutError' ? 'no answer' : String(err)})`, 502);
+    }
+    const text = await res.text().catch(() => '');
+    if (!res.ok) throw new Fail(`Alexa didn't start "${r.name}" (error ${res.status}). Check the trigger link.`, 502);
+    const status = /"triggerActivationStatus"\s*:\s*"([^"]+)"/.exec(text);
+    if (status && status[1].toLowerCase() !== 'success') throw new Fail(`Alexa didn't start "${r.name}" (${status[1]}). Check the trigger link.`, 502);
+    return { errors: [], alexa: true };
+  }
+
+  /** body: { name, icon, action, scene?, url?, lights?, only?, recapture?, autoOff? } */
+  async saveRoutine(id: string | null, body: any) {
+    body = body && typeof body === 'object' ? body : {};
+    const old = id ? this.routine(id) : null;
+    if (!old && this.routines.length >= MAX_ROUTINES) throw new Fail(`That's the most routines the app keeps (${MAX_ROUTINES}). Delete one first.`);
+    const r: RoutineRow = old
+      ? { ...old }
+      : { id: crypto.randomUUID().replace(/-/g, '').slice(0, 10), name: '', icon: '', action: 'lights', scene: null, lights: {}, auto_off: 0, off_at: null, matching: null, misses: 0, sort: Math.max(0, ...this.routines.map((x) => x.sort + 1)) };
+    if (!old || body.name !== undefined) {
+      const n = String(body.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!n) throw new Fail('Give the routine a name');
+      r.name = n;
+    }
+    const action = body.action ?? old?.action ?? 'lights';
+    if (!['lights', 'scene', 'alexa'].includes(action)) throw new Fail('Pick what the routine does');
+    const icon = body.icon ?? r.icon;
+    r.icon = ICONS.has(icon) ? icon : action === 'alexa' ? 'alexa' : 'sparkle';
+    let url: string | null = null;
+    if (action === 'lights') {
+      if (body.lights !== undefined) r.lights = this.cleanPatches(body.lights);
+      else {
+        // "only": the lights this routine changes (the others are left alone). Default: all of them.
+        const only = Array.isArray(body.only) ? body.only.filter((x: string) => this.lights.some((l) => l.id === x)) : null;
+        const pick = (p: Record<string, Patch>, ids: string[] | null) => (ids ? Object.fromEntries(ids.filter((x) => p[x]).map((x) => [x, p[x]])) : p);
+        if (!old || old.action !== 'lights' || body.recapture) r.lights = pick(this.capture(), only);
+        else if (only) {
+          const now = this.capture();
+          r.lights = Object.fromEntries(only.map((x: string) => [x, (old.lights || {})[x] || now[x]]));
+        }
+      }
+      if (!Object.keys(r.lights || {}).length) throw new Fail('Pick at least one light');
+      if (body.autoOff !== undefined) {
+        const min = Math.round(Number(body.autoOff) || 0);
+        if (min < 0 || min > 720) throw new Fail('The off timer can be 1 to 720 minutes');
+        r.auto_off = min;
+      }
+    } else {
+      r.lights = {};
+      r.auto_off = 0;
+    }
+    if (action === 'scene') {
+      const scene = body.scene ?? r.scene;
+      if (!this.sceneNames().includes(scene)) throw new Fail('Pick one of the scenes');
+      r.scene = scene;
+    } else r.scene = null;
+    if (action === 'alexa') {
+      if (body.url !== undefined && String(body.url).trim()) url = cleanUrl(body.url);
+      else if (old?.action !== 'alexa') throw new Fail('Paste the trigger link for the Alexa routine');
+    }
+    r.action = action;
+    // Start the off timer afresh (if the lights already look like the routine, it starts at the next check).
+    Object.assign(r, { off_at: null, matching: null, misses: 0 });
+
+    if (old) {
+      const { id: _id, ...fields } = r;
+      await this.store.routine(r.id, fields);
+      Object.assign(old, r);
+    } else {
+      await this.store.addRoutine(r);
+      this.routines.push(r);
+    }
+    if (url) await this.store.link(r.id, url);
+    else if (action !== 'alexa') await this.store.link(r.id, null);
+    return { ok: true, id: r.id };
+  }
+
+  async removeRoutine(id: string) {
+    this.routine(id);
+    await this.store.removeRoutine(id);
+    this.routines = this.routines.filter((r) => r.id !== id);
+    return { ok: true };
+  }
+
+  cleanPatches(raw: any): Record<string, Patch> {
+    const out: Record<string, Patch> = {};
+    for (const [id, p] of Object.entries(raw && typeof raw === 'object' ? raw : {}) as [string, any][]) {
+      if (!this.lights.some((l) => l.id === id) || !p || typeof p !== 'object') continue;
+      const patch: Patch = { on: p.on !== false };
+      if (patch.on) {
+        if (Number.isFinite(p.brightness)) patch.brightness = Math.max(1, Math.min(100, Math.round(p.brightness)));
+        if (Number.isFinite(p.kelvin)) patch.kelvin = Math.max(2000, Math.min(9000, Math.round(p.kelvin)));
+        else if (typeof p.color === 'string' && /^#[0-9a-f]{6}$/i.test(p.color)) patch.color = p.color.toLowerCase();
+      }
+      out[id] = patch;
+    }
+    return out;
+  }
+
+  // ---------- "turn them off after N minutes" ----------
+  // The timer starts when the routine runs, or when the lights start looking like it some other way
+  // (for example "Alexa, nightlights"). Changing those lights before then cancels it. Checked every
+  // minute in Supabase, so it works with every phone and PC off.
+
+  async checkTimers() {
+    const now = Date.now();
+    for (const r of this.routines) {
+      if (r.action !== 'lights' || !r.auto_off) {
+        if (r.off_at) await this.saveTimer(r, { off_at: null, matching: null, misses: 0 });
+        continue;
+      }
+      const ids = Object.keys(r.lights || {}).filter((id) => this.lights.some((l) => l.id === id));
+      const onIds = ids.filter((id) => r.lights[id].on !== false);
+      if (!onIds.length || !ids.every((id) => this.light(id).reachable === true)) continue; // wait until they answer
+      const looks = this.matches(r.lights);
+      if (!looks) {
+        const misses = Math.min(2, (r.misses || 0) + 1);
+        // Someone changed them: leave them alone. (One odd reading from Govee doesn't count.)
+        const fields: Partial<RoutineRow> = { matching: false, misses };
+        if (r.off_at && misses >= 2) fields.off_at = null;
+        if (r.matching !== false || r.misses !== misses || fields.off_at === null) await this.saveTimer(r, fields);
+        continue;
+      }
+      const fields: Partial<RoutineRow> = { matching: true, misses: 0 };
+      let offAt = r.off_at;
+      if (!offAt && r.matching !== true) offAt = fields.off_at = iso(now + r.auto_off * 60000);
+      if (offAt && now >= ms(offAt)) {
+        fields.off_at = null;
+        if (await this.saveTimer(r, fields)) {
+          console.log(`[lights] "${r.name}": ${r.auto_off} min are up, switching its lights off`);
+          const errors = await this.applyPatches(Object.fromEntries(onIds.map((id) => [id, { on: false }])));
+          if (errors.length) console.warn('[lights] off timer:', errors.join(' · '));
+        }
+        continue;
+      }
+      if (r.matching !== true || r.misses || fields.off_at !== undefined) await this.saveTimer(r, fields);
+    }
+  }
+
+  /** Saves timer fields only if nobody ran or changed the routine meanwhile. */
+  async saveTimer(r: RoutineRow, fields: Partial<RoutineRow>) {
+    const ok = await this.store.routine(r.id, fields, r.off_at);
+    if (ok) Object.assign(r, fields);
+    return ok;
+  }
+
+  // ---------- layout ----------
+
+  async saveLayout(layout: any, from: unknown) {
+    if (layout !== null) {
+      if (!layout || typeof layout !== 'object' || !Array.isArray(layout.items) || layout.items.length > 600) {
+        throw new Fail('Layout needs an "items" list (at most 600)');
+      }
+      if (JSON.stringify(layout).length > 400000) throw new Fail('That layout is too big');
+    }
+    const fields = { layout, layout_from: typeof from === 'string' ? from.slice(0, 40) : null };
+    Object.assign(this.home, fields);
+    await this.store.home(fields);
+    return { ok: true };
+  }
+}
+
+export function cleanUrl(raw: unknown): string {
+  const text = String(raw ?? '').trim();
+  let u: URL;
+  try {
+    u = new URL(text);
+  } catch {
+    throw new Fail('Paste the whole trigger link (it starts with https://)');
+  }
+  if (u.protocol !== 'https:') throw new Fail('The trigger link has to start with https://');
+  if (u.username || u.password || text.length > 2048) throw new Fail('That does not look like a trigger link');
+  return u.toString();
+}
+
+// ---------- Govee's cloud ----------
+
+export function goveeCloud(apiKey: string): Govee {
+  const BASE = 'https://openapi.api.govee.com/router/api/v1';
+  async function request(method: string, path: string, body?: unknown) {
+    if (!apiKey) throw new Error('The Govee API key is missing (Supabase secret GOVEE_API_KEY)');
+    const res = await fetch(BASE + path, {
+      method,
+      headers: { 'Govee-API-Key': apiKey, 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(8000),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 429) throw new Error('Govee is busy (too many changes in a minute). Try again shortly.');
+    if (res.status === 401 || res.status === 403) throw new Error('Govee did not accept the API key');
+    if (!res.ok || (json.code && json.code !== 200)) throw new Error(`Govee: ${json.msg || json.message || res.status}`);
+    return json;
+  }
+  return {
+    async devices() {
+      return (await request('GET', '/user/devices')).data || [];
+    },
+    async state(sku, device) {
+      const json = await request('POST', '/device/state', { requestId: crypto.randomUUID(), payload: { sku, device } });
+      const caps: any[] = (json.payload && json.payload.capabilities) || [];
+      const val = (instance: string) => {
+        const c = caps.find((x) => x.instance === instance);
+        return c && c.state ? c.state.value : undefined;
+      };
+      const num = (v: unknown) => (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+      return {
+        online: val('online') !== false,
+        on: Number(val('powerSwitch')) === 1,
+        brightness: num(val('brightness')),
+        rgb: num(val('colorRgb')),
+        kelvin: num(val('colorTemperatureK')),
+      };
+    },
+    async control(sku, device, capability) {
+      await request('POST', '/device/control', { requestId: crypto.randomUUID(), payload: { sku, device, capability } });
+    },
+  };
+}
