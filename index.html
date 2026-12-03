@@ -510,7 +510,10 @@ select.tsel:disabled{opacity:.45}
 
 /* lights tab: the lights page (lights/index.html) fills the space between the header and the tab bar */
 body.tab-lights{padding-bottom:0}
-.lights-frame{display:block;width:100%;border:0;background:transparent;height:calc(100dvh - var(--lights-top,70px) - var(--lights-bottom,76px))}
+.lights-frame{display:block;border:0;background:transparent;height:calc(100dvh - var(--lights-top,70px) - var(--lights-bottom,76px));
+  /* edge to edge (the page keeps its own 16px margins), so rings and shadows at its sides aren't cut off */
+  margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));
+  width:calc(100% + max(16px,env(safe-area-inset-left,0px)) + max(16px,env(safe-area-inset-right,0px)))}
 
 /* toast */
 .toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:14px;font-size:14px;font-weight:500;box-shadow:var(--shadow);max-width:calc(100% - 32px);animation:fade .2s ease}
@@ -530,6 +533,8 @@ body.tab-lights{padding-bottom:0}
 
 <div class="wrap" id="bannerWrap"></div>
 <main class="wrap" id="main"></main>
+<!-- The Lights tab stays loaded here while other tabs are shown, so it opens instantly. -->
+<div class="wrap" id="lightsHost" hidden></div>
 
 <button class="fab" id="fab" aria-label="Add" hidden></button>
 
@@ -2272,15 +2277,25 @@ function fabAction(){
 }
 
 /* LIGHTS: the lights page (lights/), switching the Govee lights through Supabase and Govee's cloud */
+/* It's loaded once and kept (hidden) while other tabs are shown, so coming back is instant. */
 V.lights={
-  mount(root){
-    const f=h('iframe',{class:'lights-frame',title:'Lights',src:'lights/index.html',allow:'fullscreen'});
-    root.append(f);
-    const fit=()=>{ if(!f.isConnected){ removeEventListener('resize',fit); return; }
-      const top=f.getBoundingClientRect().top+window.scrollY, bar=$('tabs').parentElement.getBoundingClientRect().height;
-      document.documentElement.style.setProperty('--lights-top',Math.round(top)+'px');
-      document.documentElement.style.setProperty('--lights-bottom',Math.round(bar+8)+'px'); };
-    requestAnimationFrame(fit); addEventListener('resize',fit);
+  frame:null,
+  mount(){
+    const host=$('lightsHost'); host.hidden=false;
+    if(!this.frame){
+      this.frame=h('iframe',{class:'lights-frame',title:'Lights',src:'lights/index.html',allow:'fullscreen'});
+      host.append(this.frame); addEventListener('resize',()=>this.fit());
+    }
+    requestAnimationFrame(()=>{ this.fit();
+      // tell it it's on screen again (it checks the lights only while it is)
+      try{ this.frame.contentWindow.dispatchEvent(new Event('hb-show')); }catch(e){} });
+  },
+  hide(){ $('lightsHost').hidden=true; },
+  fit(){
+    const f=this.frame; if(!f||$('lightsHost').hidden) return;
+    const top=f.getBoundingClientRect().top+window.scrollY, bar=$('tabs').parentElement.getBoundingClientRect().height;
+    document.documentElement.style.setProperty('--lights-top',Math.round(top)+'px');
+    document.documentElement.style.setProperty('--lights-bottom',Math.round(bar+8)+'px');
   },
   update(){}
 };
@@ -2303,7 +2318,9 @@ function renderFaces(){
 }
 function go(tab){
   if(!V[tab]) tab='today';
-  S.tab=tab; const main=$('main'); main.replaceChildren(); document.body.classList.toggle('tab-lights',tab==='lights'); V[tab].mount(main);
+  S.tab=tab; const main=$('main'); main.replaceChildren(); document.body.classList.toggle('tab-lights',tab==='lights');
+  if(tab!=='lights') V.lights.hide();
+  V[tab].mount(main);
   renderTabs(); update(); window.scrollTo(0,0);
   if(location.hash.slice(1)!==tab){ try{ location.hash=tab; }catch(e){} }
 }

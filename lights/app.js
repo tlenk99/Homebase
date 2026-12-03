@@ -23,7 +23,11 @@ const prefs = Object.assign(
   { night: true, cutaway: true, view: '3d', panelClosed: false },
   JSON.parse(localStorage.getItem('apartment-prefs') || '{}'),
 );
+prefs.cutaway = true; // always low walls, to see into the rooms (the full-height option is gone)
 const savePrefs = () => localStorage.setItem('apartment-prefs', JSON.stringify(prefs));
+// In Homebase the 3D view takes Homebase's colours: day in a light theme, night in a dark one.
+const followTheme = api.where === 'homebase';
+if (followTheme) prefs.night = document.body.classList.contains('hb-dark');
 let editor = null; // Edit layout (editor.js), created once everything below exists
 const clientId = Math.random().toString(36).slice(2); // so this page ignores its own layout saves
 
@@ -77,26 +81,46 @@ ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.16;
 scene.add(ground);
 
+/** A colour from the page's theme (Homebase's, copied in by api.js), or null. */
+function themeColor(name) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return /^(#[0-9a-f]{3,8}|rgb)/i.test(v) ? new THREE.Color(v) : null;
+}
+
 function applyTimeOfDay() {
   document.body.classList.toggle('night', prefs.night);
   document.body.classList.toggle('day', !prefs.night);
-  $('#btn-time span').textContent = prefs.night ? 'Night' : 'Day';
+  const label = $('#btn-time span');
+  if (label) label.textContent = prefs.night ? 'Night' : 'Day';
+  // Homebase: the background is Homebase's own (its page at night, its grey panels by day).
+  const bg = followTheme ? themeColor(prefs.night ? '--bg' : '--card-2') : null;
+  const edge = followTheme ? themeColor(prefs.night ? '--card' : '--line') : null;
   if (prefs.night) {
-    scene.background = new THREE.Color(0x0b0f14);
-    groundMat.color.set(0x141920);
+    scene.background = bg || new THREE.Color(0x0b0f14);
+    groundMat.color.copy(bg && edge ? bg.clone().lerp(edge, 0.7) : new THREE.Color(0x141920));
     hemi.color.set(0x8aa0d0);
     hemi.groundColor.set(0x1c1a18);
     hemi.intensity = 0.42;
     sun.intensity = 0;
   } else {
-    scene.background = new THREE.Color(0xdfe5eb);
-    groundMat.color.set(0xc3cbd2);
+    scene.background = bg || new THREE.Color(0xdfe5eb);
+    groundMat.color.copy(bg && edge ? bg.clone().lerp(edge, 0.9) : new THREE.Color(0xc3cbd2));
     hemi.color.set(0xeef4ff);
     hemi.groundColor.set(0x8a8174);
     hemi.intensity = 1.5;
     sun.intensity = 1.9;
   }
+  // Rooms without lights fade back into the background.
+  const base = scene.background.clone();
+  fadedFloorMat.color.copy(base).lerp(new THREE.Color(prefs.night ? 0xffffff : 0x000000), prefs.night ? 0.07 : 0.06);
+  ghostMat.color.copy(base).lerp(new THREE.Color(prefs.night ? 0xffffff : 0x000000), prefs.night ? 0.13 : 0.13);
   invalidate();
+}
+if (followTheme) {
+  window.addEventListener('hb-theme', () => {
+    prefs.night = document.body.classList.contains('hb-dark');
+    applyTimeOfDay();
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -150,6 +174,10 @@ const floorMats = {
   concrete: new THREE.MeshStandardMaterial({ color: 0x9a9d9f, roughness: 0.95 }),
 };
 const slabMat = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 1 });
+// Rooms without lights are drawn in these flat colours (set from the background in applyTimeOfDay).
+const fadedFloorMat = new THREE.MeshStandardMaterial({ color: 0x1c222a, roughness: 1 });
+const ghostMat = new THREE.MeshStandardMaterial({ color: 0x262d36, roughness: 1 });
+const floorMeshes = new Map(); // room id -> floor mesh
 
 for (const room of plan.rooms) {
   const shape = new THREE.Shape(room.poly.map(([px, py]) => new THREE.Vector2(X(px), -Z(py))));
@@ -157,6 +185,8 @@ for (const room of plan.rooms) {
   floorGeo.rotateX(-Math.PI / 2);
   const floor = new THREE.Mesh(floorGeo, floorMats[room.floor] || floorMats.wood);
   floor.position.y = 0.001;
+  floor.userData.mat = floor.material;
+  floorMeshes.set(room.id, floor);
   scene.add(floor);
 
   const slabGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: false });
@@ -318,8 +348,41 @@ function addItemObj(item) {
   itemObjs.set(item.id, o);
   furnitureGroup.add(root);
   placeItemObj(o);
+  ghostItem(o);
   return o;
 }
+
+// ---------------------------------------------------------------------------
+// focus: rooms with lights stand out, the others fade back (not in Edit layout)
+// ---------------------------------------------------------------------------
+let litRooms = null; // rooms that have lights; null until the lights arrive (nothing faded)
+const faded = (roomId) => Boolean(litRooms?.size && !document.body.classList.contains('editing') && !litRooms.has(roomId));
+
+function ghostItem(o) {
+  const ghost = faded(roomAt(o.item.x, o.item.y));
+  o.inner.traverse((m) => {
+    if (!m.isMesh) return;
+    if (!m.userData.mat) m.userData.mat = m.material;
+    m.material = ghost ? ghostMat : m.userData.mat;
+  });
+}
+
+function applyFocus() {
+  for (const room of plan.rooms) {
+    const f = floorMeshes.get(room.id);
+    f.material = faded(room.parent || room.id) ? fadedFloorMat : f.userData.mat;
+  }
+  for (const o of itemObjs.values()) ghostItem(o);
+  invalidate();
+}
+// Edit layout shows every room as it is.
+new MutationObserver(() => {
+  const editing = document.body.classList.contains('editing');
+  if (editing !== applyFocus.editing) {
+    applyFocus.editing = editing;
+    applyFocus();
+  }
+}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 function placeItemObj(o) {
   const it = o.item;
@@ -409,6 +472,7 @@ function glowMat(fx, base, color = 0xdedad2, extra = {}) {
 function addHit(fx, pos, r) {
   const hit = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), hitMat);
   hit.position.copy(pos);
+  fx.hitAt = fx.hitAt || pos.clone();
   hit.userData.lightId = fx.id;
   fx.group.add(hit);
   hitTargets.push(hit);
@@ -583,6 +647,22 @@ function createFixture(light) {
   fx.group.traverse((o) => {
     if (o.isMesh) o.userData.lightId = light.id; // lets Edit layout pick the fixture itself
   });
+  // A dot on the light: a bigger spot to tap than the lamp itself, coloured like the light when it's on.
+  if (fx.hitAt) {
+    const el = document.createElement('button');
+    el.className = 'light-dot';
+    el.type = 'button';
+    el.setAttribute('aria-label', `Switch ${light.name} on or off`);
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (editor?.active) return;
+      toggle(light.id);
+    });
+    fx.dot = new CSS2DObject(el);
+    fx.dot.position.copy(fx.hitAt);
+    fx.group.add(fx.dot);
+  }
   fixtureGroup.add(fx.group);
   fixtures.set(light.id, fx);
   applyFixture(fx);
@@ -616,6 +696,7 @@ function removeFixture(id) {
     const i = hitTargets.indexOf(o);
     if (i >= 0) hitTargets.splice(i, 1);
   });
+  fx.dot?.element.remove();
   fixtureGroup.remove(fx.group);
   fixtures.delete(id);
 }
@@ -649,6 +730,13 @@ function setFixtureTarget(light) {
   const fx = fixtures.get(light.id) || createFixture(light);
   fx.target = light.on ? Math.max(0.05, (light.brightness ?? 100) / 100) : 0;
   fx.targetColor.set(light.color || DEFAULT_COLOR[light.kind] || '#fff0d8');
+  if (fx.dot) {
+    const el = fx.dot.element;
+    el.classList.toggle('on', Boolean(light.on));
+    el.classList.toggle('offline', light.reachable === false);
+    el.style.setProperty('--c', light.color || DEFAULT_COLOR[light.kind] || '#ffd39a');
+    el.title = `${light.name}: ${light.reachable === false ? 'not answering' : light.on ? 'on' : 'off'}`;
+  }
   invalidate();
 }
 
@@ -696,14 +784,19 @@ for (const room of plan.rooms) {
 // ---------------------------------------------------------------------------
 // camera framing
 // ---------------------------------------------------------------------------
-const planBounds = (() => {
-  const xs = plan.rooms.flatMap((r) => r.poly.map((p) => X(p[0])));
-  const zs = plan.rooms.flatMap((r) => r.poly.map((p) => Z(p[1])));
+function boundsOf(rooms) {
+  const xs = rooms.flatMap((r) => r.poly.map((p) => X(p[0])));
+  const zs = rooms.flatMap((r) => r.poly.map((p) => Z(p[1])));
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
-})();
+}
+const planBounds = boundsOf(plan.rooms);
+// The view starts on the rooms with lights; the reset button switches to the whole home and back.
+let viewWhole = false;
+let atHome = true; // the camera is where resetView put it (nobody has turned it since)
 
 function framing(mode) {
-  const { minX, maxX, minZ, maxZ } = planBounds;
+  const lit = !viewWhole && litRooms?.size ? plan.rooms.filter((r) => litRooms.has(r.parent || r.id)) : [];
+  const { minX, maxX, minZ, maxZ } = lit.length ? boundsOf(lit) : planBounds;
   const cx = (minX + maxX) / 2;
   const cz = (minZ + maxZ) / 2;
   const w = maxX - minX;
@@ -736,10 +829,14 @@ function stepTween(now) {
 }
 controls.addEventListener('start', () => {
   tween = null;
+  atHome = false;
   $('#hint').classList.add('fade');
 });
 
 function resetView(animate = true) {
+  atHome = true;
+  const reset = $('#btn-reset');
+  if (reset) reset.title = viewWhole || !litRooms?.size ? 'Show the rooms with lights' : 'Show the whole apartment';
   const { pos, target } = framing(prefs.view);
   if (animate) flyTo(pos, target);
   else {
@@ -752,6 +849,7 @@ function resetView(animate = true) {
 function focusRoom(id) {
   const room = ROOMS.get(id);
   if (!room) return;
+  atHome = false;
   const b = roomBox(room);
   const center = new THREE.Vector3(X((b.x1 + b.x2) / 2), 0, Z((b.y1 + b.y2) / 2));
   const size = Math.max((b.x2 - b.x1) * S, (b.y2 - b.y1) * S);
@@ -854,6 +952,16 @@ function applySnapshot(snap) {
   sceneNames = snap.scenes || [];
   routines = snap.routines || [];
   activeScene = snap.activeScene || null;
+  activity = snap.activity || null;
+  // The rooms with lights: the view zooms to them and fades the rest.
+  const rooms = new Set([...lights.values()].map((l) => l.room));
+  const roomsKey = [...rooms].sort().join('|');
+  if (roomsKey !== applySnapshot.roomsKey) {
+    applySnapshot.roomsKey = roomsKey;
+    litRooms = rooms;
+    applyFocus();
+    if (atHome && !editor?.active) resetView();
+  }
   renderPanel();
   editor?.refresh();
 }
@@ -983,6 +1091,81 @@ function untilText(at) {
 }
 setInterval(() => routines.some((r) => r.offAt) && updatePanel(), 15000); // keep the countdowns moving
 
+let activity = null; // { text, at }: the last thing that happened (Homebase)
+function whenText(at) {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? `at ${time}` : `yesterday at ${time}`;
+}
+
+// A colour in words, for the routine tiles ("red 3%").
+function colorWord(hex) {
+  const n = parseInt(String(hex).slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (d < 40) return 'white';
+  let h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  if (h < 15 || h >= 340) return 'red';
+  if (h < 38) return 'orange';
+  if (h < 52) return 'amber';
+  if (h < 70) return 'yellow';
+  if (h < 160) return 'green';
+  if (h < 200) return 'cyan';
+  if (h < 255) return 'blue';
+  if (h < 290) return 'purple';
+  return 'pink';
+}
+const whiteWord = (k) => (k < 3500 ? 'warm white' : k < 5000 ? 'white' : 'daylight');
+
+/**
+ * What a routine does, in a few words: "2 lamps · red 3% · off in 32m", "All 5 off".
+ * Narrow tiles leave out the count when there's a colour to show: "red 3% · 40 min".
+ */
+function routineSub(r, wide) {
+  if (r.action === 'alexa') return 'Alexa routine';
+  if (r.action === 'scene') return r.scene ? `Scene: ${r.scene}` : 'Scene';
+  const ids = (r.lightIds || []).filter((id) => lights.has(id));
+  const n = ids.length;
+  const all = n > 1 && n === lights.size;
+  const lampsOnly = ids.every((id) => lights.get(id).kind === 'lamp');
+  const noun = `${lampsOnly ? 'lamp' : 'light'}${n === 1 ? '' : 's'}`;
+  const parts = [];
+  const p = r.patches;
+  if (!p) parts.push(`${n} ${noun}`);
+  else {
+    const on = ids.filter((id) => p[id] && p[id].on !== false);
+    if (!on.length) parts.push(all ? `All ${n} off` : `${n} ${noun} off`);
+    else if (on.length < n) parts.push(`${on.length} on · ${n - on.length} off`);
+    else {
+      const looks = new Set(
+        on.map((id) => {
+          const q = p[id];
+          const what = q.kelvin ? whiteWord(q.kelvin) : q.color ? colorWord(q.color) : '';
+          return [what, q.brightness ? `${q.brightness}%` : ''].filter(Boolean).join(' ');
+        }),
+      );
+      const look = looks.size === 1 ? [...looks][0] : '';
+      if (wide || !look) parts.push(all ? `All ${n} on` : `${n} ${noun}`);
+      if (look) parts.push(look);
+    }
+  }
+  if (r.autoOff) parts.push(r.offAt ? `off in ${untilText(r.offAt)}` : `${r.autoOff} min`);
+  // Lines break only between the parts, never inside "red 3%".
+  return parts.map((s) => s.replace(/ /g, ' ')).join(' · ');
+}
+
+// "Edit" next to "+ Add": the pencils show, and tapping a routine changes it instead of running it.
+function setEditingRoutines(on) {
+  document.body.classList.toggle('editing-routines', on);
+  const b = $('#btn-edit-routines');
+  if (b) {
+    b.textContent = on ? 'Done' : 'Edit';
+    b.setAttribute('aria-pressed', String(on));
+  }
+}
+
 function roomName(id) {
   return ROOMS.get(id)?.name || id;
 }
@@ -1004,19 +1187,24 @@ function renderPanel() {
   ]);
   if (key !== panelKey) {
     panelKey = key;
+    $('#scenes-sec').hidden = !sceneNames.length;
     $('#scenes').innerHTML = sceneNames
       .map((n) => `<button class="tile" data-scene="${esc(n)}" title="${esc(n)}">${svg(sceneIcon(n))}<span>${esc(n)}</span></button>`)
       .join('');
-    // Scenes fill one row (4 or 5 across, like the video); routines line up under them.
-    $('#panel-body').style.setProperty('--cols', String(clamp(sceneNames.length, 4, 5)));
+    $('#scenes').style.setProperty('--cols', String(clamp(sceneNames.length, 4, 5)));
 
     $('#routines-sec').hidden = !routines.length && !canEdit;
     $('#btn-add-routine').hidden = !canEdit || !routines.length || routines.length >= 24;
+    const editBtn = $('#btn-edit-routines');
+    if (editBtn) editBtn.hidden = !canEdit || !routines.length;
+    if (!canEdit || !routines.length) setEditingRoutines(false);
     $('#routines').innerHTML =
       routines
         .map(
-          (r) => `<button class="tile" data-routine="${esc(r.id)}" title="${esc(r.name)}${r.action === 'alexa' ? ' (starts the Alexa routine)' : ''}">
-            ${svg(r.icon)}<span>${esc(r.name)}</span>${r.action === 'alexa' ? '<i class="badge-alexa"></i>' : ''}${r.autoOff ? '<i class="timer" hidden></i>' : ''}
+          (r) => `<button class="tile rt" data-routine="${esc(r.id)}" title="${esc(r.name)}${r.action === 'alexa' ? ' (starts the Alexa routine)' : ''}">
+            <i class="rt-ic">${svg(r.icon)}${r.autoOff ? '<svg class="ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="ring-bg" cx="20" cy="20" r="16"/><circle class="ring-fg" cx="20" cy="20" r="16"/></svg><em class="ring-t"></em>' : ''}</i>
+            <span class="rt-text"><span class="rt-name">${esc(r.name)}</span><small class="rt-sub"></small></span>
+            ${r.action === 'alexa' ? '<i class="badge-alexa"></i>' : ''}
             ${canEdit ? `<span class="edit" data-edit-routine="${esc(r.id)}" title="Change this routine">${svg('pencil')}</span>` : ''}
           </button>`,
         )
@@ -1034,6 +1222,7 @@ function renderPanel() {
               .filter((l) => l.room === room)
               .map(
                 (l) => `<div class="card" data-id="${esc(l.id)}">
+                  <span class="card-fill"></span>
                   <button class="card-icon" data-toggle="${esc(l.id)}" title="Switch on / off" aria-label="Switch ${esc(l.name)} on or off">${svg(lightIcon(l))}</button>
                   <button class="card-body" data-open="${esc(l.id)}" aria-label="${esc(l.name)}: brightness${l.colorable ? ' and colour' : ''}">
                     <span class="card-name">${esc(l.name)}</span><span class="card-sub"></span>
@@ -1043,7 +1232,9 @@ function renderPanel() {
               .join('')}</div></section>`,
           )
           .join('')
-      : '<p class="empty-note">No lights yet. Add them in config.json (see README).</p>';
+      : `<p class="empty-note">${api.addLight ? 'No lights yet.' : 'No lights yet. Add them in config.json (see README).'}</p>`;
+    // Homebase: add a light from the Govee account.
+    if (api.addLight && !roomFilter) $('#rooms').insertAdjacentHTML('beforeend', `<button class="add-light" data-add-light>${svg('plus')}<span>Add a light</span></button>`);
 
     renderDetail();
   }
@@ -1077,7 +1268,8 @@ function renderDetail() {
       </div>`
         : ''
     }
-    <div class="det-tip">${svg('bulb')}<div data-det-tip></div></div>`;
+    <div class="det-tip">${svg('bulb')}<div data-det-tip></div></div>
+    ${api.removeLight ? '<button class="link-btn danger det-remove" data-remove-light>Remove from Homebase</button>' : ''}`;
 }
 
 function updatePanel() {
@@ -1089,25 +1281,35 @@ function updatePanel() {
     : 'No lights yet';
   $('#summary .status-dot').className = `status-dot${offline ? ' warn' : onCount ? ' on' : ''}`;
   $('#open-panel-count').textContent = `${onCount} on`;
-  const master = $('#btn-master');
-  master.classList.toggle('on', onCount > 0);
-  master.title = onCount ? 'Turn everything off' : 'Turn everything on';
+  const act = $('#activity');
+  if (act) {
+    // The last thing that happened, like "Nightlights turned off at 11:42 PM" (the last 18 hours).
+    const show = Boolean(activity && Date.now() - activity.at < 18 * 3600e3);
+    act.hidden = !show;
+    if (show) act.textContent = `${activity.text} ${whenText(activity.at)}`;
+  }
 
   for (const b of document.querySelectorAll('#scenes [data-scene]')) {
     b.classList.toggle('active', b.dataset.scene === activeScene);
     b.classList.toggle('busy', busy.has(`s:${b.dataset.scene}`));
   }
+  // Tiles share the row; one whose timer is running gets a row of its own, with a countdown ring.
+  const running = routines.filter((r) => r.offAt).length;
+  const cols = clamp(routines.length - running, 1, 3);
+  $('#routines').style.setProperty('--cols', String(cols));
   for (const b of document.querySelectorAll('#routines [data-routine]')) {
-    b.classList.toggle('active', Boolean(routines.find((r) => r.id === b.dataset.routine)?.active));
-    b.classList.toggle('busy', busy.has(`r:${b.dataset.routine}`));
-    const timer = b.querySelector('.timer');
-    if (timer) {
-      const r = routines.find((x) => x.id === b.dataset.routine);
-      timer.hidden = !r?.offAt;
-      if (r?.offAt) {
-        timer.textContent = `off in ${untilText(r.offAt)}`;
-        timer.title = `Turns its lights off at ${new Date(r.offAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
-      }
+    const r = routines.find((x) => x.id === b.dataset.routine);
+    if (!r) continue;
+    b.classList.toggle('active', Boolean(r.active));
+    b.classList.toggle('busy', busy.has(`r:${r.id}`));
+    b.classList.toggle('running', Boolean(r.offAt));
+    b.querySelector('.rt-sub').textContent = routineSub(r, Boolean(r.offAt) || cols === 1);
+    if (r.offAt) {
+      const left = clamp((r.offAt - Date.now()) / (r.autoOff * 60000 || 1), 0, 1);
+      b.querySelector('.ring-fg')?.style.setProperty('stroke-dashoffset', String(100.53 * (1 - left)));
+      const t = b.querySelector('.ring-t');
+      if (t) t.textContent = untilText(r.offAt);
+      b.title = `${r.name}: turns its lights off at ${new Date(r.offAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
     }
   }
   for (const b of document.querySelectorAll('#chips [data-chip]')) {
@@ -1133,14 +1335,14 @@ function updatePanel() {
     const glow = l.color || (l.kind === 'strip' ? DEFAULT_COLOR.strip : '');
     if (glow) card.style.setProperty('--glow', glow);
     else card.style.removeProperty('--glow');
-    const where = esc(roomName(l.room));
+    // The card fills to the brightness (slide it sideways to dim).
+    card.style.setProperty('--lvl', `${l.dimmable ? Math.max(6, l.brightness ?? 100) : 100}%`);
     card.querySelector('.card-sub').innerHTML =
-      l.reachable === false
-        ? `<span class="offline">Not answering</span> · ${where}`
-        : `${l.on ? (l.dimmable ? `${l.brightness}%` : 'On') : 'Off'} · ${where}`;
+      l.reachable === false ? '<span class="offline">Not answering</span>' : l.on ? (l.dimmable ? `${l.brightness}%` : 'On') : 'Off';
   }
   for (const [roomId, el] of roomLabels) {
     el.classList.toggle('on', list.some((l) => l.room === roomId && l.on));
+    el.classList.toggle('empty', !list.some((l) => l.room === roomId)); // no lights: no label (except in Edit layout)
   }
   updateDetail();
 }
@@ -1172,15 +1374,20 @@ function updateDetail() {
       : !l.kelvin && (l.color || '').toLowerCase() === s.dataset.color;
     s.classList.toggle('active', l.on && active);
   }
+  const how = api.where === 'homebase' ? "works through Govee's cloud, from anywhere" : 'controlled on your Wi-Fi';
   d.querySelector('[data-det-tip]').innerHTML =
     l.reachable === false
       ? `<b>${esc(l.source)}</b> isn't answering right now${l.error ? `: ${esc(l.error)}` : ''}. Is it switched on at the wall?`
-      : `<b>${esc(l.source)}</b> · controlled on your Wi-Fi.<br>Tip: you can also tap the light in the 3D view to switch it.`;
+      : `<b>${esc(l.source)}</b> · ${how}.<br>Tip: you can also tap its dot in the 3D view to switch it.`;
 }
 
+// Where the page was scrolled before a light was opened (on phones in Homebase the whole page scrolls).
+let listScroll = 0;
 function openDetail(id) {
+  if (!detailId) listScroll = window.scrollY;
   detailId = id;
   renderPanel();
+  window.scrollTo(0, 0);
   const l = lights.get(id);
   if (l) focusRoom(l.room);
 }
@@ -1188,13 +1395,22 @@ function closeDetail() {
   if (!detailId) return;
   detailId = null;
   renderPanel();
+  window.scrollTo(0, listScroll);
+  // Opening it flew the camera to the light's room: go back to where the list is.
+  if (!editor?.active) {
+    if (roomFilter) focusRoom(roomFilter);
+    else resetView();
+  }
 }
 function selectRoom(id) {
   roomFilter = id || null;
   detailId = null;
   renderPanel();
   if (roomFilter) focusRoom(roomFilter);
-  else resetView();
+  else {
+    viewWhole = false;
+    resetView();
+  }
 }
 function setAll(list, on) {
   for (const l of list) if (l.on !== on) setLight(l.id, { on });
@@ -1231,15 +1447,19 @@ async function runBusy(tag, path, okMsg) {
 }
 
 $('#panel-body').addEventListener('click', (e) => {
-  const t = e.target.closest('[data-scene],[data-routine],[data-edit-routine],[data-add-routine],#btn-add-routine,[data-chip],[data-all],[data-toggle],[data-open]');
+  if (slideClick) return; // the click that ends sliding a card
+  const t = e.target.closest('[data-scene],[data-routine],[data-edit-routine],[data-add-routine],#btn-add-routine,#btn-edit-routines,[data-chip],[data-all],[data-toggle],[data-open],[data-add-light]');
   if (!t) return;
   const ds = t.dataset;
+  if (t.id === 'btn-edit-routines') return setEditingRoutines(!document.body.classList.contains('editing-routines'));
   if (e.target.closest('[data-edit-routine]')) return openRoutineForm(e.target.closest('[data-edit-routine]').dataset.editRoutine);
   if (ds.scene) return runBusy(`s:${ds.scene}`, `/api/scenes/${encodeURIComponent(ds.scene)}`);
   if (ds.routine) {
+    if (document.body.classList.contains('editing-routines')) return openRoutineForm(ds.routine);
     const r = routines.find((x) => x.id === ds.routine);
     return runBusy(`r:${ds.routine}`, `/api/routines/${encodeURIComponent(ds.routine)}/run`, r?.action === 'alexa' ? `Alexa is starting “${r.name}”` : '');
   }
+  if (ds.addLight !== undefined) return openLightForm();
   if (ds.addRoutine !== undefined || t.id === 'btn-add-routine') return openRoutineForm();
   if (ds.chip !== undefined) return selectRoom(ds.chip);
   if (ds.all) {
@@ -1257,9 +1477,73 @@ $('#routines').addEventListener('contextmenu', (e) => {
   openRoutineForm(t.dataset.routine);
 });
 
-$('#detail').addEventListener('click', (e) => {
-  const t = e.target.closest('[data-back],[data-power],[data-kelvin],[data-color]');
+// Slide a card sideways to dim it (like Apple Home). Up and down still scrolls; a tap still taps.
+let slide = null;
+let slideClick = false;
+$('#rooms').addEventListener('pointerdown', (e) => {
+  const card = e.target.closest('.card');
+  if (!card || e.button > 0 || editor?.active) return;
+  const l = lights.get(card.dataset.id);
+  if (!l || !l.dimmable || l.reachable === false) return;
+  slide = { id: l.id, card, pointer: e.pointerId, x: e.clientX, y: e.clientY, w: card.offsetWidth, start: l.on ? l.brightness : 0, active: false, level: 0 };
+});
+window.addEventListener('pointermove', (e) => {
+  if (!slide || e.pointerId !== slide.pointer) return;
+  const dx = e.clientX - slide.x;
+  const dy = e.clientY - slide.y;
+  if (!slide.active) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return (slide = null); // scrolling
+    if (Math.abs(dx) < 10) return;
+    slide.active = true;
+    dragging = slide.id;
+    slide.card.classList.add('dimming');
+    try {
+      slide.card.setPointerCapture(e.pointerId);
+    } catch {
+      /* fine */
+    }
+  }
+  e.preventDefault();
+  const l = lights.get(slide.id);
+  if (!l) return;
+  slide.level = Math.round(slide.start + (dx / slide.w) * 100);
+  // All the way left switches it off.
+  if (slide.level <= 0) l.on = false;
+  else Object.assign(l, { on: true, brightness: clamp(slide.level, 1, 100) });
+  setFixtureTarget(l);
+  updatePanel();
+  if (l.on) sendBrightnessThrottled(l.id, l.brightness);
+});
+function endSlide(e) {
+  if (!slide || e.pointerId !== slide.pointer) return;
+  const s = slide;
+  slide = null;
+  if (!s.active) return;
+  dragging = null;
+  s.card.classList.remove('dimming');
+  slideClick = true;
+  setTimeout(() => (slideClick = false), 50);
+  clearTimeout(sendLater.get(s.id)?.timer);
+  setLight(s.id, s.level <= 0 ? { on: false } : { brightness: clamp(s.level, 1, 100) });
+}
+window.addEventListener('pointerup', endSlide);
+window.addEventListener('pointercancel', endSlide);
+
+$('#detail').addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-back],[data-power],[data-kelvin],[data-color],[data-remove-light]');
   if (!t || !detailId) return;
+  if (t.dataset.removeLight !== undefined) {
+    const l = lights.get(detailId);
+    if (!l || !window.confirm(`Remove “${l.name}” from Homebase? It stays in the Govee Home app, and you can add it again.`)) return;
+    try {
+      await api.removeLight(l.id);
+      closeDetail();
+      toast(`${l.name} removed`, true);
+    } catch (err) {
+      toast(err.message);
+    }
+    return;
+  }
   if (t.dataset.back !== undefined) return closeDetail();
   if (t.dataset.power !== undefined) return toggle(detailId);
   if (t.dataset.kelvin) return setLight(detailId, { kelvin: Number(t.dataset.kelvin), on: true });
@@ -1288,11 +1572,12 @@ $('#detail').addEventListener('pointerup', () => {
   dragging = null;
 });
 
-$('#btn-master').addEventListener('click', () => {
+// (The PC page may still have these; Homebase uses the Whole home row instead.)
+$('#btn-master')?.addEventListener('click', () => {
   const list = [...lights.values()];
   setAll(list, !list.some((l) => l.on));
 });
-$('#btn-home').addEventListener('click', () => selectRoom(null));
+$('#btn-home')?.addEventListener('click', () => selectRoom(null));
 
 // the "more" menu
 const menu = $('#menu');
@@ -1320,6 +1605,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented || !$('#phone-dialog').hidden) return;
   if (!menu.hidden) setMenu(false);
   else if (!$('#routine-dialog').hidden) closeRoutineForm();
+  else if (lightDialog && !lightDialog.hidden) closeLightForm();
   else if (detailId && !editor?.active) closeDetail();
   else return;
   e.preventDefault();
@@ -1360,11 +1646,15 @@ function openRoutineForm(id) {
     <div class="rt-field"><span>What it does</span>
       <div class="rt-kinds" role="radiogroup" aria-label="What it does">
         <button type="button" class="rt-kind" role="radio" data-kind="lights">${svg('bulb')}<div><b>Set the lights like they are now</b>
-          <small>Set your lights the way you want first, then save. Tapping the routine puts them back exactly like that. Instant, works without internet.</small></div></button>
+          <small>Set your lights the way you want first, then save. Tapping the routine puts them back exactly like that.${api.where === 'homebase' ? '' : ' Instant, works without internet.'}</small></div></button>
         <button type="button" class="rt-kind" role="radio" data-kind="alexa">${svg('alexa')}<div><b>Start one of my Alexa routines</b>
           <small>For routines that do more than these lights: music, announcements, other devices.</small></div></button>
-        <button type="button" class="rt-kind" role="radio" data-kind="scene">${svg('sparkle')}<div><b>Run a scene</b>
-          <small>Same as one of the scene buttons.</small></div></button>
+        ${
+          sceneNames.length || r?.action === 'scene'
+            ? `<button type="button" class="rt-kind" role="radio" data-kind="scene">${svg('sparkle')}<div><b>Run a scene</b>
+          <small>Same as one of the scene buttons.</small></div></button>`
+            : ''
+        }
       </div></div>
     <div class="rt-more" data-for="lights">
       <div class="rt-sub">Lights it changes (the others are left alone)</div>
@@ -1482,6 +1772,113 @@ routineForm.addEventListener('submit', async (e) => {
 });
 
 // ---------------------------------------------------------------------------
+// adding a light (Homebase): pick one from the Govee account, name it, say where it is
+// ---------------------------------------------------------------------------
+const KIND_NAMES = [['lamp', 'Lamp'], ['ceiling', 'Ceiling'], ['pendant', 'Pendant'], ['strip', 'Strip'], ['bars', 'Light bars']];
+let lightDialog = null;
+let lightForm = null;
+let lightPick = null; // { device, kind }
+
+function closeLightForm() {
+  if (!lightDialog) return;
+  lightDialog.hidden = true;
+  lightForm.innerHTML = '';
+  lightPick = null;
+}
+
+async function openLightForm() {
+  if (!api.addLight) return;
+  if (!lightDialog) {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div id="light-dialog" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="light-title">
+        <form class="modal-card" id="light-form" autocomplete="off"></form></div>`,
+    );
+    lightDialog = $('#light-dialog');
+    lightForm = $('#light-form');
+    lightDialog.addEventListener('click', onLightDialogClick);
+    lightForm.addEventListener('submit', onLightSubmit);
+    lightForm.addEventListener('input', (e) => {
+      if (e.target.name === 'name') e.target.dataset.auto = '0'; // typed by hand: keep it
+    });
+  }
+  lightPick = { device: null, kind: 'lamp' };
+  const rooms = plan.rooms.filter((r) => !r.minor && !r.parent && r.name);
+  const start = roomFilter || [...litRooms || []][0] || rooms[0]?.id;
+  lightForm.innerHTML = `
+    <button type="button" class="round-btn modal-close" data-close title="Close">${svg('close')}</button>
+    <h2 id="light-title">Add a light</h2>
+    <div class="rt-field"><span>Your Govee lights</span><div class="lt-list" data-devices><p class="phone-note">Looking in your Govee account…</p></div></div>
+    <label class="rt-field"><span>Name</span><input class="rt-input" name="name" maxlength="40" placeholder="Desk Lamp" required></label>
+    <label class="rt-field"><span>Room</span><select class="rt-select" name="room">${rooms
+      .map((r) => `<option value="${esc(r.id)}" ${r.id === start ? 'selected' : ''}>${esc(r.name)}</option>`)
+      .join('')}</select></label>
+    <div class="rt-field"><span>What it looks like</span><div class="rt-lights">${KIND_NAMES.map(
+      ([k, n]) => `<button type="button" class="rt-light" data-kind-pick="${k}" aria-pressed="${k === 'lamp'}">${n}</button>`,
+    ).join('')}</div></div>
+    <p class="phone-note">It shows up in the middle of the room. To move it to where it really is, use Edit layout on a computer.</p>
+    <p class="rt-error" role="alert"></p>
+    <div class="rt-buttons"><span class="spacer"></span>
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Add</button></div>`;
+  lightDialog.hidden = false;
+  const box = lightForm.querySelector('[data-devices]');
+  try {
+    const list = await api.devices();
+    if (!lightPick) return; // closed meanwhile
+    const free = list.filter((d) => !d.added);
+    box.innerHTML = list.length
+      ? list
+          .map(
+            (d) => `<button type="button" class="lt-dev" data-device="${esc(d.device)}" data-name="${esc(d.name)}" ${d.added ? 'disabled' : ''} aria-pressed="false">
+              <b>${esc(d.name)}</b><small>${esc(d.sku)}${d.added ? ' · in Homebase' : ''}</small></button>`,
+          )
+          .join('') + (free.length ? '' : '<p class="phone-note">Every Govee light is in Homebase already. New ones show up here after you add them in the Govee Home app.</p>')
+      : '<p class="phone-note">No lights in your Govee account. Add it in the Govee Home app first.</p>';
+  } catch (err) {
+    box.innerHTML = `<p class="rt-error">${esc(err.message)}</p>`;
+  }
+}
+
+function onLightDialogClick(e) {
+  if (e.target === lightDialog || e.target.closest('[data-close]')) return closeLightForm();
+  const dev = e.target.closest('[data-device]');
+  if (dev && !dev.disabled) {
+    lightPick.device = dev.dataset.device;
+    for (const b of lightForm.querySelectorAll('[data-device]')) b.setAttribute('aria-pressed', String(b === dev));
+    const name = lightForm.elements.name;
+    if (!name.value.trim() || name.dataset.auto === '1') {
+      name.value = dev.dataset.name;
+      name.dataset.auto = '1';
+    }
+    return;
+  }
+  const kind = e.target.closest('[data-kind-pick]');
+  if (kind) {
+    lightPick.kind = kind.dataset.kindPick;
+    for (const b of lightForm.querySelectorAll('[data-kind-pick]')) b.setAttribute('aria-pressed', String(b === kind));
+  }
+}
+
+async function onLightSubmit(e) {
+  e.preventDefault();
+  const f = lightForm.elements;
+  const err = lightForm.querySelector('.rt-error');
+  if (!lightPick.device) return (err.textContent = 'Pick one of your Govee lights');
+  const add = lightForm.querySelector('[type="submit"]');
+  add.disabled = true;
+  try {
+    await api.addLight({ device: lightPick.device, name: f.name.value, room: f.room.value, kind: lightPick.kind });
+    const name = f.name.value.trim();
+    closeLightForm();
+    toast(`${name} added`, true);
+  } catch (ex) {
+    err.textContent = ex.message;
+    add.disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // clicking and hovering lights in 3D
 // ---------------------------------------------------------------------------
 const raycaster = new THREE.Raycaster();
@@ -1553,7 +1950,6 @@ function applyView() {
 }
 function applyWalls() {
   document.body.classList.toggle('cutaway', prefs.cutaway);
-  $('#btn-walls span').textContent = prefs.cutaway ? 'Low walls' : 'Full walls';
   buildWalls(prefs.cutaway);
   placeAllItems();
   // Fixtures hang at a different height in each mode: rebuild them, keeping their glow.
@@ -1569,17 +1965,16 @@ $('#btn-view').addEventListener('click', () => {
   applyView();
   resetView();
 });
-$('#btn-walls').addEventListener('click', () => {
-  prefs.cutaway = !prefs.cutaway;
-  savePrefs();
-  applyWalls();
-});
-$('#btn-time').addEventListener('click', () => {
+$('#btn-time')?.addEventListener('click', () => {
   prefs.night = !prefs.night;
   savePrefs();
   applyTimeOfDay();
 });
-$('#btn-reset').addEventListener('click', () => resetView());
+// The rooms with lights, or (pressed again) the whole apartment.
+$('#btn-reset').addEventListener('click', () => {
+  viewWhole = atHome && litRooms?.size ? !viewWhole : false;
+  resetView();
+});
 $('#btn-close-panel').addEventListener('click', () => {
   prefs.panelClosed = !prefs.panelClosed; // on phones the list folds down instead of hiding
   savePrefs();
