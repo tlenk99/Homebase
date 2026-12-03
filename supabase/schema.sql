@@ -445,6 +445,49 @@ do $$ begin
   alter publication supabase_realtime add table public.light_routines;
 exception when duplicate_object then null; end $$;
 
+-- What happened, for the line under the title ("Nightlights turned off at 11:42 PM").
+-- The lights function writes it and keeps the newest 30 per household.
+create table if not exists public.light_events (
+  id bigint generated always as identity primary key,
+  household uuid not null references public.households(id) on delete cascade,
+  at timestamptz not null default now(),
+  text text not null
+);
+create index if not exists light_events_household on public.light_events (household, id desc);
+alter table public.light_events enable row level security;
+drop policy if exists light_events_read on public.light_events;
+create policy light_events_read on public.light_events for select using (household = public.my_household());
+revoke all on public.light_events from anon, authenticated;
+grant select on public.light_events to authenticated;
+grant all on public.light_events to service_role;
+do $$ begin
+  alter publication supabase_realtime add table public.light_events;
+exception when duplicate_object then null; end $$;
+
+-- Govee requests a day (one API key allows 10,000). The lights function counts them and reads
+-- the lights less often as the count gets close. Nobody else reads or writes it.
+create table if not exists public.light_usage (
+  day date primary key,
+  calls integer not null default 0
+);
+alter table public.light_usage enable row level security;
+revoke all on public.light_usage from anon, authenticated;
+grant all on public.light_usage to service_role;
+
+-- Adds n to today's count and gives the total (n = 0 just reads it). Keeps 60 days.
+create or replace function public.light_usage_add(n integer) returns integer
+language plpgsql security definer set search_path = public as $$
+declare total integer;
+begin
+  insert into public.light_usage as u (day, calls) values (current_date, greatest(n, 0))
+  on conflict (day) do update set calls = u.calls + greatest(n, 0)
+  returning calls into total;
+  if n > 0 and random() < 0.01 then delete from public.light_usage where day < current_date - 60; end if;
+  return total;
+end $$;
+revoke execute on function public.light_usage_add(integer) from public, anon, authenticated;
+grant execute on function public.light_usage_add(integer) to service_role;
+
 -- Every minute: read the lights from Govee and run the off timers (same secret as the alerts).
 create or replace function public.lights_tick() returns void
 language plpgsql security definer set search_path = public as $$

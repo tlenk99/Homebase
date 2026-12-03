@@ -111,6 +111,20 @@ body.day .tool:not(.active) { background: rgba(255, 255, 255, 0.88); color: #1b2
 .room-label .dot { width: 6px; height: 6px; border-radius: 50%; background: #59627a; }
 .room-label.on .dot { background: var(--warm); box-shadow: 0 0 8px var(--warm); }
 body.day .room-label { background: rgba(255, 255, 255, 0.85); color: #222a3c; border-color: rgba(0, 0, 0, 0.06); }
+body:not(.editing) .room-label.empty { display: none; } /* rooms without lights: shown only in Edit layout */
+
+/* A dot on each light in 3D: a bigger spot to tap, coloured like the light when it's on. */
+.light-dot {
+  position: relative; width: 18px; height: 18px; padding: 0; border-radius: 50%; cursor: pointer; pointer-events: auto;
+  border: 2px solid rgba(255, 255, 255, 0.85); background: rgba(16, 20, 28, 0.55);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: background 0.25s, box-shadow 0.25s, transform 0.15s;
+}
+.light-dot::before { content: ""; position: absolute; inset: -13px; border-radius: 50%; } /* 44px to tap */
+.light-dot.on { background: var(--c); border-color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent), 0 0 16px 4px var(--c); }
+.light-dot.offline { border-style: dashed; opacity: 0.6; }
+.light-dot:active { transform: scale(0.9); }
+body.day .light-dot:not(.on) { background: rgba(255, 255, 255, 0.7); border-color: rgba(40, 48, 60, 0.55); }
+body.editing .light-dot { display: none; } /* Edit layout drags the lights themselves */
 
 #btn-open-panel {
   position: absolute; top: 14px; right: 14px; z-index: 6; display: none; align-items: center; gap: 7px;
@@ -170,7 +184,7 @@ h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.005em; }
 
 /* scene and routine tiles */
 .tiles { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 8px; }
-#scenes { margin-top: 2px; }
+#routines-sec > .sec-h { margin-top: 8px; } /* routines come first; the scenes are at the bottom */
 .tile {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   min-height: 70px; padding: 6px 4px; border-radius: var(--radius); border: 1.5px solid transparent; background: var(--card);
@@ -188,23 +202,46 @@ h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.005em; }
   position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #39c3ef;
   box-shadow: 0 0 0 2px var(--card);
 }
-.tile .timer {
-  margin-top: -3px; padding: 0 6px; border-radius: 999px; font-style: normal; white-space: nowrap;
-  background: rgba(255, 180, 94, 0.16); color: var(--warm-text); font-size: 10.5px; font-weight: 650; line-height: 15px;
+/* routine tiles: icon, name, what it does; a running timer gets its own row with a countdown ring */
+#routines .tile { align-items: flex-start; justify-content: flex-start; gap: 8px; padding: 11px 11px 10px; min-height: 92px; text-align: left; }
+.rt-ic {
+  position: relative; display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%;
+  background: var(--wash); color: var(--text-2); font-style: normal;
 }
+.rt-ic > svg.i { width: 19px; height: 19px; }
+.tile.active .rt-ic { background: color-mix(in srgb, var(--blue) 20%, transparent); color: var(--link); }
+.rt-ic .ring { position: absolute; inset: -3px; width: 40px; height: 40px; transform: rotate(-90deg); display: none; }
+.ring circle { fill: none; stroke-width: 3; }
+.ring-bg { stroke: var(--line-2); }
+.ring-fg { stroke: var(--warm-text); stroke-linecap: round; stroke-dasharray: 100.53; transition: stroke-dashoffset 0.6s; }
+.rt-ic .ring-t { display: none; font-style: normal; font-size: 10.5px; font-weight: 750; color: var(--warm-text); }
+.tile.running .ring, .tile.running .ring-t { display: block; }
+.tile.running .rt-ic { background: transparent; }
+.tile.running .rt-ic > svg.i { display: none; }
+#routines .tile.running { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px; }
+#routines .tile > .rt-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; overflow: visible; white-space: normal; }
+.rt-name { font-size: 13px; font-weight: 650; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-sub {
+  color: var(--muted); font-size: 11.5px; font-weight: 500; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tile.running .rt-sub { color: var(--warm-text); }
 .rt-timer { flex-wrap: wrap; margin-top: 12px; }
 .rt-num {
   width: 64px; height: 32px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--input);
   color: var(--text); font: inherit; font-size: 14px; text-align: center;
 }
 .tile .edit {
-  position: absolute; top: 3px; left: 3px; display: none; place-items: center; width: 22px; height: 22px; border-radius: 7px;
-  background: rgba(0, 0, 0, 0.35); color: var(--text);
+  position: absolute; top: 7px; right: 7px; display: none; place-items: center; width: 24px; height: 24px; border-radius: 8px;
+  background: var(--blue); color: var(--on-accent);
 }
 .tile .edit svg { width: 13px; height: 13px; }
-body:not(.remote) .tile:hover .edit { display: grid; }
-/* Touch screens have no hover: show the pencil wherever routines can be changed (Homebase). */
-@media (hover: none) { body.can-edit .tile .edit { display: grid; } }
+/* The pencils show after tapping Edit (and on hover on the PC). */
+body.editing-routines .tile .edit { display: grid; }
+body.editing-routines .tile .badge-alexa { display: none; }
+body.editing-routines #routines .tile { border-color: color-mix(in srgb, var(--blue) 45%, transparent); }
+@media (hover: hover) { body.api-pc:not(.remote) .tile:hover .edit { display: grid; } }
+.sec-h .sec-btns { display: flex; gap: 10px; }
 
 .sec-h {
   display: flex; align-items: center; justify-content: space-between; margin: 18px 2px 8px;
@@ -254,11 +291,19 @@ body:not(.remote) .tile:hover .edit { display: grid; }
   position: relative; display: flex; flex-direction: column; min-height: 112px; border-radius: var(--radius);
   background: var(--card); border: 1px solid var(--line); overflow: hidden; transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
 }
+.card { touch-action: pan-y; user-select: none; -webkit-user-select: none; } /* sideways drags dim; up and down scrolls */
 .card.on {
-  background: linear-gradient(150deg, color-mix(in srgb, var(--glow) 30%, var(--card)) 0%, color-mix(in srgb, var(--glow) 8%, var(--card)) 62%, var(--card) 100%);
   border-color: color-mix(in srgb, var(--glow) 42%, transparent);
   box-shadow: 0 10px 28px -16px var(--glow);
 }
+/* The card fills to the light's brightness. */
+.card-fill {
+  position: absolute; inset: 0 auto 0 0; width: 0; pointer-events: none; transition: width 0.3s ease;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--glow) 34%, var(--card)) 0%, color-mix(in srgb, var(--glow) 14%, var(--card)) 100%);
+}
+.card.on .card-fill { width: var(--lvl, 100%); }
+.card.dimming .card-fill { transition: none; }
+.card.dimming { border-color: var(--glow); }
 .card-icon {
   position: absolute; top: 12px; left: 12px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px;
   border: 0; border-radius: 12px; background: var(--wash); color: var(--muted); cursor: pointer;
@@ -267,7 +312,7 @@ body:not(.remote) .tile:hover .edit { display: grid; }
 .card-icon svg { width: 21px; height: 21px; }
 .card.on .card-icon { background: color-mix(in srgb, var(--glow) 78%, #fff); color: #3a2207; box-shadow: 0 0 18px -4px var(--glow); }
 .card-body {
-  flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 60px 12px 12px; border: 0;
+  position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 60px 12px 12px; border: 0;
   background: none; text-align: left; cursor: pointer; min-width: 0;
 }
 .card-body::after {
@@ -279,6 +324,29 @@ body:not(.remote) .tile:hover .edit { display: grid; }
 .card.on .card-sub { color: var(--warm-text); }
 .card-sub .offline { color: var(--danger); }
 .empty-note { color: var(--muted); font-size: 12.5px; margin: 16px 2px; }
+
+/* Homebase: add a light from the Govee account; remove one in its detail view */
+.add-light {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; margin-top: 18px;
+  border-radius: var(--radius); border: 1.5px dashed var(--line-2); background: transparent; color: var(--muted);
+  cursor: pointer; font-size: 13px; font-weight: 600;
+}
+.add-light:hover { color: var(--text); border-color: var(--muted); }
+.add-light svg { width: 18px; height: 18px; }
+.lt-list { display: grid; gap: 6px; }
+.lt-dev {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 10px 12px; border-radius: 12px; text-align: left;
+  border: 1px solid var(--line-2); background: transparent; color: var(--text); cursor: pointer;
+}
+.lt-dev b { font-size: 13.5px; font-weight: 600; }
+.lt-dev small { color: var(--muted); font-size: 11.5px; }
+.lt-dev[aria-pressed="true"] { background: var(--blue-soft); border-color: var(--blue); }
+.lt-dev:disabled { opacity: 0.5; cursor: default; }
+.link-btn.danger { color: var(--danger); }
+.det-remove { display: block; margin: 18px auto 0; }
+
+/* the last thing that happened, under the title */
+#activity { margin: 2px 0 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* light detail */
 #detail { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 16px 18px; }

@@ -31,6 +31,7 @@ const THEME = {
   '--on-accent': '--accent-ink', '--link': '--accent', '--input': '--surface-2', '--sheet': '--surface',
   '--warm-text': '--warn', '--track': '--surface-2', '--track-warm': '--surface-2', '--danger': '--bad',
 };
+let themeKey = '';
 function syncTheme() {
   const top = window.parent.document.documentElement;
   const cs = window.parent.getComputedStyle(top);
@@ -47,6 +48,12 @@ function syncTheme() {
   root.setProperty('color-scheme', dark ? 'dark' : 'light');
   document.body?.classList.toggle('hb-light', !dark);
   document.body?.classList.toggle('hb-dark', dark);
+  // Tell the 3D view when the colours change (it follows Homebase's theme).
+  const key = Object.keys(THEME).map((k) => root.getPropertyValue(k)).join('|') + dark;
+  if (key !== themeKey) {
+    themeKey = key;
+    window.dispatchEvent(new Event('hb-theme'));
+  }
 }
 syncTheme();
 document.addEventListener('DOMContentLoaded', syncTheme);
@@ -62,7 +69,7 @@ const kelvinToHex = (kelvin) => {
   return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, '0')).join('');
 };
 
-let rows = { lights: [], routines: [], home: null };
+let rows = { lights: [], routines: [], home: null, event: null };
 
 function roomOf(l) {
   const s = rows.home?.layout?.lights?.[l.id];
@@ -128,11 +135,13 @@ function snapshot() {
     action: r.action,
     scene: r.action === 'scene' ? r.scene : undefined,
     lightIds: r.action === 'lights' ? Object.keys(r.lights || {}) : undefined,
+    patches: r.action === 'lights' ? r.lights || {} : undefined,
     autoOff: r.auto_off || 0,
     offAt: r.off_at ? Date.parse(r.off_at) : null,
     active: r.action === 'lights' ? matches(r.lights) : r.action === 'scene' ? r.scene === activeScene : false,
   }));
-  return { lights, scenes, activeScene, routines };
+  const activity = rows.event ? { text: rows.event.text, at: Date.parse(rows.event.at) } : null;
+  return { lights, scenes, activeScene, routines, activity };
 }
 
 // ---------- reading ----------
@@ -148,10 +157,23 @@ async function read(what) {
     const { data, error } = await sb.from('light_routines').select(ROUTINE_COLS).order('sort').order('created_at');
     if (error) throw error;
     rows.routines = data || [];
+  } else if (what === 'events') {
+    const { data, error } = await sb.from('light_events').select('text,at').order('id', { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    rows.event = data || null;
   } else {
     const { data, error } = await sb.from('light_home').select('scenes,layout,layout_from').maybeSingle();
     if (error) throw error;
     rows.home = data || null;
+  }
+}
+
+/** The Lights tab is open and on screen (Homebase keeps it loaded behind its other tabs). */
+function onScreen() {
+  try {
+    return !document.hidden && (!window.frameElement || window.frameElement.getClientRects().length > 0);
+  } catch {
+    return !document.hidden;
   }
 }
 
@@ -187,7 +209,7 @@ function post(path, body = {}) {
 export const api = {
   where: 'homebase',
   phone: false, // Homebase is on the phones already
-  brightnessWait: 700, // Govee's cloud takes about 10 changes a minute per light
+  brightnessWait: 1500, // while sliding; the last value is sent when you let go (Govee takes 10 changes a minute per light)
   linkNote: 'The link is kept private in Homebase: the app only gets the button.',
 
   async session() {
@@ -196,6 +218,17 @@ export const api = {
   },
 
   post,
+
+  /** The lights in the Govee account, for "Add a light": [{ device, sku, name, added }] */
+  async devices() {
+    return (await call({ type: 'devices' })).devices || [];
+  },
+  addLight(light) {
+    return call({ type: 'add_light', light });
+  },
+  removeLight(id) {
+    return call({ type: 'remove_light', id });
+  },
 
   connect(on) {
     let lastLayout;
@@ -222,7 +255,7 @@ export const api = {
     (async () => {
       await hb.ready.catch(() => {});
       try {
-        await Promise.all([read('lights'), read('routines'), read('home')]);
+        await Promise.all([read('lights'), read('routines'), read('home'), read('events').catch(() => {})]);
         lastLayout = JSON.stringify(rows.home?.layout ?? null);
         emit();
       } catch (err) {
@@ -233,18 +266,21 @@ export const api = {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'lights' }, () => reload('lights'))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'light_routines' }, () => reload('routines'))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'light_home' }, () => reload('home'))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'light_events' }, () => reload('events'))
         .subscribe((status) => {
           if (status === 'SUBSCRIBED') {
             on.back();
-            ['lights', 'routines', 'home'].forEach(reload); // catch up on anything missed
+            ['lights', 'routines', 'home', 'events'].forEach(reload); // catch up on anything missed
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') on.lost();
         });
       // Ask Govee how the lights are now (Alexa or the Govee app may have changed them), and
-      // again every 30 seconds while this tab is open and on screen.
-      const refresh = () => !document.hidden && call({ type: 'refresh' }).catch((err) => console.warn('[lights] refresh:', err.message));
+      // again every 30 seconds while the Lights tab is on screen. Not while Homebase shows another
+      // tab or the phone has it in the background: each check is Govee requests (10,000 a day).
+      const refresh = () => onScreen() && call({ type: 'refresh' }).catch((err) => console.warn('[lights] refresh:', err.message));
       refresh();
       setInterval(refresh, 30000);
       document.addEventListener('visibilitychange', refresh);
+      window.addEventListener('hb-show', refresh); // Homebase switched to the Lights tab
     })();
   },
 

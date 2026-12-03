@@ -35,6 +35,10 @@ export interface Store {
   link(routineId: string, url: string | null): Promise<void>;
   getLink(routineId: string): Promise<string | null>;
   home(fields: Partial<HomeRow>): Promise<void>;
+  addLight(row: LightRow): Promise<void>;
+  removeLight(id: string): Promise<void>;
+  /** A line for the activity list ("Nightlights turned off"). */
+  event(text: string): Promise<void>;
 }
 
 export class Fail extends Error {
@@ -45,13 +49,31 @@ export class Fail extends Error {
   }
 }
 
+/** Govee said "too many requests" twice in a row. The light is fine, just busy. */
+export class GoveeBusy extends Error {
+  busy = true;
+}
+const isBusy = (err: unknown) => Boolean(err && (err as GoveeBusy).busy);
+
 export const ICONS = new Set(['sun', 'moon', 'bulb', 'sofa', 'film', 'bed', 'door', 'home', 'sparkle', 'coffee', 'book', 'music', 'power', 'leaf', 'alexa']);
 export const KINDS = new Set(['ceiling', 'lamp', 'pendant', 'strip', 'bars']);
 const MAX_ROUTINES = 24;
+const MAX_LIGHTS = 40;
 const HOLD_MS = 15000; // Govee's cloud can report the old state for a few seconds after a change
-const TIMER_POLL_MS = 50000; // lights with an off timer are read every minute
-const OTHER_POLL_MS = 5 * 60000; // the rest every 5 minutes (Govee allows 10,000 requests a day)
-const OPEN_POLL_MS = 20000; // while someone has the Lights tab open
+const FRESH_MS = 2 * 60000; // a light read or changed this recently: trust what we know about it
+export const DAILY_LIMIT = 10000; // Govee's requests a day for one API key
+
+/**
+ * How often lights are read, by how many Govee requests were made today. Near the daily limit the
+ * other lights slow down first; lights with an off timer keep being read so the timer still works.
+ */
+export function pollPlan(used: number) {
+  if (used >= 9500) return { timer: 5 * 60000, other: Infinity, open: Infinity };
+  if (used >= 8500) return { timer: 3 * 60000, other: 60 * 60000, open: 5 * 60000 };
+  if (used >= 6000) return { timer: 2 * 60000, other: 15 * 60000, open: 2 * 60000 };
+  // Lights with an off timer every minute, the rest every 5 minutes, every 20 s while the tab is open.
+  return { timer: 50000, other: 5 * 60000, open: 20000 };
+}
 
 export function kelvinToHex(kelvin: number): string {
   const t = Math.max(1000, Math.min(40000, kelvin)) / 100;
@@ -83,14 +105,28 @@ export class Home {
   govee: Govee;
   store: Store;
   now: number;
+  used: number;
+  by: string;
 
-  constructor(o: { lights: LightRow[]; routines: RoutineRow[]; home: HomeRow; govee: Govee; store: Store; now?: number }) {
+  /** used: Govee requests made today. by: the first name of whoever is using the app ('' for the timer). */
+  constructor(o: { lights: LightRow[]; routines: RoutineRow[]; home: HomeRow; govee: Govee; store: Store; now?: number; used?: number; by?: string }) {
     this.lights = o.lights.slice().sort((a, b) => a.sort - b.sort);
     this.routines = o.routines.slice().sort((a, b) => a.sort - b.sort);
     this.home = o.home;
     this.govee = o.govee;
     this.store = o.store;
     this.now = o.now ?? Date.now();
+    this.used = o.used ?? 0;
+    this.by = o.by ?? '';
+  }
+
+  /** Adds a line to the activity list. A failure here never stops the lights. */
+  async log(text: string) {
+    try {
+      await this.store.event(text.slice(0, 120));
+    } catch (err) {
+      console.warn('[lights] activity:', err instanceof Error ? err.message : err);
+    }
   }
 
   light(id: string): LightRow {
@@ -114,6 +150,7 @@ export class Home {
   /** Ask Govee how the lights are. why: 'tick' (every minute), 'open' (the tab is open) */
   async refresh(why: 'tick' | 'open') {
     await this.refreshCaps();
+    const plan = pollPlan(this.used);
     const timerIds = new Set(
       this.routines.filter((r) => r.action === 'lights' && r.auto_off > 0).flatMap((r) => Object.keys(r.lights || {})),
     );
@@ -121,8 +158,8 @@ export class Home {
       if (!l.device || l.caps.missing) return false;
       if (ms(l.hold_until) > this.now) return false;
       const age = this.now - ms(l.state_at);
-      if (why === 'open') return age >= OPEN_POLL_MS;
-      return age >= (timerIds.has(l.id) ? TIMER_POLL_MS : OTHER_POLL_MS);
+      const every = timerIds.has(l.id) ? plan.timer : plan.other;
+      return age >= (why === 'open' ? Math.min(plan.open, every) : every);
     });
     await Promise.all(due.map((l) => this.readOne(l)));
   }
@@ -143,10 +180,18 @@ export class Home {
       Object.assign(l, next);
       await this.store.light(l.id, next, true);
     } catch (err) {
+      // Busy isn't broken: keep what we know and read it again next time.
+      if (isBusy(err)) return console.warn(`[lights] ${l.name}: Govee busy, reading it later`);
       const error = err instanceof Error ? err.message : String(err);
       Object.assign(l, { reachable: false, error, state_at: at });
       await this.store.light(l.id, { reachable: false, error, state_at: at });
     }
+  }
+
+  /** We read or changed this light in the last 2 minutes and it answered. */
+  fresh(l: LightRow) {
+    const last = Math.max(ms(l.state_at), ms(l.hold_until) - HOLD_MS);
+    return l.reachable === true && Date.now() - last < FRESH_MS;
   }
 
   /** Model, colour and brightness ranges come from Govee's device list (read once a day). */
@@ -202,6 +247,17 @@ export class Home {
     if (!l.device) throw new Fail(`${l.name} isn't linked to a Govee device yet`, 409);
 
     const before = { is_on: l.is_on, brightness: l.brightness, color: l.color, kelvin: l.kelvin };
+    // Each change is a Govee request (10,000 a day), so skip what the light already is.
+    const known = this.fresh(l) && l.is_on;
+    const send = {
+      on: clean.on === true && !known,
+      brightness: Boolean(clean.brightness) && !(known && l.brightness === clean.brightness),
+      kelvin: Boolean(clean.kelvin) && !(known && l.kelvin === clean.kelvin),
+      color: Boolean(clean.color) && !(known && !l.kelvin && (l.color || '').toLowerCase() === clean.color),
+      off: clean.on === false,
+    };
+    if (!Object.values(send).some(Boolean)) return l;
+
     const next: Partial<LightRow> = { hold_until: iso(Date.now() + HOLD_MS) };
     if (clean.on !== undefined) next.is_on = clean.on;
     if (clean.brightness) next.brightness = clean.brightness;
@@ -212,25 +268,34 @@ export class Home {
 
     const cap = (type: string, instance: string, value: number) => this.govee.control(l.sku, l.device, { type, instance, value });
     try {
-      if (clean.on === true) await cap('devices.capabilities.on_off', 'powerSwitch', 1);
-      if (clean.brightness) {
+      if (send.on) await cap('devices.capabilities.on_off', 'powerSwitch', 1);
+      if (send.brightness && clean.brightness) {
         const [lo, hi] = l.caps.brightness || [1, 100];
         const value = hi === 100 && lo <= 1 ? clean.brightness : Math.round(lo + ((hi - lo) * clean.brightness) / 100);
         await cap('devices.capabilities.range', 'brightness', value);
       }
-      if (clean.kelvin) await cap('devices.capabilities.color_setting', 'colorTemperatureK', clean.kelvin);
-      else if (clean.color) await cap('devices.capabilities.color_setting', 'colorRgb', parseInt(clean.color.slice(1), 16));
-      if (clean.on === false) await cap('devices.capabilities.on_off', 'powerSwitch', 0);
+      if (send.kelvin && clean.kelvin) await cap('devices.capabilities.color_setting', 'colorTemperatureK', clean.kelvin);
+      else if (send.color && clean.color) await cap('devices.capabilities.color_setting', 'colorRgb', parseInt(clean.color.slice(1), 16));
+      if (send.off) await cap('devices.capabilities.on_off', 'powerSwitch', 0);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      const undo = { ...before, hold_until: null, reachable: false, error: msg };
+      // Part of it may have happened: show what we knew, and read it again at the next check.
+      const undo: Partial<LightRow> = { ...before, hold_until: null, state_at: null };
+      if (isBusy(err)) {
+        Object.assign(l, undo);
+        await this.store.light(id, undo);
+        throw new Fail(`${l.name}: ${msg}`, 429);
+      }
+      Object.assign(undo, { reachable: false, error: msg });
       Object.assign(l, undo);
       await this.store.light(id, undo);
       throw new Fail(`${l.name}: ${msg}`, 502);
     }
-    const ok = { reachable: true, error: null };
-    Object.assign(l, ok);
-    await this.store.light(id, ok);
+    if (l.reachable !== true || l.error) {
+      const ok = { reachable: true, error: null };
+      Object.assign(l, ok);
+      await this.store.light(id, ok);
+    }
     return l;
   }
 
@@ -314,6 +379,12 @@ export class Home {
 
   async run(id: string) {
     const r = this.routine(id);
+    const out = await this.runOnly(r);
+    await this.log(this.by ? `${this.by} started ${r.name}` : `${r.name} started`);
+    return out;
+  }
+
+  async runOnly(r: RoutineRow) {
     if (r.action === 'lights') {
       if (r.auto_off) {
         // running it again restarts the timer
@@ -413,6 +484,54 @@ export class Home {
     return { ok: true };
   }
 
+  // ---------- adding and removing lights ----------
+
+  /** body: { device, name, room, kind } — device is one from the Govee account's list. */
+  async addLight(body: any) {
+    body = body && typeof body === 'object' ? body : {};
+    if (this.lights.length >= MAX_LIGHTS) throw new Fail(`That's the most lights the app keeps (${MAX_LIGHTS})`);
+    const name = String(body.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!name) throw new Fail('Give the light a name');
+    const room = String(body.room ?? '').trim();
+    if (!/^[a-z0-9-]{1,40}$/.test(room)) throw new Fail('Pick the room it is in');
+    const kind = KINDS.has(body.kind) ? body.kind : 'lamp';
+    const norm = (s: unknown) => String(s ?? '').replace(/[^0-9a-f]/gi, '').toLowerCase();
+    const want = norm(body.device);
+    if (!want) throw new Fail('Pick one of your Govee lights');
+    if (this.lights.some((l) => norm(l.device) === want)) throw new Fail('That light is in Homebase already', 409);
+    const d = (await this.govee.devices()).find((x) => norm(x.device) === want);
+    if (!d) throw new Fail("That light isn't in your Govee account (Govee Home app)", 404);
+
+    const base = `${room}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'light';
+    let id = base;
+    for (let n = 2; this.lights.some((l) => l.id === id); n++) id = `${base}-${n}`;
+    const row: LightRow = {
+      id, name, room, kind, sku: d.sku, device: d.device, sort: Math.max(-1, ...this.lights.map((l) => l.sort)) + 1,
+      caps: capsFrom(d), is_on: false, brightness: 100, color: null, kelvin: null,
+      reachable: null, error: null, state_at: null, hold_until: null,
+    };
+    await this.store.addLight(row);
+    this.lights.push(row);
+    await this.readOne(row);
+    await this.log(this.by ? `${this.by} added ${name}` : `${name} added`);
+    return { ok: true, id };
+  }
+
+  /** Takes a light out of Homebase (it stays in the Govee account) and out of the routines. */
+  async removeLight(id: string) {
+    const l = this.light(id);
+    for (const r of this.routines) {
+      if (!r.lights || !(id in r.lights)) continue;
+      const { [id]: _gone, ...rest } = r.lights;
+      r.lights = rest;
+      await this.store.routine(r.id, { lights: rest });
+    }
+    await this.store.removeLight(id);
+    this.lights = this.lights.filter((x) => x.id !== id);
+    await this.log(this.by ? `${this.by} removed ${l.name}` : `${l.name} removed`);
+    return { ok: true };
+  }
+
   cleanPatches(raw: any): Record<string, Patch> {
     const out: Record<string, Patch> = {};
     for (const [id, p] of Object.entries(raw && typeof raw === 'object' ? raw : {}) as [string, any][]) {
@@ -448,23 +567,30 @@ export class Home {
         const misses = Math.min(2, (r.misses || 0) + 1);
         // Someone changed them: leave them alone. (One odd reading from Govee doesn't count.)
         const fields: Partial<RoutineRow> = { matching: false, misses };
-        if (r.off_at && misses >= 2) fields.off_at = null;
-        if (r.matching !== false || r.misses !== misses || fields.off_at === null) await this.saveTimer(r, fields);
+        const stop = Boolean(r.off_at && misses >= 2);
+        if (stop) fields.off_at = null;
+        if (r.matching !== false || r.misses !== misses || stop) {
+          if ((await this.saveTimer(r, fields)) && stop) await this.log(`${r.name} timer stopped (lights changed)`);
+        }
         continue;
       }
       const fields: Partial<RoutineRow> = { matching: true, misses: 0 };
       let offAt = r.off_at;
-      if (!offAt && r.matching !== true) offAt = fields.off_at = iso(now + r.auto_off * 60000);
+      const noticed = !offAt && r.matching !== true; // they came on some other way, like "Alexa, nightlights"
+      if (noticed) offAt = fields.off_at = iso(now + r.auto_off * 60000);
       if (offAt && now >= ms(offAt)) {
         fields.off_at = null;
         if (await this.saveTimer(r, fields)) {
           console.log(`[lights] "${r.name}": ${r.auto_off} min are up, switching its lights off`);
           const errors = await this.applyPatches(Object.fromEntries(onIds.map((id) => [id, { on: false }])));
           if (errors.length) console.warn('[lights] off timer:', errors.join(' · '));
+          await this.log(errors.length ? `${r.name} couldn't turn everything off` : `${r.name} turned off`);
         }
         continue;
       }
-      if (r.matching !== true || r.misses || fields.off_at !== undefined) await this.saveTimer(r, fields);
+      if (r.matching !== true || r.misses || fields.off_at !== undefined) {
+        if ((await this.saveTimer(r, fields)) && noticed) await this.log(`${r.name} came on`);
+      }
     }
   }
 
@@ -506,10 +632,12 @@ export function cleanUrl(raw: unknown): string {
 
 // ---------- Govee's cloud ----------
 
-export function goveeCloud(apiKey: string): Govee {
+/** onRequest is told about every request, for counting them against Govee's daily limit. */
+export function goveeCloud(apiKey: string, onRequest: () => void = () => {}): Govee {
   const BASE = 'https://openapi.api.govee.com/router/api/v1';
-  async function request(method: string, path: string, body?: unknown) {
+  async function request(method: string, path: string, body?: unknown, again = false): Promise<any> {
     if (!apiKey) throw new Error('The Govee API key is missing (Supabase secret GOVEE_API_KEY)');
+    onRequest();
     const res = await fetch(BASE + path, {
       method,
       headers: { 'Govee-API-Key': apiKey, 'Content-Type': 'application/json' },
@@ -517,7 +645,14 @@ export function goveeCloud(apiKey: string): Govee {
       signal: AbortSignal.timeout(8000),
     });
     const json = await res.json().catch(() => ({}));
-    if (res.status === 429) throw new Error('Govee is busy (too many changes in a minute). Try again shortly.');
+    if (res.status === 429 || json.code === 429) {
+      // Too many requests this minute: wait a moment and try once more.
+      if (!again) {
+        await new Promise((r) => setTimeout(r, 1500));
+        return request(method, path, body, true);
+      }
+      throw new GoveeBusy('Govee is busy right now (too many changes in a minute). Try again in a minute.');
+    }
     if (res.status === 401 || res.status === 403) throw new Error('Govee did not accept the API key');
     if (!res.ok || (json.code && json.code !== 200)) throw new Error(`Govee: ${json.msg || json.message || res.status}`);
     return json;
