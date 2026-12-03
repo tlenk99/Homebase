@@ -354,3 +354,117 @@ grant update (name, tz, lat, lon, place) on public.households to authenticated;
 grant update (name, color) on public.members to authenticated;
 grant insert, update, delete on public.docs to authenticated;
 grant insert, update, delete on public.push_subs to authenticated;
+-- Only the new-user trigger and the alerts job call these; nobody should reach them through the API.
+revoke execute on function public.remap_legacy(text, text) from public, anon, authenticated;
+revoke execute on function public.notify_tick() from public, anon, authenticated;
+
+-- ---------- lights (Govee, through Govee's cloud) ----------
+-- The Lights tab shows these and changes them only through the "lights" function, which talks to
+-- Govee's cloud, so the lights work from anywhere with no PC on. A job every minute reads the lights
+-- and runs each routine's "turn off after N minutes". Device ids live here, never in the repository.
+create table if not exists public.lights (
+  household uuid not null references public.households(id) on delete cascade,
+  id text not null,                         -- e.g. primary-nightstand-trev (matches lights/floorplan.js)
+  name text not null,
+  room text not null default 'living',
+  kind text not null default 'lamp',        -- ceiling, lamp, pendant, strip, bars
+  sku text not null default '',             -- Govee model, e.g. H6008
+  device text not null default '',          -- Govee device id
+  sort int not null default 0,
+  caps jsonb not null default '{}'::jsonb,  -- what Govee says it can do: color, kelvin range, brightness range
+  is_on boolean not null default false,
+  brightness int not null default 100,
+  color text,
+  kelvin int,
+  reachable boolean,
+  error text,
+  state_at timestamptz,                     -- last time Govee was asked
+  hold_until timestamptz,                   -- right after a change Govee may still report the old state
+  primary key (household, id)
+);
+
+create table if not exists public.light_home (
+  household uuid primary key references public.households(id) on delete cascade,
+  scenes jsonb not null default '[]'::jsonb,  -- [{ "name": "Cozy", "set": { "*": { "on": true, "brightness": 40 } } }]
+  layout jsonb,                               -- furniture and light positions (Edit layout)
+  layout_from text,                           -- the screen that saved it, so it ignores its own save
+  caps_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.light_routines (
+  household uuid not null references public.households(id) on delete cascade,
+  id text not null,
+  name text not null,
+  icon text not null default 'sparkle',
+  action text not null default 'lights',     -- lights, scene or alexa
+  scene text,
+  lights jsonb not null default '{}'::jsonb, -- { "light id": { "on": true, "brightness": 3, "color": "#ff0000" } }
+  auto_off int not null default 0,           -- minutes; 0 = no off timer
+  off_at timestamptz,
+  matching boolean,                          -- did the lights look like the routine at the last check
+  misses int not null default 0,             -- checks in a row where they didn't (one stale reading is ignored)
+  sort int not null default 0,
+  created_at timestamptz not null default now(),
+  primary key (household, id)
+);
+
+-- Alexa trigger links work like passwords: only the lights function can read them.
+create table if not exists public.light_links (
+  household uuid not null,
+  routine_id text not null,
+  url text not null,
+  primary key (household, routine_id),
+  foreign key (household, routine_id) references public.light_routines(household, id) on delete cascade
+);
+
+alter table public.lights enable row level security;
+alter table public.light_home enable row level security;
+alter table public.light_routines enable row level security;
+alter table public.light_links enable row level security;
+
+drop policy if exists lights_read on public.lights;
+create policy lights_read on public.lights for select using (household = public.my_household());
+drop policy if exists light_home_read on public.light_home;
+create policy light_home_read on public.light_home for select using (household = public.my_household());
+drop policy if exists light_routines_read on public.light_routines;
+create policy light_routines_read on public.light_routines for select using (household = public.my_household());
+
+-- The app only reads; every change goes through the lights function.
+revoke all on public.lights, public.light_home, public.light_routines, public.light_links from anon, authenticated;
+grant select on public.lights, public.light_home, public.light_routines to authenticated;
+grant all on public.lights, public.light_home, public.light_routines, public.light_links to service_role;
+
+do $$ begin
+  alter publication supabase_realtime add table public.lights;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.light_home;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.light_routines;
+exception when duplicate_object then null; end $$;
+
+-- Every minute: read the lights from Govee and run the off timers (same secret as the alerts).
+create or replace function public.lights_tick() returns void
+language plpgsql security definer set search_path = public as $$
+declare u text; s text;
+begin
+  if not exists (select 1 from public.lights) then return; end if;
+  select decrypted_secret into u from vault.decrypted_secrets where name = 'notify_url';
+  select decrypted_secret into s from vault.decrypted_secrets where name = 'cron_secret';
+  if u is not null then
+    perform net.http_post(url := replace(u, '/functions/v1/notify', '/functions/v1/lights'), timeout_milliseconds := 30000,
+      headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', s),
+      body := '{"type":"tick"}'::jsonb);
+  end if;
+  -- the every-minute job would otherwise keep a log line per run forever
+  begin
+    delete from cron.job_run_details where end_time < now() - interval '2 days';
+  exception when others then null; end;
+end $$;
+-- Only the job runs it.
+revoke execute on function public.lights_tick() from public, anon, authenticated;
+
+select cron.unschedule('lights-tick') where exists (select 1 from cron.job where jobname = 'lights-tick');
+select cron.schedule('lights-tick', '* * * * *', $$ select public.lights_tick() $$);
