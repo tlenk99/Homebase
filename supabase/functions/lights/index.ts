@@ -3,6 +3,7 @@
 //  - from the Lights tab (signed in): refresh, set, scene, run, routine, routine_remove, layout,
 //    devices, add_light, remove_light
 //  - type "tick": every minute from pg_cron: reads the lights and runs "turn off after N minutes"
+//  - type "say": from the quick function, what someone said to Siri ("Nightlights", "lights off")
 // The rules are in core.ts. The Govee API key is the Supabase secret GOVEE_API_KEY.
 // Every Govee request is counted in light_usage (Govee allows 10,000 a day), and the lights are
 // read less often as the count gets close.
@@ -135,6 +136,20 @@ Deno.serve(async (req) => {
     if (body.type === "tick") {
       if (!CRON_SECRET || req.headers.get("x-cron-secret") !== CRON_SECRET) return reply({ error: "forbidden" }, 403);
       return reply(await tick());
+    }
+    if (body.type === "say") {
+      // From the Siri function ("Update Homebase"), which has already checked who is speaking.
+      if (!CRON_SECRET || req.headers.get("x-cron-secret") !== CRON_SECRET) return reply({ error: "forbidden" }, 403);
+      const hh = String(body.household ?? "");
+      if (!hh) return reply({ handled: false });
+      const { govee, count } = countedGovee();
+      try {
+        const home = await load(hh, govee, await usage(0), String(body.by ?? "").trim().slice(0, 30));
+        if (!home.lights.length) return reply({ handled: false });
+        return reply(await home.voice(String(body.text ?? "")));
+      } finally {
+        if (count.n) await usage(count.n);
+      }
     }
 
     // Everything else comes from someone signed in to Homebase.

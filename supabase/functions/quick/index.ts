@@ -101,7 +101,30 @@ async function dropDoc(household: string, path: string) {
 
 const HELP = `Try: "dog walked and peed", "dog fed", "send Kayla a note saying hi", "add milk and eggs", "dentist Friday at 2", ` +
   `"remind me to call the vet tomorrow", "mark laundry done", "paid the water bill", "date idea: sushi", ` +
-  `"what's on today", "has Mallie been fed", "what's on the grocery list", or "undo".`;
+  `"what's on today", "has Mallie been fed", "what's on the grocery list", "nightlights", "lights off", or "undo".`;
+
+/**
+ * The lights ("Nightlights", "turn off the light bars", "are the lights on?") are the lights function's.
+ * Gives what Siri should say, or null when it isn't about the lights (or the lights can't be reached).
+ */
+async function askLights(household: string, by: string, text: string): Promise<string | null> {
+  const secret = Deno.env.get("CRON_SECRET") ?? "";
+  if (!secret) return null;
+  try {
+    const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/lights`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-cron-secret": secret },
+      body: JSON.stringify({ type: "say", household, by, text }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) { console.warn("[quick] lights:", res.status, await res.text().catch(() => "")); return null; }
+    const out = await res.json();
+    return out?.handled && out.reply ? String(out.reply) : null;
+  } catch (e) {
+    console.warn("[quick] lights:", e);
+    return null;
+  }
+}
 
 Deno.serve(async (req) => {
   const url = new URL(req.url); let p: Record<string, string> = Object.fromEntries(url.searchParams.entries());
@@ -244,6 +267,12 @@ Deno.serve(async (req) => {
     // iPhone sends everything after the first space only when the words are URL-encoded.
     if (/^(send|tell|leave|let|text|message|add|put|remind|ask|mark|check|paid|pay|what|what's|whats|when|has|have|did|does|do|is|are|can|could|please|update|the|i|we|my|our|dog|mallie|molly|note|date|schedule|we're|got|bought|kayla|trevor|hey|ok|okay)$/i.test(text) && !/\s/.test(text))
       return say(`I only heard ${quote(text)}. Your shortcut is cutting off everything after the first word. In the Shortcuts app, add a "URL Encode" step before "Get Contents of URL" (steps are in Homebase under Siri & shortcuts).`, 400);
+    const lit = await askLights(hh, people.find((x) => x.me)?.first || "", text);
+    if (lit) {
+      // "Undo" puts back notes and lists, not lights: don't let it reach past this to an older change.
+      if (tok.last_voice) await admin.from("user_tokens").update({ last_voice: null }).eq("user_id", me);
+      return say(lit);
+    }
     const it = interpret(text, { today, people, parseQuick: QP.parseQuick, grocerySection: QP.grocerySection });
 
     switch (it.kind) {
