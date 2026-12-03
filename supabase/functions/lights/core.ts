@@ -98,6 +98,70 @@ export function capsFrom(d: GoveeDevice): Caps {
   return caps;
 }
 
+// ---------- reading what someone said to Siri ----------
+
+const NUM_WORDS: Record<string, string> = {
+  one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', first: '1', second: '2', third: '3',
+  ten: '10', twenty: '20', thirty: '30', forty: '40', fifty: '50', sixty: '60', seventy: '70', eighty: '80', ninety: '90', hundred: '100',
+};
+/** "Trev's night-stand to 20%" -> ["trev", "night", "stand", "to", "20", "percent"] */
+export function words(s: string): string[] {
+  return String(s ?? '').toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/(\d+)\s*(%|per\s*cent)/g, ' $1 percent ')
+    .replace(/'s\b/g, '')
+    .replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2')
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .split(/\s+/).filter(Boolean)
+    .map((w) => NUM_WORDS[w] ?? w);
+}
+const stem = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+const ROOM_NOUNS = new Set(['room', 'bedroom', 'bath', 'bathroom', 'kitchen', 'hall', 'hallway', 'closet', 'office', 'den', 'entry', 'balcony',
+  'laundry', 'living', 'dining', 'garage', 'porch', 'patio', 'basement', 'attic', 'nursery', 'loft', 'study', 'foyer', 'mech', 'deck', 'yard', 'pantry']);
+/** "bedroom2" -> bedroom 2, "primary" -> primary bedroom */
+function roomWords(id: string): string[] {
+  const w = words(String(id).replace(/[-_]/g, ' ')).map(stem);
+  if (!w.some((x) => ROOM_NOUNS.has(x))) w.push('bedroom');
+  return w;
+}
+// Words that start or end a request without saying which routine.
+const LEAD = ['please', 'hey', 'ok', 'okay', 'can you', 'could you', 'would you', 'go ahead and', 'run', 'start', 'do', 'activate', 'trigger',
+  'begin', 'play', 'turn on', 'switch on', 'put on', 'set', 'switch to', 'go to', 'use'];
+const TAIL = ['routine', 'mode', 'scene', 'please', 'now', 'for me', 'thanks', 'thank you'];
+const OFF_LEAD = ['turn off', 'switch off', 'shut off', 'stop', 'end', 'cancel'];
+const FILLER = new Set(['the', 'my', 'our', 'a']);
+function strip(w: string[], lead: string[], tail: string[]) {
+  let out = w.slice();
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const p of lead) {
+      const pw = p.split(' ');
+      if (out.length > pw.length && pw.every((x, i) => out[i] === x)) { out = out.slice(pw.length); changed = true; }
+    }
+    for (const p of tail) {
+      const pw = p.split(' ');
+      if (out.length > pw.length && pw.every((x, i) => out[out.length - pw.length + i] === x)) { out = out.slice(0, out.length - pw.length); changed = true; }
+    }
+  }
+  return out;
+}
+/** "Night Lights" and "nightlight" read the same. */
+const compact = (w: string[]) => w.filter((x) => !FILLER.has(x)).map(stem).join('');
+const listOf = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const minutesText = (n: number) => (n >= 60 && n % 60 === 0 ? `${n / 60} hour${n === 60 ? '' : 's'}` : `${n} minute${n === 1 ? '' : 's'}`);
+const sentence = (s: string) => String(s).trim().replace(/[.!]?$/, '.');
+// Things for the rest of Homebase ("put light bulbs on the grocery list", "paid the light bill").
+const NOT_LIGHTS = /\b(grocery|groceries|list|remind|reminder|calendar|todo|to-do|buy|bill|note|idea)\b/i;
+const LIGHT_WORDS = /\b(lights?|lamps?|bulbs?|night ?stands?|bars|everything)\b/i;
+// Words in "turn the lights off" that aren't the lights' names.
+const COMMAND_WORDS = new Set(['turn', 'switch', 'shut', 'put', 'set', 'make', 'dim', 'brighten', 'on', 'off', 'out', 'to', 'at', 'percent', 'the', 'all',
+  'both', 'every', 'please', 'light', 'room', 'brightness', 'bright', 'half', 'full', 'max', 'maximum', 'way', 'up', 'down', 'in', 'of', 'and',
+  'can', 'you', 'could', 'would', 'hey', 'ok', 'okay', 'now', 'thanks', 'thank', 'for', 'me', 'a', 'our', 'it', 'them', 'just', 'too', 'is', 'are',
+  'any', 'what', 'which', 'whats', 'still', 'left', 'there', 'does', 'do', 'did', 'has', 'have', 'been', 'was', 'were', 'turned', 'switched', 'lit',
+  'this', 'that', 'these', 'those', 'right', 'go', 'get', 'tonight']);
+const ALL_WORDS = new Set(['everything', 'everywhere', 'house', 'home', 'apartment', 'place']);
+const QUESTION = /^(is|are|what|whats|which|did|do|does|how|any)\b/;
+
 export class Home {
   lights: LightRow[];
   routines: RoutineRow[];
@@ -377,10 +441,12 @@ export class Home {
     return r;
   }
 
-  async run(id: string) {
+  /** via: how it was started, for the activity list ("with Siri"). */
+  async run(id: string, via = '') {
     const r = this.routine(id);
     const out = await this.runOnly(r);
-    await this.log(this.by ? `${this.by} started ${r.name}` : `${r.name} started`);
+    const how = via ? ` ${via}` : '';
+    await this.log(this.by ? `${this.by} started ${r.name}${how}` : `${r.name} started${how}`);
     return out;
   }
 
@@ -599,6 +665,135 @@ export class Home {
     const ok = await this.store.routine(r.id, fields, r.off_at);
     if (ok) Object.assign(r, fields);
     return ok;
+  }
+
+  // ---------- Siri ("Hey Siri, Update Homebase", then "Nightlights") ----------
+  // The quick function passes on what was said. handled: false means it isn't about the lights,
+  // so Homebase reads it as a to-do, note, grocery item and so on. reply is what Siri says back.
+
+  async voice(text: string): Promise<{ handled: boolean; reply?: string }> {
+    const said = String(text ?? '').slice(0, 300);
+    const w = words(said);
+    if (!w.length) return { handled: false };
+    try {
+      // A routine by its name: "Nightlights", "start night lights", "nightlights routine".
+      const name = compact(strip(w, LEAD, TAIL));
+      const r = name ? this.routines.find((x) => compact(strip(words(x.name), LEAD, TAIL)) === name) : undefined;
+      if (r) return { handled: true, reply: await this.voiceRun(r) };
+      // "Turn off nightlights": the lights that routine turned on.
+      const offW = strip(w, OFF_LEAD, ['off']);
+      if (offW.length < w.length) {
+        const offName = compact(strip(offW, LEAD, TAIL));
+        const ro = this.routines.find((x) => x.action === 'lights' && compact(strip(words(x.name), LEAD, TAIL)) === offName);
+        if (ro) return { handled: true, reply: await this.voiceRoutineOff(ro) };
+      }
+      if (NOT_LIGHTS.test(said)) return { handled: false };
+
+      // "Are the lights on?", "is the light bars on"
+      if (QUESTION.test(w.join(' '))) {
+        const set = this.lightsNamed(w, said);
+        if (!set) return { handled: false };
+        await this.refresh('open'); // what they are now, not a few minutes ago
+        return { handled: true, reply: this.statusText(set) };
+      }
+
+      // "Turn off the light bars", "night stands to 20%", "lights out", "dim the lamps"
+      const off = w.includes('off') || (w.includes('out') && LIGHT_WORDS.test(said));
+      const on = !off && w.includes('on');
+      let level: number | null = null;
+      let levelAt = -1;
+      for (let i = 0; i < w.length; i++) {
+        if (/^\d+$/.test(w[i]) && (w[i + 1] === 'percent' || w[i - 1] === 'to' || w[i - 1] === 'at')) {
+          level = Number(w[i]);
+          levelAt = i;
+          break;
+        }
+      }
+      if (level === null) {
+        if (w.includes('half')) level = 50;
+        else if (w.some((x) => x === 'full' || x === 'max' || x === 'maximum' || x === 'brightest' || x === 'brighten')) level = 100;
+        else if (w.includes('dim')) level = 20;
+      }
+      if (!off && !on && level === null) return { handled: false };
+      const set = this.lightsNamed(w.filter((_, i) => i !== levelAt), said);
+      if (!set) {
+        if (!LIGHT_WORDS.test(said)) return { handled: false };
+        return { handled: true, reply: `I couldn't tell which light you meant. Your lights are ${listOf(this.lights.map((l) => l.name))}.` };
+      }
+      const patch: Patch = off || level === 0 ? { on: false } : level !== null ? { brightness: Math.max(1, Math.min(100, level)) } : { on: true };
+      const errors = await this.applyPatches(Object.fromEntries(set.map((l) => [l.id, { ...patch }])));
+      if (errors.length >= set.length) return { handled: true, reply: sentence(errors[0]) };
+      const n = set.length;
+      const who = n > 1 && n === this.lights.length ? `all ${n} lights` : n <= 2 ? listOf(set.map((l) => l.name)) : `${n} lights`;
+      const what = patch.on === false ? 'off' : patch.brightness ? `at ${patch.brightness}%` : 'on';
+      return { handled: true, reply: `OK, ${who} ${what}.${errors.length ? ` But ${sentence(errors[0])}` : ''}` };
+    } catch (err) {
+      if (err instanceof Fail) return { handled: true, reply: sentence(err.message) };
+      throw err;
+    }
+  }
+
+  /** The lights the words name (all of them for "the lights"), or null when they name none. */
+  lightsNamed(said: string[], text: string): LightRow[] | null {
+    const t = said.filter((x) => !COMMAND_WORDS.has(x)).map(stem).filter((x) => !COMMAND_WORDS.has(x));
+    const all = t.some((x) => ALL_WORDS.has(x));
+    const rest = t.filter((x) => !ALL_WORDS.has(x));
+    if (!rest.length) return all || LIGHT_WORDS.test(text) ? this.lights.slice() : null;
+    const named = (want: string[]) => this.lights.filter((l) => {
+      const own = [...words(l.name), ...words(l.kind), ...roomWords(this.roomOf(l))].map(stem).filter((x) => x !== 'light' && x !== 'room');
+      const joined = words(l.name).join('');
+      return want.every((x) =>
+        own.some((o) => o === x || (Math.min(o.length, x.length) >= 4 && (o.startsWith(x) || x.startsWith(o)))) || (x.length >= 4 && joined.includes(x)));
+    });
+    // "My night stand": the one with the speaker's name, if there is one.
+    const me = words(this.by)[0];
+    let hit = me && rest.includes('my') ? named(rest.map((x) => (x === 'my' ? me : x))) : [];
+    if (!hit.length) hit = named(rest.filter((x) => x !== 'my'));
+    return hit.length ? hit : null;
+  }
+
+  async voiceRun(r: RoutineRow) {
+    const out: any = await this.run(r.id, 'with Siri');
+    if (out?.alexa) return `OK, Alexa is starting ${r.name}.`;
+    const errors: string[] = out?.errors || [];
+    const count = Object.keys(r.lights || {}).filter((id) => this.lights.some((l) => l.id === id)).length;
+    if (errors.length && errors.length >= count) return `${r.name} didn't work. ${sentence(errors[0])}`;
+    let s = `OK, ${r.name}.`;
+    if (r.action === 'lights' && r.auto_off) s += ` Off in ${minutesText(r.auto_off)}.`;
+    if (errors.length) s += ` But ${sentence(errors[0])}`;
+    return s;
+  }
+
+  async voiceRoutineOff(r: RoutineRow) {
+    const onIds = Object.keys(r.lights || {}).filter((id) => r.lights[id].on !== false && this.lights.some((l) => l.id === id));
+    const errors = await this.applyPatches(Object.fromEntries(onIds.map((id) => [id, { on: false }])));
+    if (r.off_at) await this.saveTimer(r, { off_at: null, matching: false, misses: 2 });
+    await this.log(this.by ? `${this.by} turned off ${r.name} with Siri` : `${r.name} turned off with Siri`);
+    if (errors.length) return sentence(errors[0]);
+    return `OK, ${r.name} off.`;
+  }
+
+  /** "Light Bars is on at 60%." / "Night Stand Trev at 100% is on. The rest are off." */
+  statusText(set: LightRow[]) {
+    const on = set.filter((l) => l.is_on);
+    const pct = (l: LightRow) => `${l.brightness ?? 100}%`;
+    const whole = set.length === this.lights.length;
+    let s: string;
+    if (set.length === 1) s = `${set[0].name} is ${set[0].is_on ? `on at ${pct(set[0])}` : 'off'}.`;
+    else if (!on.length) s = whole ? `All ${set.length} lights are off.` : set.length === 2 ? 'Both are off.' : "They're all off.";
+    else if (on.length === set.length) s = whole ? `All ${set.length} lights are on.` : set.length === 2 ? 'Both are on.' : "They're all on.";
+    else {
+      const names = on.map((l) => (on.length <= 3 ? `${l.name} at ${pct(l)}` : l.name));
+      const offOnes = set.filter((l) => !l.is_on);
+      s = `${listOf(names)} ${on.length === 1 ? 'is' : 'are'} on. ${offOnes.length === 1 ? `${offOnes[0].name} is off.` : 'The rest are off.'}`;
+    }
+    const now = Date.now();
+    for (const r of this.routines) {
+      if (r.off_at && ms(r.off_at) > now && Object.keys(r.lights || {}).some((id) => on.some((l) => l.id === id))) {
+        s += ` ${r.name} turns off in ${minutesText(Math.max(1, Math.round((ms(r.off_at) - now) / 60000)))}.`;
+      }
+    }
+    return s;
   }
 
   // ---------- layout ----------
