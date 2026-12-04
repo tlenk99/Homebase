@@ -145,7 +145,14 @@ button{cursor:pointer}
 .brand{font-family:var(--font-display);font-weight:700;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
 .brand-mark{width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
 .brand-mark svg{width:16px;height:16px}
-.faces{display:flex}
+.join-code{font:800 30px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-align:center;padding:14px;border-radius:14px;background:var(--accent-soft);color:var(--ink);user-select:all}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.faces{display:flex;align-items:center;background:none;border:0;padding:4px;margin:0;cursor:pointer;min-height:36px;min-width:36px;justify-content:center;color:var(--ink)}
+.face-i{width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);margin-left:-8px;display:grid;place-items:center;font:700 12px/1 system-ui,sans-serif;color:#fff}
+.faces .face-i:first-child{margin-left:0}
+.face-i{flex:none}
 .faces img{width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);margin-left:-8px;background:var(--surface-2)}
 .faces img:first-child{margin-left:0}
 
@@ -507,6 +514,17 @@ select.tsel:disabled{opacity:.45}
 .auth-form{display:flex;flex-direction:column;gap:12px}
 .auth-form .btn{min-height:46px}
 .auth-err{margin:0;color:var(--bad);font-size:14px;font-weight:500;min-height:1em}
+.auth{align-items:flex-start}
+.auth-card{margin:auto 0}
+.auth .btn.big{min-height:52px;font-size:16px;width:100%}
+.auth-title{margin:4px 0 0;font-size:22px}
+.auth-step{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.auth-step .auth-sub{margin:0}
+.auth .center{text-align:center}
+.auth .linkbtn{display:inline;padding:0;font-size:inherit}
+.city-list{display:flex;flex-direction:column;gap:6px}
+.city-list:empty{display:none}
+.choice.small{padding:9px 12px;font-weight:600}
 
 /* lights tab: the lights page (lights/index.html) fills the space between the header and the tab bar */
 body.tab-lights{padding-bottom:0}
@@ -528,7 +546,7 @@ body.tab-lights{padding-bottom:0}
 <body>
 <header class="top"><div class="wrap">
   <div class="brand"><span class="brand-mark" id="brandMark"></span>Homebase</div>
-  <div class="top-right"><div class="faces" id="faces"></div><button class="icon-btn" id="searchBtn" aria-label="Search"></button><button class="icon-btn" id="alertBtn" aria-label="Alerts"></button><button class="icon-btn" id="themeBtn" aria-label="Change colors"></button></div>
+  <div class="top-right"><button class="faces" id="faces" type="button" aria-label="Home and account"></button><button class="icon-btn" id="searchBtn" aria-label="Search"></button><button class="icon-btn" id="alertBtn" aria-label="Alerts"></button><button class="icon-btn" id="themeBtn" aria-label="Change colors"></button></div>
 </div></header>
 
 <div class="wrap" id="bannerWrap"></div>
@@ -858,7 +876,7 @@ const TODAY_SECTIONS=[['summary','Summary card'],['quick','Quick add'],['mallie'
   ['next7','Next 7 days'],['bigdays','Big days this month'],['teamwork','Done this week'],['datenight','Next date night']];
 /** This person's Today layout: their saved order and hidden sections, with any new sections added in their usual place. */
 function todayLayout(){
-  const ids=TODAY_SECTIONS.map(x=>x[0]), p=(S.uiprefs&&S.uiprefs.today)||{};
+  const ids=TODAY_SECTIONS.map(x=>x[0]).filter(x=>HAS_PET||x!=='mallie'), p=(S.uiprefs&&S.uiprefs.today)||{};
   const order=Array.isArray(p.order)?p.order.filter((x,i,a)=>ids.includes(x)&&a.indexOf(x)===i):[];
   ids.forEach((id,i)=>{ if(!order.includes(id)) order.splice(Math.min(order.length,i),0,id); });
   return {order,hidden:Array.isArray(p.hidden)?p.hidden.filter(x=>ids.includes(x)):[]};
@@ -885,7 +903,7 @@ V.today={
       const myName=S.me&&S.profiles[S.me]&&S.profiles[S.me].name; this.h1.textContent=myName?`${this.greet}, ${myName.split(' ')[0]}`:this.greet;
       const shifts=agenda(T,T).filter(it=>it.type==='event'&&isWork(it.e));
       const lateN=lateTasks.length+lateBills.length, lines=[];
-      if(S.wx) lines.push([S.wx.icon||'sun',S.wx.text+(S.wx.rainyEvening?` · rain at ${PET}'s walk time, go early`:''),openWeather]);
+      if(S.wx) lines.push([S.wx.icon||'sun',S.wx.text+(S.wx.rainyEvening&&HAS_PET&&PET_DOG?` · rain at ${PET}'s walk time, go early`:''),openWeather]);
       if(shifts.length) lines.push(['brief',shifts.map(it=>`${it.e.who===S.me?'You work':whoName(it.e.who)+' works'} ${timeRange(it.e)}`).join(' · '),()=>go('calendar')]);
       if(lateN) lines.push(['alert',lateN>1?`${lateN} things are late`:lateBills[0]?`${lateBills[0].name} ${money(lateBills[0].amount)} is late`:`${lateTasks[0].title} is late`,null]);
       const petLate=petOverdue(); if(petLate) lines.push(['paw',petLate,null]);
@@ -937,12 +955,12 @@ V.today={
       }
       if(S.weatherPlace===''&&S.canWrite&&db){
         nudges.push(h('div',{class:'nudge'},h('span',{class:'lead event'},icon('spark')),h('div',null,h('b',{text:'Add weather to your morning summary'}),
-          h('p',{text:'Pick your city once and the 8 AM summary includes the forecast, like "rain at 5 PM, walk Mallie early".'}),
+          h('p',{text:`Pick your city once and the 8 AM summary includes the forecast, like "rain at 5 PM, ${HAS_PET&&PET_DOG?'walk '+PET+' early':'bring an umbrella'}".`}),
           h('div',{class:'btn-row'},h('button',{class:'btn small primary',onclick:openWeather},'Set city')))));
       }
       if(S.pushStatus==='off'||S.pushStatus==='install'){
         nudges.unshift(h('div',{class:'nudge'},h('span',{class:'lead event'},icon('bell')),h('div',null,h('b',{text:'Turn on alerts'}),
-          h('p',{text:S.pushStatus==='install'?'Add Homebase to your Home Screen, then turn on alerts so notes and reminders reach your phone.':'Get notes, bill reminders and Mallie check-ins on your lock screen.'}),
+          h('p',{text:S.pushStatus==='install'?'Add Homebase to your Home Screen, then turn on alerts so notes and reminders reach your phone.':`Get notes, bill reminders${HAS_PET?' and '+PET+' check-ins':''} on your lock screen.`}),
           h('div',{class:'btn-row'},h('button',{class:'btn small primary',onclick:openAlerts},S.pushStatus==='install'?'Show me how':'Turn on')))));
       }
       B.foryou.replaceChildren(...(nudges.length?[section('For you',h('div',{class:'card'},nudges))]:[]));
@@ -967,7 +985,7 @@ V.today={
 function openCustomizeToday(){
   if(!S.me||!db){ toast('Sign in to customize this page.'); return; }
   const L=todayLayout(); let order=[...L.order]; const hidden=new Set(L.hidden);
-  const label=id=>(TODAY_SECTIONS.find(x=>x[0]===id)||[])[1]||id;
+  const label=id=>id==='mallie'?PET:(TODAY_SECTIONS.find(x=>x[0]===id)||[])[1]||id;
   const partner=personOpts().map(x=>x[0]).find(id=>id!==S.me);
   const list=h('div',{class:'card cust'});
   let saveT=0;
@@ -991,7 +1009,7 @@ function openCustomizeToday(){
   render();
   shell('Customize Today',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
     h('p',{class:'hint',style:'margin:0;font-size:14px',text:`Drag the handles to reorder, and switch off what you don't need. This only changes your Today page${partner?`; ${firstName(partner)}'s stays the same`:''}.`}),
-    list,h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>{ order=TODAY_SECTIONS.map(x=>x[0]); hidden.clear(); render(); save(); }},'Reset to default'))),
+    list,h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>{ order=todayLayout().order.slice().sort((a,b)=>TODAY_SECTIONS.findIndex(x=>x[0]===a)-TODAY_SECTIONS.findIndex(x=>x[0]===b)); hidden.clear(); render(); save(); }},'Reset to default'))),
     h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
 }
 function dateNightCard(){
@@ -1454,8 +1472,94 @@ function openTheme(){
     h('p',{class:'hint',text:'Only changes how Homebase looks on this phone. Your partner keeps their own pick.'})),
     h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
 }
-/* ---------- Mallie ---------- */
-const PET='Mallie';
+/* ---------- Home & account: people, invite code, password resets, pet, host tools ---------- */
+async function openHome(){
+  const hb=window.homebase; if(!hb||!hb.home) return;
+  let info=hb.home.current(); try{ info=await hb.home.info(); }catch(e){}
+  if(!info){ toast("Couldn't load your home. Check your connection."); return; }
+  applyHome(info);
+  const me=info.me, others=(info.members||[]).filter(m=>m.user_id!==me);
+  const box=h('div',{style:'display:flex;flex-direction:column;gap:14px'});
+  const group=(title,...kids)=>h('div',null,h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px',text:title}),h('div',{class:'card',style:'padding:14px;display:flex;flex-direction:column;gap:10px'},...kids));
+  const codeBox=(txt)=>h('div',{class:'join-code',text:txt});
+
+  // the home and its people
+  const homeName=h('input',{type:'text',id:'home-name',value:info.name||'',autocomplete:'off'});
+  const people=h('div',{style:'display:flex;flex-direction:column;gap:6px'},(info.members||[]).map(m=>{ const dot=h('span',{class:'face-i',style:'margin:0',text:(m.name||'?')[0].toUpperCase()}); dot.style.background=m.color||'#0E7469';
+    return h('div',{style:'display:flex;align-items:center;gap:10px'},dot,h('b',{text:m.name||'Someone'}),m.user_id===me?h('span',{class:'hint',text:'(you)'}):null); }));
+  const nameSave=h('button',{class:'btn small',type:'button',onclick:async()=>{ const v=homeName.value.trim(); if(!v) return; nameSave.disabled=true;
+    try{ await hb.home.update({name:v}); toast('Saved'); }catch(e){ toast(errText(e)); } nameSave.disabled=false; }},'Save');
+  box.append(group('Your home',h('label',{class:'field',for:'home-name'},h('span',{class:'field-label',text:'Home name'}),h('div',{style:'display:flex;gap:8px'},homeName,nameSave)),people));
+
+  // invite
+  if((info.members||[]).length<6){
+    const slot=h('div',{style:'display:flex;flex-direction:column;gap:10px'});
+    let code='';
+    const make=h('button',{class:'btn primary',type:'button',onclick:async()=>{ make.disabled=true;
+      try{ code=await hb.home.inviteCode(); slot.replaceChildren(codeBox(code),hb.home.inviteButtons(()=>code),
+        h('p',{class:'hint',style:'margin:0',text:'Works once and lasts 7 days. Making a new code cancels the old one.'})); }
+      catch(e){ toast(errText(e)); make.disabled=false; } }},others.length?'Invite someone else':'Make an invite code');
+    slot.append(make);
+    box.append(group(others.length?'Invite':'Invite your partner',h('p',{class:'hint',style:'margin:0',text:'They open Homebase, tap "Join my partner with a code", and type it in.'}),slot));
+  }
+
+  // password resets for the people in this home
+  if(others.length) box.append(group('Forgot password?',
+    h('p',{class:'hint',style:'margin:0',text:'If someone here is locked out, make them a reset code. They tap "Forgot password?" on the sign-in screen and type it with a new password.'}),
+    ...others.map(m=>{ const slot=h('div'); const b=h('button',{class:'btn',type:'button',onclick:async()=>{ b.disabled=true;
+      try{ const c=await hb.home.resetCode(m.user_id); slot.replaceChildren(codeBox(c),h('p',{class:'hint',style:'margin:6px 0 0',text:`Give this to ${m.name||'them'}. It works once, for 15 minutes.`})); }
+      catch(e){ toast(errText(e)); } b.disabled=false; }},`Reset ${m.name||'their'}'s password`); return h('div',{style:'display:flex;flex-direction:column;gap:8px'},b,slot); })));
+
+  // pet
+  const hasPet=h('input',{type:'checkbox',class:'switch',id:'home-pet'}); hasPet.checked=info.has_pet!==false;
+  const petName=h('input',{type:'text',id:'home-petname',value:info.pet_name||'',autocomplete:'off',placeholder:"Pet's name"});
+  let kind=info.pet_kind||'dog';
+  const seg=h('div',{class:'seg',role:'group','aria-label':'Kind of pet'});
+  const paint=()=>seg.replaceChildren(...[['dog','Dog'],['cat','Cat'],['other','Other']].map(([k,l])=>h('button',{type:'button',class:k===kind?'on':'','aria-pressed':String(k===kind),onclick:()=>{kind=k;paint();}},l)));
+  paint();
+  const petBox=h('div',{style:'display:flex;flex-direction:column;gap:10px'},h('label',{class:'field',for:'home-petname'},h('span',{class:'field-label',text:'Name'}),petName),seg);
+  petBox.hidden=!hasPet.checked; hasPet.addEventListener('change',()=>{petBox.hidden=!hasPet.checked;});
+  const petSave=h('button',{class:'btn small primary',type:'button',onclick:async()=>{
+    if(hasPet.checked&&!petName.value.trim()){ toast("Add your pet's name."); return; } petSave.disabled=true;
+    try{ await hb.home.update({has_pet:hasPet.checked,pet_name:petName.value.trim(),pet_kind:kind}); location.reload(); }catch(e){ toast(errText(e)); petSave.disabled=false; } }},'Save');
+  box.append(group('Pet',h('label',{class:'field-toggle',for:'home-pet'},h('span',{style:'font-weight:500',text:'We have a pet'}),hasPet),petBox,h('div',{class:'btn-row'},petSave)));
+
+  // the person who runs this Homebase
+  if(info.isHost){
+    const list=h('div',{style:'display:flex;flex-direction:column;gap:8px'},h('p',{class:'hint',style:'margin:0',text:'Loading…'}));
+    const allow=h('input',{type:'checkbox',class:'switch',id:'host-allow'});
+    hb.home.hostAllowNew().then(v=>{allow.checked=!!v;}).catch(()=>{});
+    allow.addEventListener('change',async()=>{ try{ allow.checked=await hb.home.hostAllowNew(allow.checked); toast(allow.checked?'New homes allowed':'New homes paused'); }catch(e){ toast(errText(e)); } });
+    hb.home.hostHomes().then(rows=>list.replaceChildren(...(rows||[]).map(r=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:r.name||'Home'}),
+      h('span',{text:`${r.people_names||'No one'} · ${r.last_active?'active '+fmtDate(localDay(r.last_active)):'not used yet'}`})))))).catch(e=>list.replaceChildren(h('p',{class:'hint',text:errText(e)})));
+    const email=h('input',{type:'email',id:'host-email',placeholder:'their@email.com',autocomplete:'off'});
+    const out=h('div');
+    const go=h('button',{class:'btn small',type:'button',onclick:async()=>{ if(!email.value.trim()) return; go.disabled=true;
+      try{ const c=await hb.home.resetCode(null,email.value.trim()); out.replaceChildren(codeBox(c),h('p',{class:'hint',style:'margin:6px 0 0',text:'Works once, for 15 minutes.'})); }
+      catch(e){ out.replaceChildren(h('p',{class:'hint',text:/no such|not found/i.test(e.message||'')?'No account with that email.':errText(e)})); } go.disabled=false; }},'Make code');
+    box.append(group('You run this Homebase',
+      h('label',{class:'field-toggle',for:'host-allow'},h('span',null,h('b',{style:'font-weight:500',text:'Let new people start homes'}),h('br'),h('span',{class:'hint',text:'Turn off to stop new sign-ups. Joining with a code still works.'})),allow),
+      h('b',{text:'Homes'}),list,
+      h('b',{text:"Reset anyone's password"}),h('div',{style:'display:flex;gap:8px'},email,go),out));
+  }
+
+  // account
+  box.append(group('Account',h('p',{style:'margin:0',text:`Signed in as ${info.email||''}`}),
+    h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>hb.signOut()},'Sign out'),
+      armedBtn('Leave this home',async()=>{ try{ await hb.home.leave(); }catch(e){ toast(errText(e)); } })),
+    h('p',{class:'hint',style:'margin:0',text:others.length?"Leaving removes you from this home. Everything you've added stays for the others.":'You are the only one here, so leaving deletes this home and everything in it.'})));
+  shell('Home & account',box,h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+}
+/* ---------- the pet: each home names its own, or has none ---------- */
+let PET='Mallie', HAS_PET=true, PET_DOG=true, PET_PHOTO='mallie.jpg', HOME=null;
+function applyHome(x){ if(!x) return; HOME=x; HAS_PET=x.has_pet!==false; PET=(HAS_PET&&x.pet_name)||'your pet'; PET_DOG=(x.pet_kind||'dog')==='dog';
+  PET_PHOTO=x.lights_mode==='3d'&&/^mallie$/i.test(PET)?'mallie.jpg':''; }
+applyHome(window.homebase&&window.homebase.home&&window.homebase.home.current());
+const lightsOn=()=>!HOME||!!HOME.lights_mode;
+/** The pet's photo, or a letter in a circle until someone adds one. */
+function petPhotoSrc(){ if(S.petPhoto) return S.petPhoto; if(PET_PHOTO) return PET_PHOTO;
+  const c=((PET.match(/[A-Za-z0-9]/)||['?'])[0]).toUpperCase();
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#D3ECE7"/><text x="32" y="43" font-family="system-ui,sans-serif" font-size="30" font-weight="700" text-anchor="middle" fill="#0E7469">${c}</text></svg>`); }
 const PET_PARTS=[['am','Morning'],['pm','Evening']];
 const petDay=d=>S.pet.find(x=>x.id===d)||null;
 const petRec=(d,part,kind)=>{ const x=petDay(d); const r=x&&x[part]&&x[part][kind]; return r&&r.at?r:null; };
@@ -1467,8 +1571,8 @@ function petNowPart(){ const hr=new Date().getHours(); return hr<PET_DAY_END||hr
 function petIsLate(part,kind){ const hr=new Date().getHours(); if(hr<PET_DAY_END||petRec(petToday(),part,kind)) return false; return part==='am'?hr>=10:hr>=19; }
 /** A time on a Mallie day: evening times before 4 AM belong to the next calendar day. */
 function petIso(day,part,time){ const d=part==='pm'&&time<`0${PET_DAY_END}:00`?addDays(day,1):day; return new Date(`${d}T${time}:00`).toISOString(); }
-function petOverdue(){ const miss=[];
-  for(const [part,lab] of PET_PARTS) for(const [kind,word] of [['walk','walk'],['fed','feeding']]) if(petIsLate(part,kind)) miss.push(`${lab.toLowerCase()} ${word}`);
+function petOverdue(){ const miss=[]; if(!HAS_PET) return null;
+  for(const [part,lab] of PET_PARTS) for(const [kind,word] of (PET_DOG?[['walk','walk'],['fed','feeding']]:[['fed','feeding']])) if(petIsLate(part,kind)) miss.push(`${lab.toLowerCase()} ${word}`);
   return miss.length?`${PET} still needs: ${miss.join(', ')}`:null; }
 async function petWrite(d,patch){ const r=db.doc('mallie/'+d);
   if(petDay(d)) await r.update(patch); else await r.set({date:d,...patch}); }
@@ -1509,24 +1613,24 @@ function petSection(){
     return box;
   };
   const grid=h('div',{class:'pet'},PET_PARTS.map(([part,lab])=>h('div',{class:'pet-col'},
-    h('div',{class:'pet-head'},lateNight&&part==='pm'?'Last night':lab,part===now?h('span',{class:'pill'},'Now'):null),tile(part,'walk'),tile(part,'fed'))));
+    h('div',{class:'pet-head'},lateNight&&part==='pm'?'Last night':lab,part===now?h('span',{class:'pill'},'Now'):null),PET_DOG?tile(part,'walk'):null,tile(part,'fed'))));
   const lp=lastPoop(); let sub;
-  if(lp){ const hrs=(Date.now()-Date.parse(lp.at))/36e5, ld=localDay(lp.at), when=ld===today()?'today':dn(today())-dn(ld)===1?'yesterday':fmtDate(ld);
+  if(lp&&PET_DOG){ const hrs=(Date.now()-Date.parse(lp.at))/36e5, ld=localDay(lp.at), when=ld===today()?'today':dn(today())-dn(ld)===1?'yesterday':fmtDate(ld);
     sub=h('span',{class:'pet-sub'+(hrs>30?' warn':'')},'Last poop: ',h('b',{text:`${when} at ${fmtTime(localTime(lp.at))}`})); }
-  else sub=h('span',{class:'pet-sub',text:S.pet.length?'No poop logged in the last week.':`Tap a tile when you walk or feed ${PET}.`});
-  const av=h('img',{class:'pet-av',alt:`${PET}'s photo`}); av.src=S.petPhoto||'mallie.jpg';
+  else sub=h('span',{class:'pet-sub',text:!PET_DOG?`Tap a tile when you feed ${PET}.`:S.pet.length?'No poop logged in the last week.':`Tap a tile when you walk or feed ${PET}.`});
+  const av=h('img',{class:'pet-av',alt:`${PET}'s photo`}); av.src=petPhotoSrc();
   const head=h('div',{class:'pet-top'},
     can?h('button',{class:'pet-av-btn',type:'button','aria-label':`Change ${PET}'s photo`,onclick:openPetPhoto},av):av,
     h('div',{class:'pet-name'},h('b',{text:PET}),sub),
     h('button',{class:'link',type:'button',onclick:openPetHistory},'History'));
   const siri=S.canWrite&&db?h('div',{class:'pet-foot',style:'display:flex;flex-wrap:wrap;gap:4px 16px'},
     h('button',{class:'linkbtn',type:'button',onclick:openPetHistory},'Fix a time or earlier day'),
-    h('button',{class:'linkbtn',type:'button',onclick:openShortcuts},'Log walks with Siri: "Update Homebase"')):null;
+    h('button',{class:'linkbtn',type:'button',onclick:openShortcuts},`Log ${PET_DOG?'walks':'feedings'} with Siri: "Update Homebase"`)):null;
   return h('section',{class:'section'},h('div',{class:'card'},head,grid,siri));
 }
 function openPetPhoto(){
   if(!db||!S.canWrite) return; let data=null;
-  const big=h('img',{class:'mem-big',alt:`${PET}'s photo`}); big.src=S.petPhoto||'mallie.jpg';
+  const big=h('img',{class:'mem-big',alt:`${PET}'s photo`}); big.src=petPhotoSrc();
   const file=h('input',{type:'file',id:'pet-file',accept:'image/*'});
   const err=h('div',{class:'form-err',role:'alert'});
   const save=h('button',{class:'btn primary',type:'button',disabled:true},'Use this photo');
@@ -1642,8 +1746,8 @@ async function openAlerts(){
     group('Your daily reminders',
       timeRow('Morning summary','Your shift, tasks, bills and plans','morning'),
       wxRow,
-      timeRow(`${PET} · morning`,'If her walk or breakfast is missing','petAm'),
-      timeRow(`${PET} · evening`,'If her walk or dinner is missing','petPm'),
+      HAS_PET?timeRow(`${PET} · morning`,PET_DOG?'If the walk or breakfast is missing':'If breakfast is missing','petAm'):null,
+      HAS_PET?timeRow(`${PET} · evening`,PET_DOG?'If the walk or dinner is missing':'If dinner is missing','petPm'):null,
       timeRow('Bills due tomorrow','Skips bills on autopay','bills')),
     group('Plans',
       row('Date night reminder','Before it starts','date',sel(BEFORE_OPTS,prefs.date.before,'Date night reminder',v=>{prefs.date.before=Number(v);save();})),
@@ -1710,7 +1814,7 @@ function openWeather(){
     catch(e){ msg.textContent="Couldn't search right now. Check your connection."; } };
   const form=h('form',{style:'display:flex;gap:8px',onsubmit:ev=>{ev.preventDefault();search();}},inp,h('button',{class:'btn primary',type:'submit'},'Search'));
   shell('Weather',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
-    h('p',{class:'hint',style:'margin:0;font-size:14px',text:'Your 8 AM summary will include the high and low, and a heads-up if rain is coming, like "walk Mallie early".'}),form,msg,list),
+    h('p',{class:'hint',style:'margin:0;font-size:14px',text:`Your 8 AM summary will include the high and low, and a heads-up if rain is coming, like "${HAS_PET&&PET_DOG?'walk '+PET+' early':'bring an umbrella'}".`}),form,msg,list),
     h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
   setTimeout(()=>inp.focus(),60);
 }
@@ -1737,8 +1841,7 @@ async function openShortcuts(){
   const hb=window.homebase; if(!hb) return;
   let L; try{ L=await hb.links.get(); }catch(e){ toast("Couldn't load your shortcut links. Try again."); return; }
   const items=[
-    ['Walked',L.quick+'&do=walk'],
-    ['Walked, pee and poop',L.quick+'&do=walk&pee=1&poop=1'],
+    ...(PET_DOG?[['Walked',L.quick+'&do=walk'],['Walked, pee and poop',L.quick+'&do=walk&pee=1&poop=1']]:[]),
     ['Fed',L.quick+'&do=fed'],
   ];
   const steps=(t)=>h('ol',{class:'steps'},t.map(x=>h('li',{text:x})));
@@ -1762,14 +1865,14 @@ async function openShortcuts(){
       h('p',{class:'hint',style:'margin:8px 0 0;font-size:14px',text:'If Siri offers to open Homebase in Safari instead, Siri is matching the Home Screen app, not your shortcut. Check the shortcut is named exactly Update Homebase. If it still happens, rename the shortcut to House update and say "Hey Siri, House update".'})),
     h('div',{class:'card',style:'padding:14px'},h('b',{text:'Things you can say'}),
       h('p',{class:'hint',style:'margin:4px 0 8px;font-size:14px',text:'Say it your own way. These are just examples.'}),
-      ...[[PET,['Dog walked','Dog peed and pooped','Walked her, peed but no poop','Fed the dog','Kayla walked her']],
+      ...[[PET,!HAS_PET?[]:PET_DOG?['Dog walked','Dog peed and pooped','Walked her, peed but no poop','Fed the dog','Kayla walked her']:[`Fed ${PET}`,`Kayla fed ${PET}`]],
         ['Notes',['Send Kayla a note saying hi','Tell Kayla I\'m on my way','Leave a note, dinner\'s in the fridge','Like her note']],
         ['Groceries',['Add milk and eggs','We\'re out of paper towels','Got the bread and coffee']],
         ['To-dos and calendar',['Remind me to call the vet tomorrow','Remind Kayla to pick up the dry cleaning','Dentist Friday at 2','Date night Saturday at 7','Mark laundry done','I took out the trash']],
         ['Bills and ideas',['Paid the water bill','Internet bill $70 on the 15th monthly','Date idea: sushi and bowling']],
-        ['Ask anything',['What\'s on today?','What do I have tomorrow?','Has Mallie been fed?','What\'s on the grocery list?','What bills are due?','When do I work next?','Any new notes?','Is it going to rain?']],
-        ['Lights',['Nightlights','Turn off the lights','Light bars to 40%','Turn on Kayla\'s night stand','Turn off nightlights','Are the lights on?']],
-        ['Oops',['Undo']]].map(([head,xs])=>h('div',{style:'margin-top:8px'},h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em',text:head}),
+        ['Ask anything',['What\'s on today?','What do I have tomorrow?',...(HAS_PET?[`Has ${PET} been fed?`]:[]),'What\'s on the grocery list?','What bills are due?','When do I work next?','Any new notes?','Is it going to rain?']],
+        ['Lights',!lightsOn()?[]:HOME&&HOME.lights_mode!=='3d'?['Turn off the lights','Bedroom lights to 40%','Turn on the living room','Are the lights on?']:['Nightlights','Turn off the lights','Light bars to 40%','Turn on Kayla\'s night stand','Turn off nightlights','Are the lights on?']],
+        ['Oops',['Undo']]].filter(([,xs])=>xs.length).map(([head,xs])=>h('div',{style:'margin-top:8px'},h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em',text:head}),
           h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:4px'},xs.map(x=>h('span',{class:'pill',text:`"${x.replace(/Kayla/g,partnerFirst())}"`})))))),
     h('div',{class:'card',style:'padding:14px'},
       h('b',{text:'"Hey Siri, Nightlights" in one go'}),
@@ -1787,7 +1890,7 @@ async function openShortcuts(){
       'Lock Screen or Control Center: add a Shortcut control, then pick one.',
       'NFC sticker by the leash: Shortcuts → Automation → + → NFC, scan the tag, choose Run Immediately, and pick a shortcut.']),
       h('p',{class:'hint',style:'margin:8px 0 0;font-size:14px',text:'For these, make one-tap shortcuts with the links below: Get Contents of URL with the link, then Show Result.'})),
-    h('div',{class:'card'},items.map(([title,url])=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:`${PET}: ${title.toLowerCase()}`})),
+    !HAS_PET?null:h('div',{class:'card'},items.map(([title,url])=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:`${PET}: ${title.toLowerCase()}`})),
       h('button',{class:'btn small',type:'button',onclick:()=>copyText(url,'Link')},'Copy link')))),
     h('p',{class:'hint',style:'margin:0',text:'These links are private to you. Anyone who has one can log things in your Homebase, so don\'t share them. If one gets out, make new links in iPhone Calendar setup.'})),
     h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
@@ -1928,7 +2031,7 @@ async function addParsed(p){
 function quickAddBox(){
   const inp=h('input',{type:'text',id:'quick-input',placeholder:'Add anything…','aria-label':'Quick add',autocomplete:'off',enterkeyhint:'done'});
   const prev=h('div',{class:'qprev',hidden:true,'aria-live':'polite'});
-  const note=h('p',{class:'quick-note',text:'Try "Haircut Friday 3pm for Kayla", "Water bill $60 on the 12th monthly" or "milk, eggs".'});
+  const note=h('p',{class:'quick-note',text:`Try "Haircut Friday 3pm for ${partnerFirst()==='your partner'?'me':partnerFirst()}", "Water bill $60 on the 12th monthly" or "milk, eggs".`});
   let parsed=null, tm=0;
   const paint=()=>{ parsed=inp.value.trim()&&window.parseQuick?window.parseQuick(inp.value,quickCtx()):null;
     prev.replaceChildren(); prev.hidden=!parsed; note.hidden=!!parsed; if(!parsed) return;
@@ -2313,7 +2416,7 @@ V.lights={
 
 /* ---------- shell rendering ---------- */
 const TABS=[['today','Today','home'],['calendar','Calendar','cal'],['lists','Lists','list'],['bills','Bills','bill'],['lights','Lights','bulb'],['us','Us','heart']];
-function renderTabs(){ $('tabs').replaceChildren(...TABS.map(([k,l,ic])=>h('button',{class:'tab'+(k==='us'?' us':''),'aria-current':S.tab===k?'page':null,onclick:()=>go(k)},h('span',{class:'tab-ic'},icon(ic)),l))); }
+function renderTabs(){ $('tabs').replaceChildren(...TABS.filter(([k])=>k!=='lights'||lightsOn()).map(([k,l,ic])=>h('button',{class:'tab'+(k==='us'?' us':''),'aria-current':S.tab===k?'page':null,onclick:()=>go(k)},h('span',{class:'tab-ic'},icon(ic)),l))); }
 function renderBanner(){
   const w=$('bannerWrap'); w.replaceChildren(); let msg='';
   if(window.homebase&&window.homebase.isOffline()) msg="You're offline. Showing your last saved copy; changes need a connection.";
@@ -2325,10 +2428,14 @@ function renderBanner(){
 }
 function renderFaces(){
   const ids=[...new Set([S.me,...S.members.map(m=>m.id)].filter(Boolean))].slice(0,4);
-  $('faces').replaceChildren(...ids.filter(id=>S.profiles[id]).map(id=>{const img=h('img',{alt:id===S.me?'You':firstName(id),title:id===S.me?'You':firstName(id)});img.src=S.profiles[id].avatarUrl;return img;}));
+  const faces=ids.filter(id=>S.profiles[id]).map(id=>{ const p=S.profiles[id];
+    if(p.avatarUrl){ const img=h('img',{alt:'',title:id===S.me?'You':firstName(id)}); img.src=p.avatarUrl; return img; }
+    const i=h('span',{class:'face-i',text:(firstName(id)[0]||'?').toUpperCase()}); i.style.background=p.color||'#0E7469'; return i; });
+  if(!faces.length&&HOME) (HOME.members||[]).slice(0,4).forEach(m=>{ const i=h('span',{class:'face-i',text:(m.name||'?')[0].toUpperCase()}); i.style.background=m.color||'#0E7469'; faces.push(i); });
+  $('faces').replaceChildren(...faces);
 }
 function go(tab){
-  if(!V[tab]) tab='today';
+  if(!V[tab]||(tab==='lights'&&!lightsOn())) tab='today';
   S.tab=tab; const main=$('main'); main.replaceChildren(); document.body.classList.toggle('tab-lights',tab==='lights');
   if(tab!=='lights') V.lights.hide();
   V[tab].mount(main);
@@ -2357,6 +2464,7 @@ async function refreshProfiles(){
 async function boot(){
   $('brandMark').append(icon('home'));
   $('themeBtn').append(icon('palette')); $('themeBtn').addEventListener('click',openTheme);
+  $('faces').addEventListener('click',openHome);
   $('alertBtn').append(icon('bell')); $('alertBtn').addEventListener('click',openAlerts);
   $('searchBtn').append(icon('search')); $('searchBtn').addEventListener('click',openSearch);
   $('fab').append(icon('plus')); $('fab').addEventListener('click',fabAction);
@@ -2366,6 +2474,7 @@ async function boot(){
   window.addEventListener('hashchange',()=>{const t=location.hash.slice(1); if(V[t]&&t!==S.tab) go(t);});
 
   [db,user,sample]=await Promise.all([use('db'),use('user'),use('sample')]);
+  if(window.homebase&&window.homebase.home) applyHome(window.homebase.home.current());
   if(!db){ S.status='nodb'; S.canWrite=false; go(S.tab); return; }
   S.me=user?await user.id():null;
   const cw=user?await user.can('data.write'):null; S.canWrite=cw!==false;
@@ -2381,7 +2490,7 @@ async function boot(){
     schedule();
   },err=>{ clearTimeout(timer); if(err&&err.code==='revoked') S.canWrite=false; S.status='error'; schedule(); });
   watch('events','events'); watch('tasks','tasks'); watch('bills','bills'); watch('ideas','ideas'); watch('notes','notes'); watch('members','members'); watch('checkins','checkins');
-  db.collection('mallie').where('date','>=',addDays(today(),-7)).onSnapshot(snap=>{S.pet=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
+  if(HAS_PET) db.collection('mallie').where('date','>=',addDays(today(),-7)).onSnapshot(snap=>{S.pet=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
   db.doc('petprofile/mallie').onSnapshot(d=>{S.petPhoto=d.exists?safePhoto(d.data()):null;schedule();},()=>{});
   db.doc('grocerystats/all').onSnapshot(d=>{S.gstatsExists=d.exists; S.gstats=d.exists?d.data():null; schedule();},()=>{});
   if(S.me) db.doc('uiprefs/'+S.me).onSnapshot(d=>{S.uiprefs=d.exists?d.data():null; schedule();},()=>{});
