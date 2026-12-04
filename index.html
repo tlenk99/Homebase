@@ -143,7 +143,9 @@ button{cursor:pointer}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px 8px}
 .brand{font-family:var(--font-display);font-weight:700;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
-.brand-mark{width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.brand{min-width:0}.brand-name{display:flex;flex-direction:column;min-width:0;line-height:1.1}.brand-name>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-who{font-family:var(--font-body,inherit);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+.brand-mark{flex:none;width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
 .brand-mark svg{width:16px;height:16px}
 .faces{display:flex}
 .faces img{width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);margin-left:-8px;background:var(--surface-2)}
@@ -527,7 +529,7 @@ body.tab-lights{padding-bottom:0}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="brand"><span class="brand-mark" id="brandMark"></span>Homebase</div>
+  <div class="brand"><span class="brand-mark" id="brandMark"></span><span class="brand-name"><span class="brand-who" id="brandWho" hidden></span><span>Homebase</span></span></div>
   <div class="top-right"><div class="faces" id="faces"></div><button class="icon-btn" id="searchBtn" aria-label="Search"></button><button class="icon-btn" id="alertBtn" aria-label="Alerts"></button><button class="icon-btn" id="themeBtn" aria-label="Change colors"></button></div>
 </div></header>
 
@@ -2338,10 +2340,13 @@ function go(tab){
 let raf=0;
 function schedule(){ if(raf) return; raf=requestAnimationFrame(()=>{raf=0;update();}); }
 function update(){
-  renderBanner(); renderFaces();
+  renderBanner(); renderFaces(); renderBrand();
   try{ V[S.tab].update(); }catch(e){ console.error(e); }
   $('fab').hidden=!S.canWrite||S.tab==='lights'; refreshProfiles(); updateBadge();
 }
+/** "Trevor's Homebase": the name of whoever is signed in on this phone. */
+function renderBrand(){ const n=S.me&&S.profiles[S.me]&&S.profiles[S.me].name; const f=n?String(n).trim().split(/\s+/)[0]:'';
+  const el=$('brandWho'); if(!el) return; const t=f?`${f}\u2019s`:''; if(el.textContent!==t){ el.textContent=t; el.hidden=!t; } }
 let profKey='';
 async function refreshProfiles(){
   if(!user) return;
