@@ -198,6 +198,10 @@ button{cursor:pointer}
 .btn svg{width:16px;height:16px}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.small{min-height:32px;padding:5px 11px;font-size:13px}
+.btn.paid,.btn.paid:disabled{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);opacity:1;gap:4px}
+.btn.paid svg{width:15px;height:15px}
+.row.leaving{opacity:0;height:0!important;min-height:0;padding-top:0;padding-bottom:0;overflow:hidden;transition:opacity .3s ease,height .3s ease,padding .3s ease}
+@media (prefers-reduced-motion:reduce){.row.leaving{transition:none}}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--accent)}
 .btn.danger{color:var(--bad)}
 .btn.danger.armed{background:var(--bad);border-color:var(--bad);color:#fff}
@@ -777,6 +781,14 @@ function payUpdate(b,paidOn,auto){
   const one=!b.repeat||b.repeat==='none';
   return {due:one?'':nextAfter(b.anchor||b.due,b.repeat,b.due),history:hist,paid:one};
 }
+/* Tapping Pay: the button turns to Paid, then the row slides away and the bill is marked paid. */
+function payTap(btn,b){
+  if(btn.disabled) return;
+  btn.disabled=true; btn.classList.add('paid'); btn.replaceChildren(icon('check'),'Paid');
+  const row=btn.closest('.row');
+  setTimeout(()=>{ if(row){ row.style.height=row.offsetHeight+'px'; row.offsetHeight; row.classList.add('leaving'); } },650);
+  setTimeout(()=>payBill(b),1000);
+}
 async function payBill(b){
   if(!S.canWrite||!db||!isDate(b.due)) return;
   const r=ref('bills',b.id); const prev={due:b.due,history:b.history||[],paid:!!b.paid};
@@ -828,7 +840,7 @@ function billRow(b,date,opts={}){
     h('span',{class:'lead bill'},icon('bill')),
     h('button',{class:'row-main',onclick:()=>openBill(b)},h('span',{class:'row-title',text:b.name}),h('span',{class:'row-meta'},meta)),
     h('span',{class:'amount',text:money(b.amount)}),
-    canPay?h('button',{class:'btn small',onclick:()=>payBill(b),'aria-label':`Mark ${b.name} paid`},'Paid'):null);
+    canPay?h('button',{class:'btn small',onclick:e=>payTap(e.currentTarget,b),'aria-label':`Mark ${b.name} paid`},'Pay'):null);
 }
 function workRow(e,d){
   const meta=[whoChip(e.who)]; const tr=timeRange(e); if(tr) meta.push(h('span',{text:tr}));
@@ -1192,7 +1204,7 @@ V.lists={
 
 /* BILLS */
 V.bills={
-  mount(root){ root.append(h('div',{class:'hero'},h('h1',{text:'Bills'}),h('p',{text:'Tap Paid when one is handled. Autopay bills mark themselves paid on the due date.'}))); this.slot=h('div'); root.append(this.slot); },
+  mount(root){ root.append(h('div',{class:'hero'},h('h1',{text:'Bills'}),h('p',{text:'Tap Pay once a bill is paid, and it moves off the list. Autopay bills mark themselves paid on the due date.'}))); this.slot=h('div'); root.append(this.slot); },
   update(){
     const T=today(), s=this.slot; s.replaceChildren();
     s.append(h('div',{class:'section'},billStats()));
@@ -1201,7 +1213,7 @@ V.bills={
     if(!S.bills.length){ s.append(section('Your bills',emptyCard('No bills yet.','Add rent, utilities, insurance, subscriptions and card payments with +. Each one rolls to its next due date when you mark it paid.'))); return; }
     if(late.length) s.append(section('Late',h('div',{class:'alert-card'},late.map(b=>billRow(b)))));
     if(soon.length) s.append(section('Next 2 weeks',h('div',{class:'card'},soon.map(b=>billRow(b)))));
-    if(later.length) s.append(section('Later',h('div',{class:'card'},later.map(b=>billRow(b)))));
+    if(later.length) s.append(section('Later',h('div',{class:'card'},later.map(b=>billRow(b,null,{pay:false})))));
     const recent=[]; for(const b of S.bills) for(const p of (b.history||[]).slice(0,3)) recent.push({b,p});
     recent.sort((x,y)=>String(y.p.paidOn).localeCompare(String(x.p.paidOn)));
     if(recent.length) s.append(section('Recently paid',h('div',{class:'card'},recent.slice(0,6).map(({b,p})=>h('div',{class:'row'},
