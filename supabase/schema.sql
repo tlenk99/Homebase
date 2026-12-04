@@ -511,3 +511,224 @@ revoke execute on function public.lights_tick() from public, anon, authenticated
 
 select cron.unschedule('lights-tick') where exists (select 1 from cron.job where jobname = 'lights-tick');
 select cron.schedule('lights-tick', '* * * * *', $$ select public.lights_tick() $$);
+
+-- =====================================================================
+-- ---------- more than one home: friends can start their own ----------
+-- =====================================================================
+-- Anyone can create an account, then either start a new home or join their partner's home with a
+-- one-time code. Each home only ever sees its own rows (row-level security above). The first home
+-- (the original invite list) keeps working exactly as before.
+
+-- Each home's pet (or none) and which lights it uses.
+alter table public.households add column if not exists has_pet boolean not null default false;
+alter table public.households add column if not exists pet_name text not null default '';
+alter table public.households add column if not exists pet_kind text not null default 'dog';   -- dog, cat, other
+alter table public.households add column if not exists lights_mode text not null default '';   -- '', '3d' (the original apartment) or 'simple'
+alter table public.households add column if not exists created_by uuid;
+grant update (has_pet, pet_name, pet_kind) on public.households to authenticated;
+
+-- The site's host (whoever set Homebase up) can help anyone reset a password and see the list of homes.
+create table if not exists public.site_admins (user_id uuid primary key references auth.users(id) on delete cascade);
+alter table public.site_admins enable row level security;
+create or replace function public.is_site_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.site_admins where user_id = auth.uid())
+$$;
+grant execute on function public.is_site_admin() to authenticated;
+
+-- Site switches the host can flip: allow new homes, and a cap on how many.
+create table if not exists public.site_settings (
+  id int primary key default 1 check (id = 1),
+  allow_new_homes boolean not null default true,
+  max_homes int not null default 25
+);
+insert into public.site_settings (id) values (1) on conflict (id) do nothing;
+alter table public.site_settings enable row level security;
+
+-- One-time codes for a partner to join a home. Read and written only through the functions below.
+create table if not exists public.join_codes (
+  code text primary key,
+  household uuid not null references public.households(id) on delete cascade,
+  made_by uuid,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '7 days',
+  used_by uuid,
+  used_at timestamptz
+);
+alter table public.join_codes enable row level security;
+create table if not exists public.join_attempts (user_id uuid not null, at timestamptz not null default now());
+create index if not exists join_attempts_user on public.join_attempts (user_id, at);
+alter table public.join_attempts enable row level security;
+
+create or replace function public.random_code(n int, alphabet text) returns text
+language plpgsql volatile set search_path = public, extensions as $$
+declare b bytea := gen_random_bytes(n); s text := ''; i int;
+begin
+  for i in 0 .. n - 1 loop s := s || substr(alphabet, (get_byte(b, i) % length(alphabet)) + 1, 1); end loop;
+  return s;
+end $$;
+revoke execute on function public.random_code(int, text) from public, anon, authenticated;
+
+/** Start a new home for the signed-in person. */
+create or replace function public.create_home(p_home text, p_name text, p_has_pet boolean, p_pet_name text, p_pet_kind text,
+  p_place text, p_lat double precision, p_lon double precision, p_tz text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare h uuid; s public.site_settings;
+begin
+  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
+  if exists (select 1 from public.members where user_id = auth.uid()) then raise exception 'You already belong to a home.' using errcode = 'P0001'; end if;
+  select * into s from public.site_settings where id = 1;
+  if s.allow_new_homes is not true then raise exception 'New homes are turned off on this Homebase right now.' using errcode = 'P0001'; end if;
+  if (select count(*) from public.households) >= s.max_homes then raise exception 'This Homebase is full. Ask whoever runs it to make room.' using errcode = 'P0001'; end if;
+  insert into public.households (name, tz, has_pet, pet_name, pet_kind, place, lat, lon, created_by)
+  values (coalesce(nullif(left(trim(p_home), 60), ''), 'Our home'), coalesce(nullif(p_tz, ''), 'America/New_York'),
+          coalesce(p_has_pet, false), left(trim(coalesce(p_pet_name, '')), 40),
+          case when p_pet_kind in ('dog', 'cat', 'other') then p_pet_kind else 'dog' end,
+          nullif(left(trim(coalesce(p_place, '')), 80), ''), p_lat, p_lon, auth.uid())
+  returning id into h;
+  insert into public.members (user_id, household, name, color)
+  values (auth.uid(), h, left(trim(coalesce(p_name, '')), 40), '#0E7469');
+  return h;
+end $$;
+revoke execute on function public.create_home(text, text, boolean, text, text, text, double precision, double precision, text) from public, anon;
+grant execute on function public.create_home(text, text, boolean, text, text, text, double precision, double precision, text) to authenticated;
+
+/** A fresh one-time code for my home (replaces any unused one). */
+create or replace function public.make_join_code() returns text
+language plpgsql security definer set search_path = public as $$
+declare h uuid := public.my_household(); c text;
+begin
+  if h is null then raise exception 'not a member' using errcode = '42501'; end if;
+  delete from public.join_codes where household = h and used_by is null;
+  c := public.random_code(6, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789');
+  insert into public.join_codes (code, household, made_by) values (c, h, auth.uid());
+  return left(c, 3) || '-' || right(c, 3);
+end $$;
+revoke execute on function public.make_join_code() from public, anon;
+grant execute on function public.make_join_code() to authenticated;
+
+/** Join a home with the code a partner sent. */
+create or replace function public.join_home(p_code text, p_name text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare c public.join_codes; clean text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')); n int;
+begin
+  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
+  if exists (select 1 from public.members where user_id = auth.uid()) then raise exception 'You already belong to a home.' using errcode = 'P0001'; end if;
+  -- slow down anyone guessing codes
+  if (select count(*) from public.join_attempts where user_id = auth.uid() and at > now() - interval '1 hour') >= 10 then
+    raise exception 'Too many tries. Wait an hour, or ask your partner for a new code.' using errcode = 'P0001';
+  end if;
+  insert into public.join_attempts (user_id) values (auth.uid());
+  select * into c from public.join_codes where code = clean and used_by is null and expires_at > now();
+  -- a wrong code returns null (an error would also undo the attempt count above)
+  if c.code is null then return null; end if;
+  select count(*) into n from public.members where household = c.household;
+  if n >= 6 then raise exception 'That home is full.' using errcode = 'P0001'; end if;
+  insert into public.members (user_id, household, name, color)
+  values (auth.uid(), c.household, left(trim(coalesce(p_name, '')), 40),
+          (array['#C93D62', '#4A5BB0', '#9A5A14', '#2C9C89', '#B7791F'])[1 + (n - 1) % 5]);
+  update public.join_codes set used_by = auth.uid(), used_at = now() where code = c.code;
+  delete from public.join_attempts where user_id = auth.uid();
+  return c.household;
+end $$;
+revoke execute on function public.join_home(text, text) from public, anon;
+grant execute on function public.join_home(text, text) to authenticated;
+
+/** Leave my home. The last person out takes the home and everything in it with them. */
+create or replace function public.leave_home() returns void
+language plpgsql security definer set search_path = public as $$
+declare h uuid := public.my_household();
+begin
+  if h is null then return; end if;
+  delete from public.push_subs where user_id = auth.uid();
+  delete from public.user_tokens where user_id = auth.uid();
+  delete from public.members where user_id = auth.uid();
+  if not exists (select 1 from public.members where household = h) then
+    delete from storage.objects where bucket_id = 'photos' and (storage.foldername(name))[1] = h::text;
+    delete from public.households where id = h;
+  end if;
+end $$;
+revoke execute on function public.leave_home() from public, anon;
+grant execute on function public.leave_home() to authenticated;
+
+/** For the host: every home on this Homebase (names and counts only, never what's inside). */
+create or replace function public.host_homes() returns table (id uuid, name text, people int, people_names text, created_at timestamptz, last_active timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_site_admin() then raise exception 'host only' using errcode = '42501'; end if;
+  return query select h.id, h.name, (select count(*)::int from public.members m where m.household = h.id),
+    (select string_agg(m.name, ' & ' order by m.created_at) from public.members m where m.household = h.id),
+    h.created_at, (select max(d.updated_at) from public.docs d where d.household = h.id)
+  from public.households h order by h.created_at;
+end $$;
+revoke execute on function public.host_homes() from public, anon;
+grant execute on function public.host_homes() to authenticated;
+create or replace function public.host_settings(p_allow boolean) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_site_admin() then raise exception 'host only' using errcode = '42501'; end if;
+  if p_allow is not null then update public.site_settings set allow_new_homes = p_allow where id = 1; end if;
+  return (select allow_new_homes from public.site_settings where id = 1);
+end $$;
+revoke execute on function public.host_settings(boolean) from public, anon;
+grant execute on function public.host_settings(boolean) to authenticated;
+
+-- ---------- forgot password: a reset code from your partner (or the host) ----------
+-- No email needed. Your partner's app makes a 6-digit code that's good for 15 minutes; you type it
+-- on the sign-in screen with a new password. Only a hash of the code is kept.
+create table if not exists public.reset_codes (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  code_hash text not null,
+  made_by uuid,
+  expires_at timestamptz not null,
+  attempts int not null default 0
+);
+alter table public.reset_codes enable row level security;
+
+create or replace function public.make_reset_code(p_user uuid default null, p_email text default null) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare target uuid := p_user; c text;
+begin
+  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
+  if target is null and p_email is not null then select id into target from auth.users where lower(email) = lower(trim(p_email)); end if;
+  if target is null then raise exception 'No account has that email.' using errcode = 'P0001'; end if;
+  if target = auth.uid() then raise exception 'Ask your partner to make a code for you.' using errcode = 'P0001'; end if;
+  if not public.is_site_admin() and not exists (select 1 from public.members where user_id = target and household = public.my_household()) then
+    raise exception 'You can only reset passwords for people in your home.' using errcode = '42501';
+  end if;
+  c := lpad(((('x' || encode(gen_random_bytes(4), 'hex'))::bit(32)::bigint) % 1000000)::text, 6, '0');
+  insert into public.reset_codes (user_id, code_hash, made_by, expires_at, attempts)
+  values (target, crypt(c, gen_salt('bf')), auth.uid(), now() + interval '15 minutes', 0)
+  on conflict (user_id) do update set code_hash = excluded.code_hash, made_by = excluded.made_by, expires_at = excluded.expires_at, attempts = 0;
+  return left(c, 3) || ' ' || right(c, 3);
+end $$;
+revoke execute on function public.make_reset_code(uuid, text) from public, anon;
+grant execute on function public.make_reset_code(uuid, text) to authenticated;
+
+-- Only the "account" function (server side) checks a code, then sets the new password.
+create or replace function public.check_reset_code(p_email text, p_code text) returns uuid
+language plpgsql security definer set search_path = public, extensions as $$
+declare r public.reset_codes; uid uuid; clean text := regexp_replace(coalesce(p_code, ''), '\D', '', 'g');
+begin
+  select id into uid from auth.users where lower(email) = lower(trim(p_email));
+  if uid is null then return null; end if;
+  select * into r from public.reset_codes where user_id = uid;
+  if r.user_id is null or r.expires_at < now() or r.attempts >= 5 then return null; end if;
+  if crypt(clean, r.code_hash) <> r.code_hash then
+    update public.reset_codes set attempts = attempts + 1 where user_id = uid;
+    return null;
+  end if;
+  delete from public.reset_codes where user_id = uid;
+  return uid;
+end $$;
+revoke execute on function public.check_reset_code(text, text) from public, anon, authenticated;
+grant execute on function public.check_reset_code(text, text) to service_role;
+
+grant all on public.site_admins, public.site_settings, public.join_codes, public.join_attempts, public.reset_codes to service_role;
+revoke all on public.site_admins, public.site_settings, public.join_codes, public.join_attempts, public.reset_codes from anon, authenticated;
+
+-- This Homebase is for one home. Friends use their own separate copy, so starting or joining homes is off here.
+update public.site_settings set allow_new_homes = false where id = 1;
+revoke execute on function public.create_home(text, text, boolean, text, text, text, double precision, double precision, text) from authenticated;
+revoke execute on function public.join_home(text, text) from authenticated;
+revoke execute on function public.make_join_code() from authenticated;

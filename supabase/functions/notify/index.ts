@@ -15,7 +15,6 @@ webpush.setVapidDetails(
   Deno.env.get("VAPID_PRIVATE_KEY")!,
 );
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-const PET = "Mallie";
 
 type Doc = Record<string, any>;
 type Member = { user_id: string; name: string };
@@ -265,7 +264,7 @@ async function runAutopay(household: string, T: string, bills: Doc[]) {
 
 // ---------- timed reminders ----------
 async function tick() {
-  const { data: hhs } = await admin.from("households").select("id,tz,lat,lon");
+  const { data: hhs } = await admin.from("households").select("id,tz,lat,lon,has_pet,pet_name,pet_kind");
   let sent = 0;
   for (const hh of hhs ?? []) {
     const tz = hh.tz || "America/New_York";
@@ -281,6 +280,9 @@ async function tick() {
     const events = by("events"), tasks = by("tasks"), bills = by("bills"), checkins = by("checkins");
     const pet = (rows ?? []).find((r) => r.path === `mallie/${T}`)?.data ?? {};
     const key = (k: string) => `${hh.id}:${k}:${T}`;
+    // Each home has its own pet (or none). Only dogs get walk reminders.
+    const PET = hh.has_pet === false ? "" : (hh.pet_name || "Your pet");
+    const DOG = (hh.pet_kind || "dog") === "dog";
     await runAutopay(hh.id, T, bills);
     let weather: { text: string; rainyEvening: boolean } | null | undefined;
     const getWeather = async () => {
@@ -295,7 +297,7 @@ async function tick() {
       if (p.morning.on && at(p.morning.time) && await once(key(`morning:${u}`))) {
         const parts: string[] = [];
         const wx = await getWeather();
-        if (wx) parts.push(wx.text + (wx.rainyEvening ? ` (rain around ${PET}'s 9-10 PM walk, go early)` : ""));
+        if (wx) parts.push(wx.text + (wx.rainyEvening && PET && DOG ? ` (rain around ${PET}'s 9-10 PM walk, go early)` : ""));
         const shift = events.filter((e) => e.kind === "work" && e.who === u && eventDates(e, T, T).length)[0];
         if (shift) parts.push(`Work ${fmtTime(shift.time)}–${fmtTime(shift.end)}`);
         const due = tasks.filter((t) => t.list !== "grocery" && !t.done && t.due === T && mine(t.who));
@@ -313,12 +315,12 @@ async function tick() {
       }
       // Mallie, at this person's morning and evening times, only if something is missing
       for (const [part, pp, label] of [["am", p.petAm, "morning"], ["pm", p.petPm, "evening"]] as const) {
-        if (!pp.on || !at(pp.time)) continue;
+        if (!PET || !pp.on || !at(pp.time)) continue;
         // An evening reminder set after midnight checks the evening that just ended.
         const day = part === "pm" && toMin(pp.time) < 4 * 60 ? addDays(T, -1) : T;
         const petDoc = (rows ?? []).find((r) => r.path === `mallie/${day}`)?.data ?? {};
         const rec = petDoc[part] ?? {}, miss: string[] = [];
-        if (!rec.walk?.at) miss.push(`${label} walk`);
+        if (DOG && !rec.walk?.at) miss.push(`${label} walk`);
         if (!rec.fed?.at) miss.push(`${label} feeding`);
         if (miss.length && await once(`${hh.id}:pet-${part}:${u}:${day}`)) {
           sent += await deliver(u, { title: `${PET} 🐾`, body: `Still needs: ${miss.join(" and ")}`, url: "./#today", tag: `pet-${part}` });
@@ -384,7 +386,7 @@ Deno.serve(async (req) => {
       const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
       const { data } = await admin.auth.getUser(jwt);
       if (!data?.user) return reply({ error: "sign in first" }, 401);
-      const n = await deliver(data.user.id, { title: "Homebase", body: "Alerts are on. Notes, reminders and Mallie check-ins will show up here.", tag: "test" });
+      const n = await deliver(data.user.id, { title: "Homebase", body: "Alerts are on. Notes and reminders will show up here.", tag: "test" });
       return reply({ sent: n });
     }
     if (!CRON_SECRET || req.headers.get("x-cron-secret") !== CRON_SECRET) return reply({ error: "forbidden" }, 403);
