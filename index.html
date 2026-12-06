@@ -374,6 +374,25 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .field{display:flex;flex-direction:column;gap:5px}
 .field-label{font-size:13px;font-weight:600;color:var(--muted)}
 .hint{font-size:12px;color:var(--muted)}
+.hab-row{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 14px;border-bottom:1px solid var(--line)}
+.hab-row:last-child{border-bottom:0}
+.hab-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.hab-main b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.hab-dots{display:flex;gap:3px;flex:0 0 auto}
+.hab-dot{width:23px;height:23px;border-radius:50%;border:0;padding:0;background:var(--line);display:grid;place-items:center;cursor:pointer}
+.hab-dot span{font-size:9px;font-weight:700;color:var(--muted)}
+.hab-dot.on{background:var(--accent)}.hab-dot.on span{color:var(--accent-ink)}
+.hab-dot.today{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--accent)}
+.hab-dot:disabled{cursor:default;opacity:.55}.hab-dot.on:disabled{opacity:1}
+.mood-row{display:flex;justify-content:space-between;gap:4px;padding:12px 10px}
+.mood{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.mood i{width:46px;height:46px;border-radius:50%;display:block;box-shadow:0 0 0 2.5px transparent;transition:box-shadow .15s}
+.mood.on i{box-shadow:0 0 0 3px var(--ink)}.mood.on span{color:var(--ink);font-weight:600}
+.hab-card{padding:12px 14px}
+.hab-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:2px}
+.hab-grid i{aspect-ratio:1;border-radius:2px;background:var(--line)}
+.hab-grid .lv1{background:color-mix(in srgb,var(--accent) 28%,var(--surface))}.hab-grid .lv2{background:color-mix(in srgb,var(--accent) 52%,var(--surface))}
+.hab-grid .lv3{background:color-mix(in srgb,var(--accent) 76%,var(--surface))}.hab-grid .lv4{background:var(--accent)}.hab-grid .lv-1{visibility:hidden}
 .field-toggle{flex-direction:row;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px;gap:12px}
 .switch{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:var(--surface-2);position:relative;flex:none;border:1px solid var(--line);transition:background .15s}
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
@@ -713,7 +732,7 @@ const ordinal=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||
 function nextWeekday(target){const T=today();let d=(target-wday(T)+7)%7; if(d===0)d=7; return addDays(T,d);}
 
 /* ---------- state ---------- */
-const S={gstats:null,gstatsExists:false,uiprefs:null,calListDays:60,tab:'today',events:[],tasks:[],bills:[],ideas:[],notes:[],members:[],mine:[],checkins:[],activity:[],pet:[],memories:[],yearAgo:[],memAll:false,
+const S={gstats:null,gstatsExists:false,uiprefs:null,calListDays:60,tab:'today',events:[],tasks:[],bills:[],ideas:[],notes:[],members:[],mine:[],habits:[],moods:[],checkins:[],activity:[],pet:[],memories:[],yearAgo:[],memAll:false,
   me:null,canWrite:true,status:'loading',profiles:{},listTab:'todo',listFilter:'all',
   cal:null,pickId:null,suggestions:[],aiMsg:''};
 let db=null,user=null,sample=null;
@@ -1393,9 +1412,58 @@ V.bills={
 };
 
 /* US */
+/* HABITS AND MOOD: private to each person (data/users/<me>/me/...), at the top of Us. */
+const MOODS=[[1,'Rough','#f2b3a8'],[2,'Meh','#f5d3a0'],[3,'Okay','#e9e3b5'],[4,'Good','#a9dccb'],[5,'Great','#6fc4a6']];
+const habitColl=()=>db.collection('data/users/'+S.me+'/me/habits');
+const moodColl=()=>db.collection('data/users/'+S.me+'/me/mood');
+function habitStreak(hb){ const d=new Set(hb.done||[]); let t=today(); if(!d.has(t)) t=addDays(t,-1); let n=0; while(d.has(t)&&n<400){ n++; t=addDays(t,-1); } return n; }
+function habitList(){ return [...(S.habits||[])].sort((a,b)=>(a.sort||0)-(b.sort||0)||String(a.created||'').localeCompare(String(b.created||''))); }
+function habitsSection(){
+  if(!S.me||!db) return '';
+  const T=today(), ws=addDays(T,-wday(T)), wk=[...Array(7)].map((_,i)=>addDays(ws,i)), list=habitList();
+  const toggle=async(hb,d)=>{ if(!S.canWrite) return; const set=new Set(hb.done||[]); if(set.has(d)) set.delete(d); else set.add(d);
+    const keep=addDays(T,-200); try{ await habitColl().doc(hb.id).update({done:[...set].filter(x=>x>=keep).sort()}); }catch(e){ toast(errText(e)); } };
+  const rows=list.map(hb=>{ const done=new Set(hb.done||[]), n=wk.filter(d=>done.has(d)).length, st=habitStreak(hb);
+    const sub=hb.goal&&hb.goal<7?`${n} of ${hb.goal} this week`:st>=2?`${st}-day streak`:n?`${n} this week`:'Tap a dot when you do it';
+    return h('div',{class:'hab-row'},
+      h('button',{class:'hab-main',type:'button',onclick:()=>openHabit(hb)},h('b',{text:hb.name}),h('span',{class:'hint',text:sub})),
+      h('div',{class:'hab-dots',role:'group','aria-label':hb.name+', this week'},wk.map(d=>h('button',{type:'button',class:'hab-dot'+(done.has(d)?' on':'')+(d===T?' today':''),
+        disabled:d>T||!S.canWrite,'aria-pressed':String(done.has(d)),'aria-label':WDL[wday(d)]+(done.has(d)?', done':''),onclick:()=>toggle(hb,d)},h('span',{text:WD[wday(d)][0]}))))); });
+  const habCard=list.length?h('div',{class:'card'},rows):emptyCard('Start a habit.','Gym, reading, a walk, anything. Tap a dot each day you do it and watch the streak grow.');
+  // mood for today
+  const todayMood=(S.moods||[]).find(m=>m.id===T);
+  const setMood=async v=>{ if(!S.canWrite) return; try{ if(todayMood&&todayMood.m===v) await moodColl().doc(T).delete(); else await moodColl().doc(T).set({m:v,date:T,at:nowIso()}); }catch(e){ toast(errText(e)); } };
+  const moodCard=h('div',{class:'card mood-row',role:'group','aria-label':'How was today?'},MOODS.map(([v,l,c])=>h('button',{type:'button',class:'mood'+(todayMood&&todayMood.m===v?' on':''),'aria-pressed':String(!!(todayMood&&todayMood.m===v)),disabled:!S.canWrite,onclick:()=>setMood(v)},
+    h('i',{style:`background:${c}`}),h('span',{text:l}))));
+  // six months: one square a day, darker when more habits were done
+  const cnt={}; for(const hb of list) for(const d of hb.done||[]) cnt[d]=(cnt[d]||0)+1;
+  const start=addDays(ws,-25*7), grid=h('div',{class:'hab-grid','aria-hidden':'true'}), tot=Math.max(1,list.length);
+  for(let i=0;i<26*7;i++){ const d=addDays(start,i); const f=(cnt[d]||0)/tot; const lv=d>T?-1:f===0?0:f<.34?1:f<.67?2:f<1?3:4;
+    grid.append(h('i',{class:'lv'+lv,title:d})); }
+  const out=h('div');
+  out.append(section('Habits this week',habCard,S.canWrite?h('button',{class:'link',onclick:()=>openHabit(null)},'+ Habit'):null),
+    section('How was today?',moodCard),
+    list.length?section('Your last 6 months',h('div',{class:'card hab-card'},grid,h('p',{class:'hint',style:'margin:8px 0 0',text:'Each square is a day; darker means more habits done.'}))):'',
+    h('p',{class:'private-tag',style:'margin:6px 4px 0'},icon('lock'),'Only you can see your habits and mood.'));
+  return out;
+}
+function openHabit(hb){
+  if(!S.me){ toast('Sign in to keep habits.'); return; }
+  const isNew=!hb, hc=habitColl();
+  openForm({title:isNew?'New habit':'Edit habit',values:hb?{name:hb.name,goal:String(hb.goal||7)}:{goal:'7'},
+    fields:[{key:'name',label:'Habit',required:true,placeholder:'Gym, read 20 minutes, stretch…'},
+      {key:'goal',type:'select',label:'How often',options:[['7','Every day'],['6','6 times a week'],['5','5 times a week'],['4','4 times a week'],['3','3 times a week'],['2','2 times a week'],['1','Once a week']]}],
+    extra:h('p',{class:'private-tag'},icon('lock'),'Only you can see this.'),
+    onSave:async x=>{ const data={name:String(x.name).trim().slice(0,60),goal:Math.min(7,Math.max(1,parseInt(x.goal,10)||7))};
+      if(isNew){ if((S.habits||[]).length>=12) throw new Error('You can have up to 12 habits.'); await hc.add({...data,done:[],sort:(S.habits||[]).length,created:nowIso()}); }
+      else await hc.doc(hb.id).update(data); },
+    onDelete:isNew?null:()=>hc.doc(hb.id).delete()});
+}
+
 V.us={
   mount(root){
     root.append(h('div',{class:'hero'},h('h1',{text:'Us'}),h('p',{text:'Big days, date nights, and notes for each other.'})));
+    this.hab=h('div'); root.append(this.hab);
     this.big=h('div'); this.dates=h('div'); this.mem=h('div'); this.check=h('div'); root.append(this.big,this.dates,this.mem,this.check);
     // ideas card with static AI controls
     this.ideas=h('div'); this.sugg=h('div');
@@ -1413,6 +1481,7 @@ V.us={
     this.priv=h('div'); root.append(this.priv);
   },
   update(){
+    this.hab.replaceChildren(habitsSection());
     const big=bigDays();
     this.big.replaceChildren(section('Big days',big.length?h('div',{class:'card'},big.map(bigDayRow)):emptyCard('Add your big days.','Birthdays and your anniversary count down here and show on the calendar every year.'),
       S.canWrite?h('button',{class:'link',onclick:()=>openEvent(null,{kind:'birthday',repeat:'yearly'})},'+ Big day'):null));
@@ -2600,6 +2669,8 @@ async function boot(){
   if(S.me) db.doc('uiprefs/'+S.me).onSnapshot(d=>{S.uiprefs=d.exists?d.data():null; schedule();},()=>{});
   if(S.me){
     watch('data/users/'+S.me,'mine');
+    watch('data/users/'+S.me+'/me/habits','habits');
+    db.collection('data/users/'+S.me+'/me/mood').where('date','>=',addDays(today(),-30)).onSnapshot(snap=>{S.moods=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
     const T0=today();
     db.collection('activity').where('week','>=',weekOf(addDays(T0,-7))).onSnapshot(snap=>{S.activity=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
     db.collection('memories').orderBy('date','desc').limit(80).onSnapshot(snap=>{S.memories=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
