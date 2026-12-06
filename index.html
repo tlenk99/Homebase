@@ -550,6 +550,7 @@ body.tab-lights{padding-bottom:0}
 <script src="config.js"></script>
 <script src="platform.js"></script>
 <script src="quickparse.js"></script>
+<script src="schedread.js"></script>
 <script>
 (() => {
 "use strict";
@@ -1134,12 +1135,12 @@ function workSection(){
       h('span',{class:'row-meta'},whoChip(w),h('span',{text:'Next: '+fmtDate(list[0].date)+(list[0].time?' at '+fmtTime(list[0].time):'')}))),
     S.canWrite?armedBtn('Clear',async()=>{for(const e of list) await safe(()=>ref('events',e.id).delete()); toast('Shifts cleared');}):null));
   if(!rec.length&&!ones.length) card.append(h('div',{class:'empty'},h('strong',{text:'Add your work schedules.'}),
-    "Set a regular weekly schedule, or import a photo of a posted schedule and Claude adds the shifts. They show on the calendar in blue, and Homebase points out evenings you're both off."));
+    "Set a regular weekly schedule, or import a photo of a posted schedule and Homebase adds the shifts. They show on the calendar in blue, and Homebase points out evenings you're both off."));
   const fh=freeHint(); if(fh) card.append(h('div',{class:'msg',style:'padding-top:12px'},fh));
   const actions=S.canWrite&&db?h('div',{class:'btn-row',style:'margin-top:10px'},
     h('button',{class:'btn small',onclick:()=>openWork()},icon('plus'),'Regular schedule'),
     h('button',{class:'btn small',onclick:()=>openWork(null,{repeat:'none',date:S.cal?S.cal.sel:T})},icon('plus'),'One shift'),
-    sample?h('button',{class:'btn small',onclick:openImport},icon('upload'),'Import a schedule'):null):null;
+    h('button',{class:'btn small',onclick:openImport},icon('upload'),'Import a schedule')):null;
   return section('Work schedules',[card,actions]);
 }
 
@@ -2172,16 +2173,19 @@ function openWork(e,preset={},occDate){
     onDelete:isNew?null:()=>ref('events',e.id).delete()});
 }
 async function openImport(){
-  if(!db||!S.canWrite||!sample) return;
+  if(!db||!S.canWrite) return;
   const people=personOpts(); if(!people.length){ toast('Sign in to add work schedules.'); return; }
-  const lim=await sample.limits().catch(()=>null); const img=lim&&lim.images;
   const fw=(label,el,hint)=>h('label',{class:'field'},h('span',{class:'field-label',text:label}),el,hint?h('span',{class:'hint',text:hint}):null);
   const whoSel=h('select',{id:'imp-who'},people.map(([k,l])=>h('option',{value:k,text:l})));
   if(S.me) whoSel.value=S.me;
   const nameIn=h('input',{type:'text',id:'imp-name',autocomplete:'off',placeholder:'e.g. Trevor L.'});
   const setName=()=>{ const p=S.profiles[whoSel.value]; nameIn.value=(p&&p.name)||''; };
   whoSel.addEventListener('change',setName); setName();
-  const file=img?h('input',{type:'file',id:'imp-file',accept:img.mediaTypes.join(',')}):null;
+  // the photo is read right here on the phone (schedread.js); nothing is uploaded
+  const file=h('input',{type:'file',id:'imp-file',accept:'image/*'});
+  const preview=h('img',{alt:'The schedule photo',hidden:true,style:'width:100%;max-height:260px;object-fit:contain;border-radius:10px;border:1px solid var(--line);margin-top:6px;background:var(--surface-2)'});
+  let pv=''; file.addEventListener('change',()=>{ if(pv) URL.revokeObjectURL(pv); const f=file.files&&file.files[0];
+    pv=f?URL.createObjectURL(f):''; preview.hidden=!f; if(f) preview.src=pv; shifts=[]; paint(); status.textContent=''; });
   const ta=h('textarea',{id:'imp-text',rows:4,placeholder:'Mon 12/1 9-5, Tue off, Wed 12/3 2pm-10pm…'});
   const status=h('p',{class:'hint',role:'status'}); const list=h('div');
   const read=h('button',{class:'btn primary',type:'button'},icon('spark'),'Read schedule');
@@ -2190,28 +2194,26 @@ async function openImport(){
   const count=()=>{ const n=shifts.filter(x=>x.on).length; add.hidden=!shifts.length; add.disabled=!n; add.textContent=`Add ${n} shift${n===1?'':'s'}`; };
   const paint=()=>{ list.replaceChildren(); shifts.forEach((x,i)=>{ const cb=h('input',{type:'checkbox',id:'imp-s'+i}); cb.checked=x.on;
     cb.addEventListener('change',()=>{x.on=cb.checked;count();});
-    list.append(h('label',{class:'shift-pick',for:'imp-s'+i},cb,h('span',null,h('b',{text:fmtDate(x.date)}),` · ${fmtTime(x.start)} – ${fmtTime(x.end)}${x.label?' · '+x.label:''}`))); }); count(); };
+    list.append(h('label',{class:'shift-pick',for:'imp-s'+i},cb,h('span',null,h('b',{text:fmtDate(x.date)}),` · ${fmtTime(x.start)} – ${fmtTime(x.end)}`))); }); count(); };
   read.addEventListener('click',async()=>{
-    const f=file&&file.files&&file.files[0], text=ta.value.trim();
-    if(!f&&!text){ status.textContent=img?'Choose a photo or paste the schedule first.':'Paste the schedule first.'; return; }
-    if(f&&f.size>img.maxInputBytes){ status.textContent='That image is too large. Try a screenshot or a smaller photo.'; return; }
-    read.disabled=true; status.textContent=f?'Reading the photo… this can take a little while.':'Reading the schedule…'; shifts=[]; paint();
+    const f=file.files&&file.files[0], text=ta.value.trim();
+    if(!f&&!text){ status.textContent='Choose a photo or paste the schedule first.'; return; }
+    if(f&&f.size>25e6){ status.textContent='That picture is too large. Try a screenshot instead.'; return; }
+    if(!window.SchedRead){ status.textContent="The schedule reader didn't load. Check your connection and try again."; return; }
+    read.disabled=true; shifts=[]; paint();
     const T=today(), nm=nameIn.value.trim();
-    const prompt=`Read this work schedule and list the shifts for one person. Today is ${WDL[wday(T)]}, ${T}.
-${nm?`If the schedule lists several people, include only the shifts for the person named ${JSON.stringify(nm)} (match on first name, last name or initials). `:'If the schedule lists several people, include only the first person\'s shifts and say so in "note". '}Skip days off. When a date has no year, use the year that puts it closest to today. Use 24-hour times. A shift that ends after midnight keeps the date it starts on.
-Reply with only JSON: {"shifts":[{"date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","label":"role or location, or empty"}],"note":"anything unclear, or empty"}
-${text?'Schedule text:\n'+text:'The schedule is in the attached image.'}`;
-    const opts={modelTier:f?'default':'quick',cache:false}; if(f) opts.images=[f];
     try{
-      const r=await sample.json(prompt,opts); const tm=/^\d{2}:\d{2}$/;
-      shifts=(r&&Array.isArray(r.shifts)?r.shifts:[]).filter(x=>x&&isDate(x.date)&&tm.test(x.start||'')&&tm.test(x.end||'')).slice(0,62)
-        .map(x=>({date:x.date,start:x.start,end:x.end,label:typeof x.label==='string'?x.label.slice(0,60):'',on:x.date>=T}))
-        .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
-      status.textContent=shifts.length?`Found ${shifts.length} shift${shifts.length>1?'s':''}. Uncheck any that look wrong; past days start unchecked.`+(r&&typeof r.note==='string'&&r.note?' Note: '+r.note.slice(0,200):''):
-        "Couldn't find any shifts. Try a clearer photo or paste the text.";
-    }catch(err){ const c=err&&err.code;
-      status.textContent=c==='not_granted'?'Reading schedules needs permission to ask Claude.':c==='rate_limited'?'Too many requests just now. Try again in a minute.':
-        c==='images_unavailable'?"Photos can't be read here. Paste the text instead.":"Couldn't read that schedule. Try a clearer photo or paste the text."; }
+      let r;
+      if(f){
+        status.textContent='Getting the reader ready… the first time takes a little longer.';
+        r=await SchedRead.readPhoto(f,{name:nm,today:T,base:'vendor/tesseract/',
+          onProgress:p=>{ status.textContent=`Reading the photo on this phone… ${Math.round(p*100)}%`; }});
+      } else r=SchedRead.read(text,{name:nm,today:T});
+      shifts=(r&&r.shifts||[]).slice(0,62).map(x=>({...x,on:x.date>=T}));
+      status.textContent=shifts.length?`Found ${shifts.length} shift${shifts.length>1?'s':''}. Untick any that look wrong; past days start unticked.`+(r.note?' '+r.note:''):
+        (r&&r.note?r.note:"Couldn't find any shifts. Try a straight-on photo in good light, a screenshot, or paste the text.");
+    }catch(err){ console.warn('Schedule reader',err);
+      status.textContent=navigator.onLine===false?'The reader needs a connection the first time. Try again with signal.':"Couldn't read that picture. Try a screenshot or paste the text."; }
     read.disabled=false; paint();
   });
   add.addEventListener('click',async()=>{
@@ -2219,15 +2221,16 @@ ${text?'Schedule text:\n'+text:'The schedule is in the attached image.'}`;
     const have=new Set(S.events.filter(e=>isWork(e)&&e.who===who&&(!e.repeat||e.repeat==='none')).map(e=>e.date+'|'+e.time));
     let n=0;
     for(const x of pick){ if(have.has(x.date+'|'+x.start)) continue;
-      const ok=await safe(async()=>{await col('events').add({kind:'work',title:x.label||'Work',who,repeat:'none',days:[],date:x.date,time:x.start,end:x.end,until:'',notes:'',skip:[],createdBy:S.me,createdAt:nowIso()});return true;});
+      const ok=await safe(async()=>{await col('events').add({kind:'work',title:'Work',who,repeat:'none',days:[],date:x.date,time:x.start,end:x.end,until:'',notes:'',skip:[],createdBy:S.me,createdAt:nowIso()});return true;});
       if(!ok) break; n++; }
     closeSheet(); toast(`Added ${n} shift${n===1?'':'s'} to the calendar`);
   });
   shell('Import a work schedule',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
     fw('Whose schedule',whoSel),
     fw('Name on the schedule',nameIn,'Helps when a posted schedule lists the whole team.'),
-    file?fw('Photo or screenshot',file):null,
-    fw(file?'Or paste the text':'Paste the schedule',ta),
+    h('label',{class:'field'},h('span',{class:'field-label',text:'Photo or screenshot'}),file,preview,
+      h('span',{class:'hint',text:'Read on this phone. The photo is never uploaded.'})),
+    fw('Or paste the text',ta),
     h('div',null,read),status,list),h('div',{class:'sheet-foot'},add));
 }
 function openBill(b,preset={}){
@@ -2285,7 +2288,7 @@ function fabAction(){
     {label:'Event',desc:'Appointment or plan on '+fmtDate(sel),icon:'cal',fn:()=>openEvent(null,{date:sel})},
     {label:'Work schedule',desc:'Your regular weekly shifts',icon:'brief',cls:'work',fn:()=>openWork()},
     {label:'One work shift',desc:'A single shift on '+fmtDate(sel),icon:'brief',cls:'work',fn:()=>openWork(null,{repeat:'none',date:sel})},
-    sample?{label:'Import a schedule',desc:'From a photo, screenshot or pasted text',icon:'upload',cls:'work',fn:openImport}:null].filter(Boolean)); }
+    S.canWrite?{label:'Import a schedule',desc:'From a photo, screenshot or pasted text',icon:'upload',cls:'work',fn:openImport}:null].filter(Boolean)); }
   if(t==='lists') return openTask(null,{list:S.listTab});
   if(t==='bills') return openBill();
   if(t==='us') return chooser('Add',[
