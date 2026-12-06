@@ -1482,7 +1482,11 @@ function openSubPick(){
         await col('bills').add({name,amount:Math.max(0,Number(amt.value)||0),due,anchor:due,repeat:'monthly',autopay:true,who:'both',sub:true,trialEnd:'',notes:'',paid:false,history:[],createdBy:S.me,createdAt:nowIso()}); }
       closeSheet(); toast(picked.size>1?'Subscriptions added':'Subscription added'); }catch(e){ toast(errText(e)); save.disabled=false; } });
   paint();
-  const body=h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+  if(GCID) loadGis().catch(()=>{});
+  const gmail=GCID?h('div',{class:'card tip-card'},h('b',{text:'Find them in my Gmail (optional)'}),
+    h('p',{text:'Looks through receipt emails from the last year on your phone, read-only. Nothing from your email is kept.'}),
+    h('button',{class:'btn small',type:'button',style:'margin-top:10px',onclick:openGmailScan},icon('search'),'Find in my Gmail')):null;
+  const body=h('div',{style:'display:flex;flex-direction:column;gap:14px'},gmail,
     h('p',{class:'hint',style:'margin:0;font-size:14px',text:'Tick what you pay for. The price is the usual one; change it if yours is different. Next charge is set a month from today, and you can change it after.'}),
     h('div',{class:'card'},QUICK_SUBS.map(qrow)),
     mark.length?h('div',null,h('h3',{class:'agroup',text:'Already in your bills?'}),h('div',{class:'card'},markRows)):null,
@@ -1493,6 +1497,106 @@ function openSubPick(){
   shell('Add subscriptions',body,h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Cancel'),save));
 }
 
+/* FIND IN MY GMAIL (optional): reads receipt emails on the phone with read-only access, keeps nothing, and lets go of the access when done.
+   Google's test mode: only Gmail addresses the host added as test users can connect (up to 100). */
+const GCID=(window.HOMEBASE_CONFIG||{}).googleClientId||'';
+let gisLoad=null;
+const loadGis=()=>gisLoad||(gisLoad=new Promise((ok,no)=>{ if(window.google&&google.accounts&&google.accounts.oauth2) return ok();
+  const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true; s.onload=()=>ok(); s.onerror=()=>{ gisLoad=null; no(new Error('load')); }; document.head.append(s); }));
+const GM_Q='newer_than:1y -category:promotions subject:(receipt OR subscription OR renewal OR renews OR renewed OR membership OR "your plan" OR invoice OR billing OR "payment confirmation" OR trial)';
+function gmailName(from){
+  const m=String(from||'').match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>/); let n=m?m[1]:'', addr=m?m[2]:String(from||'');
+  n=n.replace(/\b(team|billing|payments?|receipts?|support|customer service|accounts?|no-?reply|noreply|notifications?|info|the)\b/gi,'').replace(/\s+via\s+.*$/i,'').replace(/[|:,-]+$/,'').replace(/\s+/g,' ').trim();
+  if(n.length<2){ const d=(addr.split('@')[1]||'').split('.'); n=d.length>1?d[d.length-2]:d[0]||'Unknown'; n=n.charAt(0).toUpperCase()+n.slice(1); }
+  return n.slice(0,40);
+}
+/** Turn Gmail message headers and snippets into likely subscriptions, newest price first. */
+function gmailFind(msgs){
+  const groups=new Map();
+  for(const m of msgs){
+    const hd=Object.fromEntries(((m.payload&&m.payload.headers)||[]).map(x=>[x.name.toLowerCase(),x.value]));
+    const subj=hd.subject||'', text=subj+' '+(m.snippet||'').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+    if(/\b(order|shipped|delivery|delivered|refund)\b/i.test(subj)) continue;
+    const pm=text.match(/\$\s?(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)/); if(!pm) continue;
+    const price=Number(pm[1].replace(/,/g,'')); if(!(price>0&&price<=500)) continue;
+    const name=gmailName(hd.from), key=name.toLowerCase(), at=Number(m.internalDate)||0;
+    const repeat=/\b(year|yearly|annual|annually)\b/i.test(text)?'yearly':/\bweek(ly)?\b/i.test(text)?'weekly':'monthly';
+    const strong=/subscription|renew|membership|your plan|recurring|monthly|annual|per month|\/mo\b/i.test(text);
+    const g=groups.get(key)||{name,count:0,at:0,price,repeat,strong:false,trial:false};
+    g.count++; g.strong=g.strong||strong; g.trial=g.trial||/\btrial\b/i.test(text);
+    if(at>g.at){ g.at=at; g.price=price; g.repeat=repeat; g.name=name; }
+    groups.set(key,g);
+  }
+  return [...groups.values()].sort((a,b)=>(b.strong-a.strong)||(b.count-a.count)||(b.at-a.at)).slice(0,25);
+}
+async function gmailFetch(token){
+  const api='https://gmail.googleapis.com/gmail/v1/users/me/messages', H={headers:{Authorization:'Bearer '+token}};
+  const r=await fetch(api+'?maxResults=120&q='+encodeURIComponent(GM_Q),H); if(!r.ok) throw new Error('gmail '+r.status);
+  const ids=((await r.json()).messages||[]).map(x=>x.id), out=[];
+  let i=0; const next=async()=>{ while(i<ids.length){ const id=ids[i++];
+    const q=await fetch(`${api}/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`,H).catch(()=>null);
+    if(q&&q.ok) out.push(await q.json()); } };
+  await Promise.all([...Array(6)].map(next));
+  return out;
+}
+function openGmailScan(){
+  if(!GCID||!db||!S.canWrite) return;
+  if(window.HB_DEMO){ // the demo shows made-up receipts and never contacts Google
+    const now=Date.now(), d=k=>String(now-k*864e5), msg=(from,subject,snippet,k)=>({internalDate:d(k),snippet,payload:{headers:[{name:'From',value:from},{name:'Subject',value:subject}]}});
+    return showGmailResults(gmailFind([msg('Netflix <info@account.netflix.com>','Your Netflix membership','Your monthly membership of $19.99 was charged',9),
+      msg('Hulu <hulu@hulumail.com>','Your Hulu subscription receipt','Thanks! You paid $11.99 for your monthly plan',12),msg('Hulu <hulu@hulumail.com>','Your Hulu subscription receipt','You paid $11.99',42),
+      msg('Duolingo <hello@duolingo.com>','Your Super Duolingo renewal','Your annual plan renews at $84.99 per year',40),
+      msg('Corner Coffee <receipts@square.com>','Receipt from Corner Coffee','Total $6.25',3)])); }
+  const status=h('p',{class:'hint',style:'margin:0;font-size:15px',text:'Opening Google…'});
+  shell('Find in my Gmail',h('div',{style:'display:flex;flex-direction:column;gap:12px'},status),h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+  let token='';
+  const done=()=>{ if(token){ try{ google.accounts.oauth2.revoke(token,()=>{}); }catch(e){} token=''; } };
+  const fail=t=>{ done(); status.textContent=t; };
+  loadGis().then(()=>{
+    const tc=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:'https://www.googleapis.com/auth/gmail.readonly',
+      callback:async resp=>{
+        if(!resp||resp.error||!resp.access_token) return fail(resp&&resp.error==='access_denied'?"Gmail wasn't connected. If Google said you don't have access, ask your host to add your Gmail address to the list.":"Gmail wasn't connected. Try again.");
+        token=resp.access_token; status.textContent='Reading receipt emails from the last year…';
+        try{ const found=gmailFind(await gmailFetch(token)); done(); showGmailResults(found); }
+        catch(e){ fail("Couldn't read Gmail just now. Try again in a minute."); }
+      },
+      error_callback:err=>fail(err&&err.type==='popup_failed_to_open'?'The Google window was blocked. Allow pop-ups for Homebase and try again.':"Gmail wasn't connected.")});
+    tc.requestAccessToken({prompt:''});
+  }).catch(()=>fail("Couldn't reach Google. Check your connection and try again."));
+}
+function showGmailResults(found){
+  const have=S.bills.map(b=>String(b.name||'').toLowerCase());
+  const inBills=n=>{ const k=n.toLowerCase(); return have.some(x=>x&&(x===k||x.includes(k)||k.includes(x))); };
+  const picked=new Map(); const save=h('button',{class:'btn primary',type:'button',disabled:true});
+  const paint=()=>{ const n=picked.size; save.textContent=n?`Add ${n} subscription${n>1?'s':''}`:'Tick the ones to add'; save.disabled=!n; };
+  const T=today();
+  const rows=found.map(g=>{
+    const dup=inBills(g.name);
+    const amt=h('input',{type:'number',class:'sub-amt',step:'0.01',min:'0',inputmode:'decimal',value:g.price.toFixed(2),'aria-label':g.name+' price',disabled:dup});
+    const chk=h('button',{type:'button',class:'check','aria-pressed':'false','aria-label':'Add '+g.name,disabled:dup},icon('check'));
+    const set=on=>{ if(on) picked.set(g.name,{g,amt}); else picked.delete(g.name); chk.classList.toggle('on',on); chk.setAttribute('aria-pressed',String(on)); paint(); };
+    chk.addEventListener('click',()=>set(!picked.has(g.name)));
+    if(!dup&&g.strong) set(true);
+    const last=g.at?new Date(g.at):null, lastTxt=last?`last ${MON[last.getMonth()]} ${last.getDate()}`:'';
+    const meta=dup?'Already in Bills':[REPEAT_LABEL[g.repeat],lastTxt,g.count>1?g.count+' emails':'',g.trial?'mentions a trial':''].filter(Boolean).join(' · ');
+    return h('div',{class:'row'},chk,h('span',{class:'lead sub'},g.name.charAt(0).toUpperCase()),
+      h('button',{type:'button',class:'row-main',onclick:()=>{ if(!dup) set(!picked.has(g.name)); }},h('span',{class:'row-title',text:g.name}),h('span',{class:'row-meta'},h('span',{text:meta}))),
+      h('label',{class:'sub-price'},'$',amt));
+  });
+  save.addEventListener('click',async()=>{ save.disabled=true;
+    try{ for(const {g,amt} of picked.values()){
+        const step=g.repeat==='yearly'?'yearly':g.repeat==='weekly'?'weekly':'monthly'; const base=g.at?new Date(g.at):new Date();
+        const anchor=`${base.getFullYear()}-${pad(base.getMonth()+1)}-${pad(base.getDate())}`;
+        const due=between(anchor,step,addDays(T,1),addDays(T,400))[0]||addDays(T,30);
+        await col('bills').add({name:g.name,amount:Math.max(0,Number(amt.value)||0),due,anchor:due,repeat:step,autopay:true,who:'both',sub:true,trialEnd:'',notes:'Found in Gmail.',paid:false,history:[],createdBy:S.me,createdAt:nowIso()}); }
+      closeSheet(); toast(picked.size>1?'Subscriptions added':'Subscription added'); }catch(e){ toast(errText(e)); save.disabled=false; } });
+  paint();
+  const body=h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('p',{class:'hint',style:'margin:0;font-size:14px',text:found.length?`Found ${found.length} that look like subscriptions. Tick the ones to add and check the prices. The next charge is worked out from the last email.`:'No subscription receipts found in the last year. You can still pick from the list or add one by hand.'}),
+    found.length?h('div',{class:'card'},rows):null,
+    h('p',{class:'private-tag'},icon('lock'),'Read on your phone. Homebase kept nothing from your email and has already let go of the access.'));
+  shell('Found in Gmail',body,h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Cancel'),save));
+}
 /* HABITS AND MOOD: private to each person (data/users/<me>/me/...), at the top of Us. */
 const MOODS=[[1,'Rough','#f2b3a8'],[2,'Meh','#f5d3a0'],[3,'Okay','#e9e3b5'],[4,'Good','#a9dccb'],[5,'Great','#6fc4a6']];
 const habitColl=()=>db.collection('data/users/'+S.me+'/me/habits');
@@ -2346,7 +2450,8 @@ const NEWS=[
   {v:'2026-12-06c',date:'December 6, 2026',title:'A fix',items:[['upload','Import a work schedule keeps each shift\'s name again, like Barista or Close, instead of just "Work".']]},
   {v:'2026-12-06b',date:'December 6, 2026',title:'Also new today',items:[['check','Habits and mood: tap a dot each day you do a habit, pick how your day went, and see your last 6 months. Only you can see yours. At the top of the Us tab.'],
     ['bell','Your week ahead: one alert on Sunday at 6 PM with your shifts, plans, bills and big days for the next 7 days. Change the time in Alerts.'],
-    ['bill','Subscriptions: see what your subscriptions cost a month and a year, in Bills. Tick common services to add them, or mark a bill you already have. Free trials get a reminder 2 days before you need to cancel.']]},
+    ['bill','Subscriptions: see what your subscriptions cost a month and a year, in Bills. Tick common services to add them, or mark a bill you already have. Free trials get a reminder 2 days before you need to cancel.'],
+    ['search','Find in my Gmail (optional): in Add subscriptions, Homebase can look through receipt emails on your phone and list what you pay for. Read-only, and nothing from your email is kept.']]},
   {v:'2026-12-06',date:'December 6, 2026',title:'New this week',items:[['cal','Week and Day views in Calendar: see each day\'s shifts and plans as blocks, and tap a day for its timeline. Filter by person.'],
     ['check','Swipe tasks: swipe a task right to mark it done, or left to remove it. Undo is right there if you slip.'],
     ['upload','Import a work schedule again: pick a photo or screenshot of your schedule and tick the shifts to add. The photo stays on your phone.']]},
