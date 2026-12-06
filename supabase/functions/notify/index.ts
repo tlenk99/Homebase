@@ -85,13 +85,13 @@ function localNow(tz: string) {
 type Prefs = {
   morning: { on: boolean; time: string }; petAm: { on: boolean; time: string }; petPm: { on: boolean; time: string };
   bills: { on: boolean; time: string }; date: { on: boolean; before: number }; big: { on: boolean; days: number };
-  checkin: { on: boolean; time: string }; note: boolean; datePlanned: boolean; assigned: boolean; liked: boolean;
+  checkin: { on: boolean; time: string }; week: { on: boolean; day: number; time: string }; note: boolean; datePlanned: boolean; assigned: boolean; liked: boolean;
   quiet: { on: boolean; from: string; to: string };
 };
 const DEFAULTS: Prefs = {
   morning: { on: true, time: "08:00" }, petAm: { on: true, time: "10:00" }, petPm: { on: true, time: "19:00" },
   bills: { on: true, time: "18:00" }, date: { on: true, before: 120 }, big: { on: true, days: 7 },
-  checkin: { on: true, time: "09:00" }, note: true, datePlanned: true, assigned: true, liked: false,
+  checkin: { on: true, time: "09:00" }, week: { on: true, day: 0, time: "18:00" }, note: true, datePlanned: true, assigned: true, liked: false,
   quiet: { on: true, from: "22:00", to: "06:00" },
 };
 function withDefaults(p: any): Prefs {
@@ -264,6 +264,31 @@ async function runAutopay(household: string, T: string, bills: Doc[]) {
 }
 
 // ---------- timed reminders ----------
+/** One line for the next 7 days: this person's shifts, plans, big days, bills and to-dos. */
+function weekAhead(u: string, T: string, events: Doc[], bills: Doc[], tasks: Doc[]) {
+  const from = addDays(T, 1), to = addDays(T, 7);
+  const mine = (w: unknown) => !w || w === "both" || w === u;
+  const parts: string[] = [];
+  const shiftDays = [...new Set(events.filter((e) => e.kind === "work" && e.who === u).flatMap((e) => eventDates(e, from, to)))].sort();
+  if (shiftDays.length) parts.push(shiftDays.length > 4 ? `Work ${shiftDays.length} days` : `Work ${shiftDays.map((d) => WD[wday(d)]).join(", ")}`);
+  const big = events.filter((e) => e.kind === "birthday" || e.kind === "anniversary")
+    .flatMap((e) => eventDates(e, from, to).map((d) => `${e.title} ${WD[wday(d)]}`));
+  parts.push(...big.slice(0, 2));
+  const plans = events.filter((e) => !["work", "birthday", "anniversary"].includes(e.kind) && mine(e.who))
+    .flatMap((e) => eventDates(e, from, to).map((d) => ({ d, t: e.time || "", s: `${e.title || (e.kind === "date" ? "Date night" : "Plans")} ${WD[wday(d)]}${e.time ? " " + fmtTime(e.time).replace(":00", "") : ""}` })))
+    .sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t));
+  if (plans.length) parts.push(plans.slice(0, 3).map((x) => x.s).join(", ") + (plans.length > 3 ? ` +${plans.length - 3} more` : ""));
+  const due = bills.filter((b) => isDate(b.due) && b.due >= from && b.due <= to && mine(b.who)).sort((a, b) => a.due.localeCompare(b.due));
+  if (due.length) {
+    const money = (n: unknown) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(n) || 0).replace(/\.00$/, "");
+    const total = due.reduce((n, b) => n + (Number(b.amount) || 0), 0);
+    parts.push(due.length === 1 ? `${due[0].name} ${money(due[0].amount)} ${WD[wday(due[0].due)]}` : `${due.length} bills, ${money(total)}`);
+  }
+  const todo = tasks.filter((t) => t.list !== "grocery" && !t.done && isDate(t.due) && t.due >= from && t.due <= to && mine(t.who)).length;
+  if (todo) parts.push(`${todo} to-do${todo > 1 ? "s" : ""} due`);
+  return parts.length ? parts.join(" · ") : "A quiet week. Nothing planned yet.";
+}
+
 async function tick() {
   const { data: hhs } = await admin.from("households").select("id,tz,lat,lon");
   let sent = 0;
@@ -345,6 +370,10 @@ async function tick() {
         if (!checkins.some((c) => c.week === w && c.by === u) && await once(key(`checkin:${u}`))) {
           sent += await deliver(u, { title: "Weekly check-in", body: "Three quick questions about the week ahead.", url: "./#us", tag: "checkin" });
         }
+      }
+      // Week ahead, on this person's day and time (Sunday 6 PM unless they change it)
+      if (p.week.on && wday(T) === Number(p.week.day) && at(p.week.time) && await once(key(`week:${u}`))) {
+        sent += await deliver(u, { title: "Your week ahead", body: weekAhead(u, T, events, bills, tasks), url: "./#calendar", tag: "week" });
       }
       // Big days, this person's chosen number of days ahead, at 9 AM (not for their own birthday)
       if (p.big.on && at(9 * 60)) {

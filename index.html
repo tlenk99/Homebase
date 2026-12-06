@@ -1836,7 +1836,7 @@ S.pushStatus=null;
 async function refreshPushStatus(){ try{ S.pushStatus=window.homebase?await window.homebase.push.status():'unsupported'; }catch(e){ S.pushStatus='unsupported'; } schedule(); }
 /* each person's alert settings, stored at alertprefs/<their id>; the alert service reads the same shape */
 const ALERT_DEFAULTS={morning:{on:true,time:'08:00'},petAm:{on:true,time:'10:00'},petPm:{on:true,time:'19:00'},
-  bills:{on:true,time:'18:00'},date:{on:true,before:120},big:{on:true,days:7},checkin:{on:true,time:'09:00'},
+  bills:{on:true,time:'18:00'},date:{on:true,before:120},big:{on:true,days:7},checkin:{on:true,time:'09:00'},week:{on:true,day:0,time:'18:00'},
   note:true,datePlanned:true,assigned:true,liked:false,quiet:{on:true,from:'22:00',to:'06:00'}};
 function mergePrefs(p){ const o=JSON.parse(JSON.stringify(ALERT_DEFAULTS));
   for(const [k,v] of Object.entries(p||{})) if(k in o) o[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...o[k],...v}:v; return o; }
@@ -1844,6 +1844,7 @@ const TIME_OPTS=[]; for(let m=0;m<1440;m+=15){ const t=`${pad(Math.floor(m/60))}
 const BEFORE_OPTS=[[60,'1 hr before'],[120,'2 hrs before'],[180,'3 hrs before'],[240,'4 hrs before']];
 const BIG_OPTS=[[1,'1 day before'],[3,'3 days before'],[7,'1 week before'],[14,'2 weeks before']];
 const CHECKIN_OPTS=['07:00','08:00','09:00','10:00','12:00','17:00','19:00'].map(t=>[t,'Mon '+fmtTime(t)]);
+const WEEK_OPTS=[[0,'16:00'],[0,'17:00'],[0,'18:00'],[0,'19:00'],[0,'20:00'],[6,'09:00'],[1,'07:00']].map(([d,t])=>[d+'-'+t,WD[d]+' '+fmtTime(t)]);
 const QUIET_OPTS=[['21:00-06:00','9 PM – 6 AM'],['22:00-06:00','10 PM – 6 AM'],['22:00-07:00','10 PM – 7 AM'],['23:00-06:00','11 PM – 6 AM'],['23:00-07:00','11 PM – 7 AM'],['00:00-07:00','12 AM – 7 AM']];
 async function openAlerts(){
   const hb=window.homebase; if(!hb) return;
@@ -1899,6 +1900,9 @@ async function openAlerts(){
       timeRow('Bills due tomorrow','Skips bills on autopay','bills')),
     group('Plans',
       row('Date night reminder','Before it starts','date',sel(BEFORE_OPTS,prefs.date.before,'Date night reminder',v=>{prefs.date.before=Number(v);save();})),
+      (()=>{ const v=`${prefs.week.day}-${prefs.week.time}`, x=sel(WEEK_OPTS,v,'Week ahead',val=>{ const [d,t]=val.split('-'); prefs.week.day=Number(d); prefs.week.time=t; save(); });
+        if(!WEEK_OPTS.some(o=>o[0]===v)) x.prepend(h('option',{value:v,text:`${WD[prefs.week.day]||'Sun'} ${fmtTime(prefs.week.time)}`})), x.value=v;
+        return row('Your week ahead','The next 7 days in one alert','week',x); })(),
       row('Big days heads-up','Birthdays and your anniversary','big',sel(BIG_OPTS,prefs.big.days,'Big days heads-up',v=>{prefs.big.days=Number(v);save();})),
       row('Weekly check-in','Until you answer','checkin',sel(CHECKIN_OPTS,prefs.checkin.time,'Weekly check-in time',v=>{prefs.checkin.time=v;save();}))),
     group(`Right away, when ${pname}…`,
