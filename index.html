@@ -1793,7 +1793,8 @@ async function openAlerts(){
     group('Quiet hours',row('Hold alerts overnight','They arrive when quiet hours end','quiet',quietSel)),
     group('iPhone extras',
       btnRow('iPhone Calendar','Plans, shifts, bills and tasks in Apple Calendar','Set up',openCalendarSync),
-      btnRow('Siri & shortcuts','"Hey Siri, Update Homebase"','Set up',openShortcuts)),
+      btnRow('Siri & shortcuts','"Hey Siri, Update Homebase"','Set up',openShortcuts),
+      btnRow("What's new",'Everything that changed in recent updates','See',openNews)),
     h('div',{class:'card'},
       h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:'Send a test alert'})),h('button',{class:'btn small',type:'button',onclick:async()=>{
         if(S.pushStatus!=='on'){ toast('Turn on alerts first'); return; }
@@ -2139,6 +2140,28 @@ function planIdea(i){ openEvent(null,{kind:'date',title:i.title,date:bestFreeEve
 
 /* ---------- sheets ---------- */
 let sheetEls=null, lastFocus=null;
+/* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
+const NEWS=[
+  {v:'2026-12-06',date:'December 6, 2026',title:'New this week',items:[['cal','Week and Day views in Calendar: see each day\'s shifts and plans as blocks, and tap a day for its timeline. Filter by person.'],
+    ['upload','Import a work schedule again: pick a photo or screenshot of your schedule and tick the shifts to add. The photo stays on your phone.']]},
+];
+function newsBody(n){ return h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+  h('p',{class:'hint',style:'margin:0',text:n.date}),
+  ...n.items.map(([ic,t])=>h('div',{class:'row',style:'padding:0;align-items:flex-start;gap:12px'},h('span',{class:'lead event'},icon(ic)),(()=>{ const i=t.indexOf(': '); return h('span',{style:'flex:1;font-size:15px;line-height:1.45'},i>0?h('b',{style:'display:block;font-size:16px',text:t.slice(0,i)}):null,i>0?t[i+2].toUpperCase()+t.slice(i+3):t); })()))); }
+async function maybeShowNews(){
+  const latest=NEWS[0]; if(!latest) return;
+  let seen=''; try{ seen=localStorage.getItem('hb-seen-news')||''; }catch(e){ return; }
+  if(seen>=latest.v) return;
+  
+  const gate=document.getElementById('auth');
+  if(document.querySelector('.sheet')||(gate&&!gate.hidden)||document.hidden) { setTimeout(maybeShowNews,4000); return; }
+  const done=()=>{ try{ localStorage.setItem('hb-seen-news',latest.v); }catch(e){} closeSheet(); };
+  shell("What's new",newsBody(latest),h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',style:'flex:1',onclick:done},'Got it')));
+  try{ localStorage.setItem('hb-seen-news',latest.v); }catch(e){}
+}
+function openNews(){
+  shell("What's new",h('div',{style:'display:flex;flex-direction:column;gap:18px'},...NEWS.map(n=>h('div',null,h('h3',{style:'margin:0 0 8px',text:n.title}),newsBody(n)))));
+}
 function closeSheet(){ if(!sheetEls) return; sheetEls.forEach(e=>e.remove()); sheetEls=null; document.removeEventListener('keydown',escClose); if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
 function escClose(e){ if(e.key==='Escape') closeSheet(); }
 function shell(title,body,foot){
@@ -2504,6 +2527,7 @@ async function boot(){
   const initial=location.hash.slice(1);
   S.tab=V[initial]?initial:'today';
   go(S.tab);
+  setTimeout(maybeShowNews,1500);
   window.addEventListener('hashchange',()=>{const t=location.hash.slice(1); if(V[t]&&t!==S.tab) go(t);});
 
   [db,user,sample]=await Promise.all([use('db'),use('user'),use('sample')]);
