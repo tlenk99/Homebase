@@ -394,7 +394,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .daypick button{border:1px solid var(--line);background:var(--surface);border-radius:10px;min-height:40px;font-weight:600;font-size:13px;color:var(--muted);padding:0}
 .daypick button[aria-pressed="true"]{background:var(--work);border-color:var(--work);color:var(--surface)}
 .shift-pick{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
-.shift-pick input{width:20px;height:20px;accent-color:var(--accent);flex:none;margin:0}
+.shift-pick input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none;margin:0}
+.shift-pick .shift-name{flex:0 0 42%;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 .free{font-size:13px;color:var(--muted)}
 .free b{color:var(--ink);font-weight:600}
 input[type=file]{font-size:14px;max-width:100%}
@@ -2189,6 +2190,7 @@ function planIdea(i){ openEvent(null,{kind:'date',title:i.title,date:bestFreeEve
 let sheetEls=null, lastFocus=null;
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 const NEWS=[
+  {v:'2026-12-06c',date:'December 6, 2026',title:'A fix',items:[['upload','Import a work schedule keeps each shift\'s name again, like Barista or Close, instead of just "Work".']]},
   {v:'2026-12-06',date:'December 6, 2026',title:'New this week',items:[['cal','Week and Day views in Calendar: see each day\'s shifts and plans as blocks, and tap a day for its timeline. Filter by person.'],
     ['check','Swipe tasks: swipe a task right to mark it done, or left to remove it. Undo is right there if you slip.'],
     ['upload','Import a work schedule again: pick a photo or screenshot of your schedule and tick the shifts to add. The photo stays on your phone.']]},
@@ -2386,7 +2388,9 @@ async function openImport(){
   const count=()=>{ const n=shifts.filter(x=>x.on).length; add.hidden=!shifts.length; add.disabled=!n; add.textContent=`Add ${n} shift${n===1?'':'s'}`; };
   const paint=()=>{ list.replaceChildren(); shifts.forEach((x,i)=>{ const cb=h('input',{type:'checkbox',id:'imp-s'+i}); cb.checked=x.on;
     cb.addEventListener('change',()=>{x.on=cb.checked;count();});
-    list.append(h('label',{class:'shift-pick',for:'imp-s'+i},cb,h('span',null,h('b',{text:fmtDate(x.date)}),` · ${fmtTime(x.start)} – ${fmtTime(x.end)}`))); }); count(); };
+    const nm=h('input',{type:'text',class:'shift-name',value:x.label||'',placeholder:'Work',maxlength:'40',autocomplete:'off','aria-label':'Shift name, '+fmtDate(x.date)});
+    nm.addEventListener('input',()=>{x.label=nm.value.trim();});
+    list.append(h('div',{class:'shift-pick'},h('label',{for:'imp-s'+i,style:'display:flex;align-items:center;gap:10px;flex:1;min-width:0'},cb,h('span',null,h('b',{text:fmtDate(x.date)}),h('br'),`${fmtTime(x.start)} – ${fmtTime(x.end)}`)),nm)); }); count(); };
   read.addEventListener('click',async()=>{
     const f=file.files&&file.files[0], text=ta.value.trim();
     if(!f&&!text){ status.textContent='Choose a photo or paste the schedule first.'; return; }
@@ -2413,7 +2417,7 @@ async function openImport(){
     const have=new Set(S.events.filter(e=>isWork(e)&&e.who===who&&(!e.repeat||e.repeat==='none')).map(e=>e.date+'|'+e.time));
     let n=0;
     for(const x of pick){ if(have.has(x.date+'|'+x.start)) continue;
-      const ok=await safe(async()=>{await col('events').add({kind:'work',title:'Work',who,repeat:'none',days:[],date:x.date,time:x.start,end:x.end,until:'',notes:'',skip:[],createdBy:S.me,createdAt:nowIso()});return true;});
+      const ok=await safe(async()=>{await col('events').add({kind:'work',title:x.label||'Work',who,repeat:'none',days:[],date:x.date,time:x.start,end:x.end,until:'',notes:'',skip:[],createdBy:S.me,createdAt:nowIso()});return true;});
       if(!ok) break; n++; }
     closeSheet(); toast(`Added ${n} shift${n===1?'':'s'} to the calendar`);
   });
