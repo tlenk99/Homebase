@@ -354,6 +354,11 @@ async function tick() {
         for (const b of bills.filter((b) => b.due === addDays(T, 1) && !b.autopay && mine(b.who))) {
           if (await once(key(`bill:${b.id}:${u}`))) sent += await deliver(u, { title: "Bill due tomorrow", body: `${b.name} · ${money(b.amount)}`, url: "./#bills", tag: `bill-${b.id}` });
         }
+        // Free trials: 2 days before the cancel-before date
+        for (const b of bills.filter((b) => b.sub && isDate(b.trialEnd) && b.trialEnd === addDays(T, 2) && mine(b.who))) {
+          const per: Record<string, string> = { weekly: " a week", biweekly: " every 2 weeks", monthly: " a month", quarterly: " every 3 months", yearly: " a year" };
+          if (await once(key(`trial:${b.id}:${u}`))) sent += await deliver(u, { title: "Free trial ends soon", body: `${b.name}: cancel before ${WD[wday(b.trialEnd)]}, ${MON[parse(b.trialEnd).m - 1]} ${parse(b.trialEnd).d}, or it becomes ${money(b.amount)}${per[b.repeat] ?? ""}`, url: "./#bills", tag: `trial-${b.id}` });
+        }
       }
       // Date night, this person's chosen time before it (or 3 PM if no time is set)
       if (p.date.on) {
