@@ -165,7 +165,7 @@ button{cursor:pointer}
 
 /* rows */
 .row{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:56px;border-top:1px solid var(--line)}
-.card>.row:first-child,.card>.group-label+.row{border-top:0}
+.card>.row:first-child,.card>.group-label+.row,.card>.swipe:first-child,.card>.group-label+.swipe{border-top:0}
 .row-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;padding:4px 0;text-align:left}
 .row-title{font-weight:500;overflow-wrap:anywhere}
 .row-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--muted);align-items:center}
@@ -246,6 +246,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .toolbar .seg{flex:1;min-width:220px}
 
+.swipe{position:relative;overflow:hidden;border-top:1px solid var(--line)}
+.swipe>.row{position:relative;background:var(--surface);touch-action:pan-y;border-top:0}
+.swipe-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-weight:600;color:#fff}
+.swipe-bg span{display:flex;align-items:center;gap:6px;opacity:0}.swipe-bg svg{width:18px;height:18px}
+.swipe.r .swipe-bg{background:var(--accent)}.swipe.r .sw-done{opacity:1}
+.swipe.l .swipe-bg{background:var(--bad,#c0392b)}.swipe.l .sw-del{opacity:1}
 /* calendar */
 /* week and day views */
 .wk-head{display:flex;align-items:center;gap:8px;padding:12px 10px 6px}
@@ -619,6 +625,7 @@ const ICONS = {
   rain:'<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 6.1 4.5 4.5 0 0 0 7 15z"/><path d="m8 18-1 3M12 18l-1 3M16 18l-1 3"/>',
   storm:'<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 6.1 4.5 4.5 0 0 0 7 15z"/><path d="m12 15-2 3.5h4L12 22"/>',
   snow:'<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 6.1 4.5 4.5 0 0 0 7 15z"/><path d="M8 19h.01M12 19h.01M16 19h.01M10 22h.01M14 22h.01"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   cake:'<path d="M4 21V12a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9M2 21h20M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0M12 10V7M12 4.5v.01"/>',
 };
 function icon(name,filled){ const s=document.createElement('span'); s.style.display='contents';
@@ -853,9 +860,34 @@ function taskRow(t,opts={}){
   if(t.repeat&&t.repeat!=='none') meta.push(h('span',{class:'rep'},icon('repeat'),REPEAT_LABEL[t.repeat]));
   if(t.list!=='grocery'&&t.who) meta.push(whoChip(t.who));
   if(t.list==='grocery'&&!t.done&&t.createdBy&&t.createdBy!==S.me) meta.push(h('span',{text:`Added by ${whoName(t.createdBy)}`}));
-  return h('div',{class:'row'+(t.done?' is-done':'')},
+  const row=h('div',{class:'row'+(t.done?' is-done':'')},
     h('button',{class:'check'+(t.done?' on':''),'aria-label':t.done?`Mark "${t.title}" not done`:`Mark "${t.title}" done`,disabled:!S.canWrite,onclick:()=>toggleTask(t)},icon('check')),
     h('button',{class:'row-main',onclick:()=>openTask(t)},h('span',{class:'row-title',text:t.title}),meta.length?h('span',{class:'row-meta'},meta):null));
+  return t.list!=='grocery'&&!t.done&&S.canWrite&&db?swipeable(row,t):row;
+}
+/* SWIPE a task: right marks it done, left removes it; both can be undone. The check circle still works. */
+function swipeable(row,t){
+  const wrap=h('div',{class:'swipe'},h('div',{class:'swipe-bg'},h('span',{class:'sw-done'},icon('check'),'Done'),h('span',{class:'sw-del'},'Remove',icon('trash'))),row);
+  let x0=0,y0=0,dx=0,on=false,locked=false,id=null;
+  const reset=()=>{ row.style.transition='transform .2s'; row.style.transform=''; wrap.classList.remove('l','r'); };
+  row.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&e.button!==0) return; x0=e.clientX; y0=e.clientY; dx=0; on=true; locked=false; id=e.pointerId; row.style.transition='none'; });
+  row.addEventListener('pointermove',e=>{ if(!on||e.pointerId!==id) return; const mx=e.clientX-x0, my=e.clientY-y0;
+    if(!locked){ if(Math.abs(my)>10&&Math.abs(my)>Math.abs(mx)){ on=false; return; } if(Math.abs(mx)<10) return; locked=true; try{ row.setPointerCapture(id); }catch(err){} }
+    dx=mx; row.style.transform=`translateX(${dx}px)`; wrap.classList.toggle('r',dx>0); wrap.classList.toggle('l',dx<0); });
+  const end=async()=>{ if(!on) return; on=false; const w=row.offsetWidth||300;
+    if(!locked){ return; }
+    row.addEventListener('click',ev=>{ ev.stopPropagation(); ev.preventDefault(); },{capture:true,once:true});
+    if(dx>w*0.35){ row.style.transition='transform .2s'; row.style.transform=`translateX(${w}px)`; await toggleTask(t); }
+    else if(dx<-w*0.35){ row.style.transition='transform .2s'; row.style.transform=`translateX(${-w}px)`; await removeTask(t); }
+    else reset(); };
+  row.addEventListener('pointerup',end); row.addEventListener('pointercancel',()=>{ if(on){ on=false; reset(); } });
+  return wrap;
+}
+async function removeTask(t){
+  if(!S.canWrite||!db) return;
+  const {id,...data}=t, r=ref('tasks',id);
+  const ok=await safe(async()=>{ await r.delete(); return true; });
+  if(ok) toast(`Removed "${t.title}"`,'Undo',()=>safe(()=>r.set(data)));
 }
 function billRow(b,date,opts={}){
   const T=today(); const d=date||b.due; const meta=[];
