@@ -2672,6 +2672,8 @@ async function openImport(){
     }catch(err){ console.warn('Schedule reader',err);
       status.textContent=navigator.onLine===false?'The reader needs a connection the first time. Try again with signal.':"Couldn't read that picture. Try a screenshot or paste the text."; }
     read.disabled=false; paint();
+    // the found shifts sit below the photo: bring them into view so they can be checked before adding
+    if(shifts.length) requestAnimationFrame(()=>status.scrollIntoView({behavior:'smooth',block:'start'}));
   });
   add.addEventListener('click',async()=>{
     const who=whoSel.value, pick=shifts.filter(x=>x.on); add.disabled=true;
