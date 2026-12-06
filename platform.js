@@ -500,6 +500,13 @@ function b64ToBytes(s) {
 let swReg = null;
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(e => console.warn('Service worker failed', e));
+  // Updates: look for a new version whenever the app comes back to the screen, and if one takes over
+  // in the first seconds after opening, reload once so the newest version shows right away.
+  const swBoot = Date.now(), swHad = !!navigator.serviceWorker.controller; let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swHad && !swReloaded && Date.now() - swBoot < 15000) { swReloaded = true; location.reload(); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && swReg) swReg.update().catch(() => {}); });
 }
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const push = {
