@@ -374,6 +374,35 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .field{display:flex;flex-direction:column;gap:5px}
 .field-label{font-size:13px;font-weight:600;color:var(--muted)}
 .hint{font-size:12px;color:var(--muted)}
+.sub-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:14px 14px 12px}
+.sub-total b{font-size:26px;font-variant-numeric:tabular-nums}.sub-total div span{color:var(--muted);font-size:14px}.sub-total>span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.lead.sub{background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:15px}
+.lead.trial{background:color-mix(in srgb,var(--warn) 22%,var(--surface));color:var(--warn);font-weight:800}
+.sub-trial{width:100%;background:var(--warn-soft);border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.trial-by{color:var(--warn);font-weight:600;font-size:14px}
+.sub-price{display:flex;align-items:center;gap:2px;color:var(--muted);font-size:14px}
+.sheet .sub-price{flex:none}.sheet .sub-price input.sub-amt{width:76px;min-width:0;flex:none;padding:6px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;text-align:right}
+.sub-amt:disabled{opacity:.5}
+.tip-card{padding:12px 14px}.tip-card p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.hab-row{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 14px;border-bottom:1px solid var(--line)}
+.hab-row:last-child{border-bottom:0}
+.hab-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.hab-main b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.hab-dots{display:flex;gap:3px;flex:0 0 auto}
+.hab-dot{width:23px;height:23px;border-radius:50%;border:0;padding:0;background:var(--line);display:grid;place-items:center;cursor:pointer}
+.hab-dot span{font-size:9px;font-weight:700;color:var(--muted)}
+.hab-dot.on{background:var(--accent)}.hab-dot.on span{color:var(--accent-ink)}
+.hab-dot.today{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--accent)}
+.hab-dot:disabled{cursor:default;opacity:.55}.hab-dot.on:disabled{opacity:1}
+.mood-row{display:flex;justify-content:space-between;gap:4px;padding:12px 10px}
+.mood{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.mood i{width:46px;height:46px;border-radius:50%;display:block;box-shadow:0 0 0 2.5px transparent;transition:box-shadow .15s}
+.mood.on i{box-shadow:0 0 0 3px var(--ink)}.mood.on span{color:var(--ink);font-weight:600}
+.hab-card{padding:12px 14px}
+.hab-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:2px}
+.hab-grid i{aspect-ratio:1;border-radius:2px;background:var(--line)}
+.hab-grid .lv1{background:color-mix(in srgb,var(--accent) 28%,var(--surface))}.hab-grid .lv2{background:color-mix(in srgb,var(--accent) 52%,var(--surface))}
+.hab-grid .lv3{background:color-mix(in srgb,var(--accent) 76%,var(--surface))}.hab-grid .lv4{background:var(--accent)}.hab-grid .lv-1{visibility:hidden}
 .field-toggle{flex-direction:row;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px;gap:12px}
 .switch{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:var(--surface-2);position:relative;flex:none;border:1px solid var(--line);transition:background .15s}
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
@@ -714,7 +743,7 @@ const ordinal=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||
 function nextWeekday(target){const T=today();let d=(target-wday(T)+7)%7; if(d===0)d=7; return addDays(T,d);}
 
 /* ---------- state ---------- */
-const S={gstats:null,gstatsExists:false,uiprefs:null,calListDays:60,tab:'today',events:[],tasks:[],bills:[],ideas:[],notes:[],members:[],mine:[],checkins:[],activity:[],pet:[],memories:[],yearAgo:[],memAll:false,
+const S={gstats:null,gstatsExists:false,uiprefs:null,calListDays:60,tab:'today',events:[],tasks:[],bills:[],ideas:[],notes:[],members:[],mine:[],habits:[],moods:[],checkins:[],activity:[],pet:[],memories:[],yearAgo:[],memAll:false,
   me:null,canWrite:true,status:'loading',profiles:{},listTab:'todo',listFilter:'all',
   cal:null,pickId:null,suggestions:[],aiMsg:''};
 let db=null,user=null,sample=null;
@@ -1378,9 +1407,11 @@ V.bills={
   update(){
     const T=today(), s=this.slot; s.replaceChildren();
     s.append(h('div',{class:'section'},billStats()));
-    const active=S.bills.filter(b=>isDate(b.due)).sort((a,b)=>a.due.localeCompare(b.due));
-    const late=active.filter(b=>b.due<T), soon=active.filter(b=>b.due>=T&&dn(b.due)-dn(T)<=14), later=active.filter(b=>dn(b.due)-dn(T)>14);
-    if(!S.bills.length){ s.append(section('Your bills',emptyCard('No bills yet.','Add rent, utilities, insurance, subscriptions and card payments with +. Each one rolls to its next due date when you mark it paid.'))); return; }
+    // subscriptions have their own section; late ones also show under Late
+    const active=S.bills.filter(b=>isDate(b.due)).sort((a,b)=>a.due.localeCompare(b.due)), plain=active.filter(b=>!b.sub);
+    const late=active.filter(b=>b.due<T), soon=plain.filter(b=>b.due>=T&&dn(b.due)-dn(T)<=14), later=plain.filter(b=>dn(b.due)-dn(T)>14);
+    if(!S.bills.length){ s.append(section('Your bills',emptyCard('No bills yet.','Add rent, utilities, insurance and card payments with +. Each one rolls to its next due date when you mark it paid.')),subsSection()); return; }
+    s.append(subsSection());
     if(late.length) s.append(section('Late',h('div',{class:'alert-card'},late.map(b=>billRow(b)))));
     if(soon.length) s.append(section('Next 2 weeks',h('div',{class:'card'},soon.map(b=>billRow(b)))));
     if(later.length) s.append(section('Later',h('div',{class:'card'},later.map(b=>billRow(b,null,{pay:false})))));
@@ -1394,9 +1425,126 @@ V.bills={
 };
 
 /* US */
+/* SUBSCRIPTIONS: bills marked sub:true, with a monthly total. A free trial keeps trialEnd (cancel before); the alert comes 2 days before.
+   Quick pick fills in common services; usual prices are a starting point and each person checks their own. */
+const QUICK_SUBS=[['Netflix','Standard',19.99,'#d6453d'],['Spotify','Premium',12.99,'#1f9d55'],['Disney+','Premium',21.49,'#2a59c4'],['Hulu','With ads',11.99,'#1a9e6e'],
+  ['HBO Max','Standard',18.49,'#5b3fc4'],['Peacock','Premium',10.99,'#333'],['Paramount+','Premium',13.99,'#2c6bd8'],['YouTube Premium','Individual',13.99,'#d6453d'],
+  ['Amazon Prime','Monthly',14.99,'#e08a00'],['Audible','Premium Plus',14.95,'#e08a00'],['Xbox Game Pass','Ultimate',29.99,'#1f8a3b'],['PlayStation Plus','Essential',9.99,'#2a59c4'],
+  ['Microsoft 365','Personal',9.99,'#d65a1f'],['Google One','100 GB',1.99,'#2c6bd8'],['Duolingo','Super',12.99,'#4a9c1f'],['Gym','Membership',30,'#0E7469']];
+const PER_WORD={weekly:'a week',biweekly:'every 2 weeks',monthly:'a month',quarterly:'every 3 months',yearly:'a year',daily:'a day'};
+const trialOn=b=>!!b.sub&&isDate(b.trialEnd)&&b.trialEnd>=today();
+const shortDate=d=>{ const p=parse(d); return `${MON[p.m-1]} ${p.d}`; };
+function subLetter(b){ const q=QUICK_SUBS.find(x=>x[0]===b.name); return h('span',{class:'lead sub',style:q?`background:color-mix(in srgb,${q[3]} 16%,var(--surface));color:${q[3]}`:''},(b.name||'?').trim().charAt(0).toUpperCase()); }
+function subsSection(){
+  const subs=S.bills.filter(b=>b.sub);
+  const add=S.canWrite?h('button',{class:'link',onclick:()=>openSubPick()},'+ Subscription'):null;
+  if(!subs.length) return section('Subscriptions',h('div',{class:'card'},h('div',{class:'empty'},h('strong',{text:'Track what you subscribe to.'}),'Pick from common services, or mark a bill as a subscription. You\'ll see what they cost a month and a year.'),
+    S.canWrite?h('div',{class:'btn-row',style:'padding:0 14px 14px'},h('button',{class:'btn small primary',onclick:()=>openSubPick()},'Add subscriptions')):null),add);
+  const T=today(), paying=subs.filter(b=>!trialOn(b)&&b.repeat&&b.repeat!=='none');
+  const mo=paying.reduce((n,b)=>n+(Number(b.amount)||0)*(PER_MONTH[b.repeat]||0),0);
+  const rows=[h('div',{class:'sub-total'},h('div',null,h('b',{text:money(mo)}),h('span',{text:' a month'})),h('span',{text:money(mo*12)+' a year'}))];
+  for(const b of subs.filter(trialOn).sort((a,c)=>a.trialEnd.localeCompare(c.trialEnd)))
+    rows.push(h('button',{class:'row sub-trial',type:'button',onclick:()=>openBill(b)},h('span',{class:'lead trial'},'!'),
+      h('span',{class:'row-main'},h('span',{class:'row-title',text:b.name+' free trial'}),h('span',{class:'trial-by',text:'Cancel before '+fmtDate(b.trialEnd)}),
+        h('span',{class:'row-meta'},h('span',{text:`then ${money(b.amount)} ${PER_WORD[b.repeat]||''}`.trim()})))));
+  for(const b of subs.filter(b=>!trialOn(b)).sort((a,c)=>String(a.due||'9').localeCompare(String(c.due||'9')))){
+    const meta=[]; if(isDate(b.due)) meta.push(h('span',{class:b.due<T?'late':'',text:b.due<T?`Due ${rel(b.due).toLowerCase()}`:'Renews '+shortDate(b.due)}));
+    if(b.autopay) meta.push(h('span',{class:'pill'},'Autopay'));
+    const canPay=S.canWrite&&isDate(b.due)&&!b.autopay&&dn(b.due)-dn(T)<=3;
+    rows.push(h('div',{class:'row'},subLetter(b),h('button',{class:'row-main',onclick:()=>openBill(b)},h('span',{class:'row-title',text:b.name}),h('span',{class:'row-meta'},meta)),
+      h('span',{class:'amount',text:money(b.amount)}),canPay?h('button',{class:'btn small',onclick:e=>payTap(e.currentTarget,b),'aria-label':`Mark ${b.name} paid`},'Pay'):null));
+  }
+  return section('Subscriptions',h('div',{class:'card'},rows),add);
+}
+/** Add subscriptions: tick common services (price filled in, change it if yours differs), or mark bills you already have. */
+function openSubPick(){
+  if(!db||!S.canWrite){ toast('Sign in to make changes.'); return; }
+  const have=new Set(S.bills.map(b=>String(b.name||'').toLowerCase()));
+  const picked=new Map();
+  const count=h('span'); const save=h('button',{class:'btn primary',type:'button',disabled:true},count);
+  const paint=()=>{ const n=picked.size; count.textContent=n?`Add ${n} subscription${n>1?'s':''}`:'Tick the ones you have'; save.disabled=!n; };
+  const qrow=([name,plan,price,color])=>{
+    const on=have.has(name.toLowerCase());
+    const amt=h('input',{type:'number',class:'sub-amt',step:'0.01',min:'0',inputmode:'decimal',value:String(price),'aria-label':name+' price',disabled:on});
+    const chk=h('button',{type:'button',class:'check','aria-pressed':'false','aria-label':'Add '+name,disabled:on},icon('check'));
+    const toggle=()=>{ if(on) return; const was=picked.has(name); if(was) picked.delete(name); else picked.set(name,{name,amt}); chk.classList.toggle('on',!was); chk.setAttribute('aria-pressed',String(!was)); paint(); };
+    chk.addEventListener('click',toggle);
+    return h('div',{class:'row'},chk,h('span',{class:'lead sub',style:`background:color-mix(in srgb,${color} 16%,var(--surface));color:${color}`},name.charAt(0)),
+      h('button',{type:'button',class:'row-main',onclick:toggle},h('span',{class:'row-title',text:name}),h('span',{class:'row-meta'},h('span',{text:on?'Already in Bills':plan+' · usual price'}))),
+      h('label',{class:'sub-price'},'$',amt));
+  };
+  const mark=S.bills.filter(b=>!b.sub&&b.repeat&&b.repeat!=='none');
+  const markRows=mark.map(b=>{ const btn=h('button',{class:'btn small',type:'button'},'Mark');
+    btn.addEventListener('click',async()=>{ btn.disabled=true; try{ await ref('bills',b.id).update({sub:true}); btn.replaceChildren(icon('check'),'Done'); }catch(e){ toast(errText(e)); btn.disabled=false; } });
+    return h('div',{class:'row'},h('span',{class:'lead bill'},icon('bill')),h('span',{class:'row-main'},h('span',{class:'row-title',text:b.name}),h('span',{class:'row-meta'},h('span',{text:`${money(b.amount)} ${PER_WORD[b.repeat]||''}`}))),btn); });
+  save.addEventListener('click',async()=>{ save.disabled=true; const T=today();
+    try{ for(const {name,amt} of picked.values()){ const due=addDays(T,30);
+        await col('bills').add({name,amount:Math.max(0,Number(amt.value)||0),due,anchor:due,repeat:'monthly',autopay:true,who:'both',sub:true,trialEnd:'',notes:'',paid:false,history:[],createdBy:S.me,createdAt:nowIso()}); }
+      closeSheet(); toast(picked.size>1?'Subscriptions added':'Subscription added'); }catch(e){ toast(errText(e)); save.disabled=false; } });
+  paint();
+  const body=h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('p',{class:'hint',style:'margin:0;font-size:14px',text:'Tick what you pay for. The price is the usual one; change it if yours is different. Next charge is set a month from today, and you can change it after.'}),
+    h('div',{class:'card'},QUICK_SUBS.map(qrow)),
+    mark.length?h('div',null,h('h3',{class:'agroup',text:'Already in your bills?'}),h('div',{class:'card'},markRows)):null,
+    h('div',{class:'card tip-card'},h('b',{text:'Not sure what you pay for?'}),
+      h('p',{text:'iPhone: open Settings, tap your name at the top, then Subscriptions. It lists the apps and services you pay for through your phone.'}),
+      h('p',{text:'Also look at your card or bank app for charges that come every month.'})),
+    h('button',{class:'btn',type:'button',onclick:()=>{ closeSheet(); openBill(null,{sub:true}); }},icon('plus'),'Something else'));
+  shell('Add subscriptions',body,h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Cancel'),save));
+}
+
+/* HABITS AND MOOD: private to each person (data/users/<me>/me/...), at the top of Us. */
+const MOODS=[[1,'Rough','#f2b3a8'],[2,'Meh','#f5d3a0'],[3,'Okay','#e9e3b5'],[4,'Good','#a9dccb'],[5,'Great','#6fc4a6']];
+const habitColl=()=>db.collection('data/users/'+S.me+'/me/habits');
+const moodColl=()=>db.collection('data/users/'+S.me+'/me/mood');
+function habitStreak(hb){ const d=new Set(hb.done||[]); let t=today(); if(!d.has(t)) t=addDays(t,-1); let n=0; while(d.has(t)&&n<400){ n++; t=addDays(t,-1); } return n; }
+function habitList(){ return [...(S.habits||[])].sort((a,b)=>(a.sort||0)-(b.sort||0)||String(a.created||'').localeCompare(String(b.created||''))); }
+function habitsSection(){
+  if(!S.me||!db) return '';
+  const T=today(), ws=addDays(T,-wday(T)), wk=[...Array(7)].map((_,i)=>addDays(ws,i)), list=habitList();
+  const toggle=async(hb,d)=>{ if(!S.canWrite) return; const set=new Set(hb.done||[]); if(set.has(d)) set.delete(d); else set.add(d);
+    const keep=addDays(T,-200); try{ await habitColl().doc(hb.id).update({done:[...set].filter(x=>x>=keep).sort()}); }catch(e){ toast(errText(e)); } };
+  const rows=list.map(hb=>{ const done=new Set(hb.done||[]), n=wk.filter(d=>done.has(d)).length, st=habitStreak(hb);
+    const sub=hb.goal&&hb.goal<7?`${n} of ${hb.goal} this week`:st>=2?`${st}-day streak`:n?`${n} this week`:'Tap a dot when you do it';
+    return h('div',{class:'hab-row'},
+      h('button',{class:'hab-main',type:'button',onclick:()=>openHabit(hb)},h('b',{text:hb.name}),h('span',{class:'hint',text:sub})),
+      h('div',{class:'hab-dots',role:'group','aria-label':hb.name+', this week'},wk.map(d=>h('button',{type:'button',class:'hab-dot'+(done.has(d)?' on':'')+(d===T?' today':''),
+        disabled:d>T||!S.canWrite,'aria-pressed':String(done.has(d)),'aria-label':WDL[wday(d)]+(done.has(d)?', done':''),onclick:()=>toggle(hb,d)},h('span',{text:WD[wday(d)][0]}))))); });
+  const habCard=list.length?h('div',{class:'card'},rows):emptyCard('Start a habit.','Gym, reading, a walk, anything. Tap a dot each day you do it and watch the streak grow.');
+  // mood for today
+  const todayMood=(S.moods||[]).find(m=>m.id===T);
+  const setMood=async v=>{ if(!S.canWrite) return; try{ if(todayMood&&todayMood.m===v) await moodColl().doc(T).delete(); else await moodColl().doc(T).set({m:v,date:T,at:nowIso()}); }catch(e){ toast(errText(e)); } };
+  const moodCard=h('div',{class:'card mood-row',role:'group','aria-label':'How was today?'},MOODS.map(([v,l,c])=>h('button',{type:'button',class:'mood'+(todayMood&&todayMood.m===v?' on':''),'aria-pressed':String(!!(todayMood&&todayMood.m===v)),disabled:!S.canWrite,onclick:()=>setMood(v)},
+    h('i',{style:`background:${c}`}),h('span',{text:l}))));
+  // six months: one square a day, darker when more habits were done
+  const cnt={}; for(const hb of list) for(const d of hb.done||[]) cnt[d]=(cnt[d]||0)+1;
+  const start=addDays(ws,-25*7), grid=h('div',{class:'hab-grid','aria-hidden':'true'}), tot=Math.max(1,list.length);
+  for(let i=0;i<26*7;i++){ const d=addDays(start,i); const f=(cnt[d]||0)/tot; const lv=d>T?-1:f===0?0:f<.34?1:f<.67?2:f<1?3:4;
+    grid.append(h('i',{class:'lv'+lv,title:d})); }
+  const out=h('div');
+  out.append(section('Habits this week',habCard,S.canWrite?h('button',{class:'link',onclick:()=>openHabit(null)},'+ Habit'):null),
+    section('How was today?',moodCard),
+    list.length?section('Your last 6 months',h('div',{class:'card hab-card'},grid,h('p',{class:'hint',style:'margin:8px 0 0',text:'Each square is a day; darker means more habits done.'}))):'',
+    h('p',{class:'private-tag',style:'margin:6px 4px 0'},icon('lock'),'Only you can see your habits and mood.'));
+  return out;
+}
+function openHabit(hb){
+  if(!S.me){ toast('Sign in to keep habits.'); return; }
+  const isNew=!hb, hc=habitColl();
+  openForm({title:isNew?'New habit':'Edit habit',values:hb?{name:hb.name,goal:String(hb.goal||7)}:{goal:'7'},
+    fields:[{key:'name',label:'Habit',required:true,placeholder:'Gym, read 20 minutes, stretch…'},
+      {key:'goal',type:'select',label:'How often',options:[['7','Every day'],['6','6 times a week'],['5','5 times a week'],['4','4 times a week'],['3','3 times a week'],['2','2 times a week'],['1','Once a week']]}],
+    extra:h('p',{class:'private-tag'},icon('lock'),'Only you can see this.'),
+    onSave:async x=>{ const data={name:String(x.name).trim().slice(0,60),goal:Math.min(7,Math.max(1,parseInt(x.goal,10)||7))};
+      if(isNew){ if((S.habits||[]).length>=12) throw new Error('You can have up to 12 habits.'); await hc.add({...data,done:[],sort:(S.habits||[]).length,created:nowIso()}); }
+      else await hc.doc(hb.id).update(data); },
+    onDelete:isNew?null:()=>hc.doc(hb.id).delete()});
+}
+
 V.us={
   mount(root){
     root.append(h('div',{class:'hero'},h('h1',{text:'Us'}),h('p',{text:'Big days, date nights, and notes for each other.'})));
+    this.hab=h('div'); root.append(this.hab);
     this.big=h('div'); this.dates=h('div'); this.mem=h('div'); this.check=h('div'); root.append(this.big,this.dates,this.mem,this.check);
     // ideas card with static AI controls
     this.ideas=h('div'); this.sugg=h('div');
@@ -1414,6 +1562,7 @@ V.us={
     this.priv=h('div'); root.append(this.priv);
   },
   update(){
+    this.hab.replaceChildren(habitsSection());
     const big=bigDays();
     this.big.replaceChildren(section('Big days',big.length?h('div',{class:'card'},big.map(bigDayRow)):emptyCard('Add your big days.','Birthdays and your anniversary count down here and show on the calendar every year.'),
       S.canWrite?h('button',{class:'link',onclick:()=>openEvent(null,{kind:'birthday',repeat:'yearly'})},'+ Big day'):null));
@@ -1768,7 +1917,7 @@ S.pushStatus=null;
 async function refreshPushStatus(){ try{ S.pushStatus=window.homebase?await window.homebase.push.status():'unsupported'; }catch(e){ S.pushStatus='unsupported'; } schedule(); }
 /* each person's alert settings, stored at alertprefs/<their id>; the alert service reads the same shape */
 const ALERT_DEFAULTS={morning:{on:true,time:'08:00'},petAm:{on:true,time:'10:00'},petPm:{on:true,time:'19:00'},
-  bills:{on:true,time:'18:00'},date:{on:true,before:120},big:{on:true,days:7},checkin:{on:true,time:'09:00'},
+  bills:{on:true,time:'18:00'},date:{on:true,before:120},big:{on:true,days:7},checkin:{on:true,time:'09:00'},week:{on:true,day:0,time:'18:00'},
   note:true,datePlanned:true,assigned:true,liked:false,quiet:{on:true,from:'22:00',to:'06:00'}};
 function mergePrefs(p){ const o=JSON.parse(JSON.stringify(ALERT_DEFAULTS));
   for(const [k,v] of Object.entries(p||{})) if(k in o) o[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...o[k],...v}:v; return o; }
@@ -1776,6 +1925,7 @@ const TIME_OPTS=[]; for(let m=0;m<1440;m+=15){ const t=`${pad(Math.floor(m/60))}
 const BEFORE_OPTS=[[60,'1 hr before'],[120,'2 hrs before'],[180,'3 hrs before'],[240,'4 hrs before']];
 const BIG_OPTS=[[1,'1 day before'],[3,'3 days before'],[7,'1 week before'],[14,'2 weeks before']];
 const CHECKIN_OPTS=['07:00','08:00','09:00','10:00','12:00','17:00','19:00'].map(t=>[t,'Mon '+fmtTime(t)]);
+const WEEK_OPTS=[[0,'16:00'],[0,'17:00'],[0,'18:00'],[0,'19:00'],[0,'20:00'],[6,'09:00'],[1,'07:00']].map(([d,t])=>[d+'-'+t,WD[d]+' '+fmtTime(t)]);
 const QUIET_OPTS=[['21:00-06:00','9 PM – 6 AM'],['22:00-06:00','10 PM – 6 AM'],['22:00-07:00','10 PM – 7 AM'],['23:00-06:00','11 PM – 6 AM'],['23:00-07:00','11 PM – 7 AM'],['00:00-07:00','12 AM – 7 AM']];
 async function openAlerts(){
   const hb=window.homebase; if(!hb) return;
@@ -1831,6 +1981,9 @@ async function openAlerts(){
       timeRow('Bills due tomorrow','Skips bills on autopay','bills')),
     group('Plans',
       row('Date night reminder','Before it starts','date',sel(BEFORE_OPTS,prefs.date.before,'Date night reminder',v=>{prefs.date.before=Number(v);save();})),
+      (()=>{ const v=`${prefs.week.day}-${prefs.week.time}`, x=sel(WEEK_OPTS,v,'Week ahead',val=>{ const [d,t]=val.split('-'); prefs.week.day=Number(d); prefs.week.time=t; save(); });
+        if(!WEEK_OPTS.some(o=>o[0]===v)) x.prepend(h('option',{value:v,text:`${WD[prefs.week.day]||'Sun'} ${fmtTime(prefs.week.time)}`})), x.value=v;
+        return row('Your week ahead','The next 7 days in one alert','week',x); })(),
       row('Big days heads-up','Birthdays and your anniversary','big',sel(BIG_OPTS,prefs.big.days,'Big days heads-up',v=>{prefs.big.days=Number(v);save();})),
       row('Weekly check-in','Until you answer','checkin',sel(CHECKIN_OPTS,prefs.checkin.time,'Weekly check-in time',v=>{prefs.checkin.time=v;save();}))),
     group(`Right away, when ${pname}…`,
@@ -2191,6 +2344,9 @@ let sheetEls=null, lastFocus=null;
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 const NEWS=[
   {v:'2026-12-06c',date:'December 6, 2026',title:'A fix',items:[['upload','Import a work schedule keeps each shift\'s name again, like Barista or Close, instead of just "Work".']]},
+  {v:'2026-12-06b',date:'December 6, 2026',title:'Also new today',items:[['check','Habits and mood: tap a dot each day you do a habit, pick how your day went, and see your last 6 months. Only you can see yours. At the top of the Us tab.'],
+    ['bell','Your week ahead: one alert on Sunday at 6 PM with your shifts, plans, bills and big days for the next 7 days. Change the time in Alerts.'],
+    ['bill','Subscriptions: see what your subscriptions cost a month and a year, in Bills. Tick common services to add them, or mark a bill you already have. Free trials get a reminder 2 days before you need to cancel.']]},
   {v:'2026-12-06',date:'December 6, 2026',title:'New this week',items:[['cal','Week and Day views in Calendar: see each day\'s shifts and plans as blocks, and tap a day for its timeline. Filter by person.'],
     ['check','Swipe tasks: swipe a task right to mark it done, or left to remove it. Undo is right there if you slip.'],
     ['upload','Import a work schedule again: pick a photo or screenshot of your schedule and tick the shifts to add. The photo stays on your phone.']]},
@@ -2431,6 +2587,7 @@ async function openImport(){
 }
 function openBill(b,preset={}){
   const isNew=!b; const v=b?{...b}:{repeat:'monthly',who:'both',due:today(),autopay:false,amount:'',...preset};
+  v.trial=trialOn(v); if(!isDate(v.trialEnd)||!v.trial) v.trialEnd=addDays(today(),7);
   const hist=b&&b.history&&b.history.length?h('div',{class:'history'},h('div',{class:'field-label',style:'border:0;padding:0 0 4px',text:'Payment history'}),
     b.history.slice(0,12).map(p=>h('div',null,h('span',{text:`${fmtDate(p.paidOn)}${p.by==='autopay'?' · autopay':p.by?' · '+whoName(p.by):''}`}),h('span',{text:money(p.amount)})))):null;
   openForm({title:isNew?'New bill':'Edit bill',values:v,
@@ -2440,11 +2597,16 @@ function openBill(b,preset={}){
       {key:'due',type:'date',label:'Next due',required:true},
       {key:'repeat',type:'select',label:'Repeats',options:BILL_REPEAT_OPTS},
       {key:'autopay',type:'toggle',label:'On autopay',hint:'Marks itself paid on the due date.'},
+      {key:'sub',type:'toggle',label:'Subscription',hint:'Listed under Subscriptions with a monthly total.'},
+      {key:'trial',type:'toggle',label:'Free trial',showIf:x=>!!x.sub},
+      {key:'trialEnd',type:'date',label:'Cancel before',hint:"You'll get an alert 2 days before.",showIf:x=>!!x.sub&&!!x.trial},
       {key:'who',type:'who',label:'Who pays'},
       {key:'notes',type:'textarea',label:'How to pay',placeholder:'Website, last 4 of the account…',hint:"Don't store passwords or full account numbers here."}],
     extra:hist,
     onSave:async x=>{
       const data={name:x.name.slice(0,200),amount:Math.max(0,Number(x.amount)||0),due:x.due,repeat:x.repeat||'monthly',autopay:!!x.autopay,who:x.who||'both',notes:(x.notes||'').slice(0,2000)};
+      data.sub=!!x.sub; data.trialEnd=x.sub&&x.trial?x.trialEnd:'';
+      if(data.trialEnd&&!isDate(data.trialEnd)) throw new Error('Pick the date to cancel by.');
       if(isNew||data.due!==b.due||data.repeat!==b.repeat){ data.anchor=data.due; data.paid=false; }
       if(isNew){ await col('bills').add({...data,history:[],createdBy:S.me,createdAt:nowIso()}); toast('Bill added'); }
       else await ref('bills',b.id).update(data);
@@ -2604,6 +2766,8 @@ async function boot(){
   if(S.me) db.doc('uiprefs/'+S.me).onSnapshot(d=>{S.uiprefs=d.exists?d.data():null; schedule();},()=>{});
   if(S.me){
     watch('data/users/'+S.me,'mine');
+    watch('data/users/'+S.me+'/me/habits','habits');
+    db.collection('data/users/'+S.me+'/me/mood').where('date','>=',addDays(today(),-30)).onSnapshot(snap=>{S.moods=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
     const T0=today();
     db.collection('activity').where('week','>=',weekOf(addDays(T0,-7))).onSnapshot(snap=>{S.activity=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
     db.collection('memories').orderBy('date','desc').limit(80).onSnapshot(snap=>{S.memories=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
