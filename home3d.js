@@ -211,7 +211,8 @@ export function mount3d(host, opts) {
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
-  controls.maxPolarAngle = Math.PI * 0.46;
+  controls.maxPolarAngle = 1.15;      // never down at floor level
+  controls.minPolarAngle = 0;
   controls.minDistance = 3;
   controls.maxDistance = 40;
   let dirty = true;
@@ -739,6 +740,7 @@ export function mount3d(host, opts) {
     return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
   }
   let tween = null;
+  const TOP = { polar: 0.001, azimuth: 0 };      // Edit layout: straight from above
   /** Camera spot that fits the given box (corners projected, then centred and scaled, a few rounds). */
   function fit(box, angle, margin = 0.93) {
     const cam = camera.clone();
@@ -761,8 +763,8 @@ export function mount3d(host, opts) {
     dist = clamp(dist, 3, 40);
     return { target, pos: new THREE.Vector3().setFromSphericalCoords(dist, angle.polar, angle.azimuth).add(target) };
   }
-  function frame(animate = true, angle = { polar: 0.9, azimuth: -0.3 }) {
-    const { target, pos } = fit(bounds(), angle);
+  function frame(animate = true, angle = editing ? TOP : { polar: 0.9, azimuth: -0.3 }) {
+    const { target, pos } = fit(bounds(), angle, angle === TOP ? 0.78 : 0.93);   // room for the buttons above and below
     if (!animate) { camera.position.copy(pos); controls.target.copy(target); controls.update(); invalidate(); return; }
     tween = { t0: performance.now(), ms: 700, p0: camera.position.clone(), t0v: controls.target.clone(), p1: pos, t1: target };
     invalidate();
@@ -866,7 +868,7 @@ export function mount3d(host, opts) {
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', onUp);
     drag = null; moved = false;
-    controls.enabled = true;
+    controls.enabled = !editing;
     rebuild();         // puts back whatever was half moved
   }
   canvas.addEventListener('pointerdown', (e) => {
@@ -886,6 +888,62 @@ export function mount3d(host, opts) {
       begin(e, { type: 'item', room: name, id, x0: it.x, z0: it.z });
     }
   }, { capture: true });
+
+  // Touch is handled here, not by the orbit controls (they miss a finger that lands on a name or a light, then
+  // spin the view). Edit layout shows the home from straight above, flat like a floor plan, and never turns:
+  // one finger on the floor slides it. Otherwise one finger turns it a little. Two fingers (anywhere) always
+  // zoom and slide. A mouse still uses the orbit controls outside Edit layout.
+  const TILT = [0.25, 1.15];
+  const pts = new Map();
+  const pt = (e) => ({ clientX: e.clientX, clientY: e.clientY });
+  function moveView(shift) { camera.position.add(shift); controls.target.add(shift); }
+  function settle() { controls.update(); camera.updateMatrixWorld(); invalidate(); }
+  function zoomAt(screen, k) {
+    const g = groundAt(screen);
+    const off = camera.position.clone().sub(controls.target);
+    const len = off.length(), nl = clamp(len * k, 3, 40);
+    k = nl / len;
+    if (g) { const t = controls.target; t.set(g.x + (t.x - g.x) * k, t.y, g.z + (t.z - g.z) * k); }
+    camera.position.copy(controls.target).add(off.multiplyScalar(k));
+    settle();
+  }
+  function turn(dx, dy) {
+    const off = camera.position.clone().sub(controls.target);
+    const sp = new THREE.Spherical().setFromVector3(off);
+    sp.theta -= dx * 0.008;
+    sp.phi = clamp(sp.phi - dy * 0.006, TILT[0], TILT[1]);
+    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));
+    settle();
+  }
+  const onEditDown = (e) => {
+    if (e.pointerType === 'mouse') { controls.enabled = !editing; if (!editing) return; }
+    else controls.enabled = false;
+    pts.set(e.pointerId, pt(e)); tween = null;
+  };
+  const onEditMove = (e) => {
+    if (!pts.has(e.pointerId)) return;
+    const before = [...pts.values()];
+    pts.set(e.pointerId, pt(e));
+    if (drag) return;                    // a room, light or piece of furniture is moving
+    const after = [...pts.values()];
+    if (after.length === 1) {
+      if (!editing) { turn(after[0].clientX - before[0].clientX, after[0].clientY - before[0].clientY); return; }
+      const a = groundAt(before[0]), b = groundAt(after[0]);
+      if (a && b) { moveView(a.sub(b)); settle(); }
+      return;
+    }
+    const mid = (q) => ({ clientX: (q[0].clientX + q[1].clientX) / 2, clientY: (q[0].clientY + q[1].clientY) / 2 });
+    const dist = (q) => Math.hypot(q[0].clientX - q[1].clientX, q[0].clientY - q[1].clientY) || 1;
+    const a = groundAt(mid(before)), b = groundAt(mid(after));
+    if (a && b) { moveView(a.sub(b)); settle(); }
+    zoomAt(mid(after), dist(before.slice(0, 2)) / dist(after.slice(0, 2)));
+  };
+  const onEditUp = (e) => pts.delete(e.pointerId);
+  host.addEventListener('pointerdown', onEditDown, true);
+  window.addEventListener('pointermove', onEditMove);
+  window.addEventListener('pointerup', onEditUp, true);
+  window.addEventListener('pointercancel', onEditUp, true);
+  host.addEventListener('wheel', (e) => { if (!editing) return; e.preventDefault(); zoomAt(pt(e), Math.exp(e.deltaY * 0.0015)); }, { passive: false });
 
   // snap a moving room's edges to its neighbours' edges
   function snapRoom(name, x, z) {
@@ -938,7 +996,7 @@ export function mount3d(host, opts) {
   }
   function onUp() {
     window.removeEventListener('pointermove', onMove);
-    controls.enabled = true;
+    controls.enabled = !editing;
     const d = drag;
     drag = null;
     if (d && !moved && d.label) { opts.onEditRoom?.(d.name); return; }
@@ -1028,8 +1086,28 @@ export function mount3d(host, opts) {
       editing = !!on;
       host.classList.toggle('h3d-editing', editing);
       if (planMesh) planMesh.visible = editing;
-      invalidate();
+      cancelDrag(); pts.clear();
+      controls.enabled = !editing;
+      frame(true);         // editing: straight from above; done: back to the 3D view
     },
+    /** A copy of the whole layout, to put back with restore() (Undo). */
+    snapshot() { return JSON.parse(JSON.stringify(layout)); },
+    restore(saved) {
+      setLayout(JSON.parse(JSON.stringify(saved)));
+      rebuild();
+      placePlan();
+      frame(true);
+      opts.save?.(JSON.parse(JSON.stringify(layout)));
+    },
+    /** Puts every piece of furniture back where it started. Rooms, lights and the floor plan stay. */
+    resetFurniture() {
+      if (!Object.keys(layout.items || {}).length) return false;
+      layout.items = {};
+      rebuild();
+      opts.save?.(JSON.parse(JSON.stringify(layout)));
+      return true;
+    },
+    get movedFurniture() { return Object.keys(layout.items || {}).length > 0; },
     /** Rooms Claude read from a floor plan: { width, depth, rooms: [{ name, x, z, w, d, outside }] } in metres. */
     usePlan(res) {
       const ox = -res.width / 2, oz = -res.depth / 2;
@@ -1158,6 +1236,9 @@ export function mount3d(host, opts) {
     destroy() {
       alive = false;
       window.removeEventListener('pointerdown', onFinger, true);
+      window.removeEventListener('pointermove', onEditMove);
+      window.removeEventListener('pointerup', onEditUp, true);
+      window.removeEventListener('pointercancel', onEditUp, true);
       window.removeEventListener('pointerup', dropFinger, true);
       window.removeEventListener('pointercancel', dropFinger, true);
       cancelAnimationFrame(raf);

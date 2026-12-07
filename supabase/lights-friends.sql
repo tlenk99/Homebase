@@ -140,3 +140,7 @@ begin
 end $$;
 revoke execute on function public.fl_govee_add(uuid, integer) from public, anon, authenticated;
 grant execute on function public.fl_govee_add(uuid, integer) to service_role;
+
+-- Hidden lights (2026-12-07): a device on the brand's account that isn't in the home can be hidden,
+-- so it doesn't show, switch or count. Refreshing the brand's list keeps it hidden.
+alter table public.fl_lights add column if not exists hidden boolean not null default false;

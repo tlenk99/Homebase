@@ -203,6 +203,11 @@ button{cursor:pointer}
 .lt-viewbar .seg{flex:1}
 .h3d{isolation:isolate;position:relative;aspect-ratio:1/1.08;max-height:64vh;min-height:300px;width:100%;border-radius:var(--radius,18px);overflow:hidden;background:var(--surface-2);touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--line)}
 .h3d canvas{display:block}
+.h3d.h3d-full{position:fixed;inset:0;z-index:15;max-height:none;min-height:0;aspect-ratio:auto;border-radius:0;border:0}
+.h3d-full .h3d-tools{top:calc(env(safe-area-inset-top,0px) + 10px)}
+.h3d-full .h3d-hint{bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+.h3d-full .h3d-size{bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
+html.h3d-lock,html.h3d-lock body{overflow:hidden}
 .h3d-tools{position:absolute;top:10px;right:10px;left:10px;display:flex;gap:8px;justify-content:flex-end;pointer-events:none;z-index:2}
 .h3d-tools>*{pointer-events:auto}
 .h3d-tools .btn{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -935,7 +940,7 @@ function toast(text,actionLabel,action){
   document.querySelectorAll('.toast').forEach(t=>t.remove()); clearTimeout(toastTimer);
   const t=h('div',{class:'toast',role:'status'},h('span',{text}),
     actionLabel?h('button',{text:actionLabel,onclick:()=>{t.remove();action();}}):null);
-  document.body.append(t); toastTimer=setTimeout(()=>t.remove(),5000);
+  document.body.append(t); toastTimer=setTimeout(()=>t.remove(),actionLabel?10000:5000);
 }
 function errText(e){const c=e&&e.code;
   if(c==='form')return e.message;
@@ -2047,6 +2052,11 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-07d',date:'December 7, 2026',title:'Setting up your 3D home',items:[
+    ['home','Edit layout now fills the screen and shows your home flat from above, like a floor plan. One finger slides, two fingers zoom, and nothing spins.'],
+    ['sliders','Outside Edit layout, one finger tilts and turns the home, and it no longer drops to floor level.'],
+    ['repeat','Reset now asks: put the furniture back, or start the whole layout over. Either one can be undone right after.'],
+    ['bulb','Hide a light: tap a light that isn\'t in your home and choose Hide light. Show it again at the bottom of the list.']]},
   {v:'2026-12-07c',date:'December 7, 2026',title:'Easier 3D home',items:[
     ['home','Move furniture: in Edit layout, drag the bed, nightstands or anything else. Tap a piece to turn it or put it back.'],
     ['sliders','Two fingers always turn and zoom the 3D home now, and never drag a room by mistake. Move a room by its name tag.'],
@@ -3129,7 +3139,7 @@ function fabAction(){
    Everything goes through the "lights" function, which keeps the keys; the app never sees them. */
 const LT={data:null,err:'',room:null,h3d:null,h3dHost:null,editing:false,
   view:(()=>{ try{ return localStorage.getItem(LSP+'lt-view')||'list'; }catch(e){ return 'list'; } })()};
-function drop3d(){ if(LT.h3d){ try{ LT.h3d.destroy(); }catch(e){} } LT.h3d=null; LT.h3dHost=null; LT.editing=false; }
+function drop3d(){ if(LT.h3d){ try{ LT.h3d.destroy(); }catch(e){} } LT.h3d=null; LT.h3dHost=null; LT.editing=false; document.documentElement.classList.remove('h3d-lock'); }
 let layoutTimer=0;
 function saveLayout(layout){
   if(LT.data) LT.data.layout=layout;
@@ -3151,6 +3161,19 @@ async function loadPlanImage(){
     if(LT.planImg===undefined||LT.planImg===null){ const d=await lightsCall({action:'plan_get'}); LT.planImg=d.image||null; }
     if(LT.planImg&&LT.h3d) LT.h3d.setPlanImage(LT.planImg);
   }catch(e){}
+}
+/* Reset in Edit layout: put the furniture back, or start the whole layout over. Both can be undone for a while. */
+function openResetLayout(){
+  const h3=LT.h3d; if(!h3) return;
+  const undoable=(text,fn)=>{ const before=h3.snapshot(), img=LT.planImg; fn(); closeSheet(); V.lights.paint();
+    toast(text,'Undo',()=>{ if(!LT.h3d) return; LT.h3d.restore(before); if(img){ LT.planImg=img; LT.h3d.setPlanImage(img); lightsCall({action:'plan_save',image:img}).catch(()=>{}); } V.lights.paint(); }); };
+  const furn=h('button',{class:'btn',type:'button',disabled:!h3.movedFurniture,onclick:()=>undoable('Furniture is back where it started',()=>h3.resetFurniture())},'Put furniture back');
+  const all=armedBtn('Start over',()=>undoable('Layout reset',()=>{ h3.reset(); LT.planImg=null; lightsCall({action:'plan_save',image:null}).catch(()=>{}); }));
+  all.classList.remove('small');
+  shell('Reset',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('p',{class:'hint',style:'margin:0',text:'Put furniture back moves every bed, sofa and table to where it started. Rooms, lights and the floor plan stay.'}),furn,
+    h('p',{class:'hint',style:'margin:0',text:'Start over removes your rooms, light spots, furniture spots and the floor plan picture, and builds a plain home from your lights. Tap twice to confirm.'}),all),
+    h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Cancel')));
 }
 /* Reset spot: tap a light while editing the layout to put it back where it started in its room. */
 function openLightSpot(id,moved){
@@ -3384,14 +3407,16 @@ V.lights={
     if(!LT.h3dHost) LT.h3dHost=h('div',{class:'h3d'});
     const host=LT.h3dHost;
     host.querySelectorAll('.h3d-tools,.h3d-hint,.h3d-size').forEach(x=>x.remove());
+    host.classList.toggle('h3d-full',!!LT.editing);      // Edit layout fills the screen
+    document.documentElement.classList.toggle('h3d-lock',!!LT.editing);
     const tools=h('div',{class:'h3d-tools'});
     if(LT.editing){
       tools.append(h('button',{class:'btn small',type:'button',onclick:()=>openFloorPlan()},'Floor plan'),
-        armedBtn('Start over',()=>{ LT.h3d&&LT.h3d.reset(); LT.planImg=null; lightsCall({action:'plan_save',image:null}).catch(()=>{}); toast('Layout reset'); this.paint(); }),
+        h('button',{class:'btn small',type:'button',onclick:()=>openResetLayout()},'Reset'),
         h('button',{class:'btn small primary',type:'button',onclick:()=>{ LT.editing=false; LT.h3d&&LT.h3d.setEditing(false); this.paint(); }},'Done'));
       host.append(tools,h('div',{class:'h3d-hint'},
         h('button',{class:'btn small',type:'button',style:'pointer-events:auto;flex:none',onclick:()=>openRoomSheet()},icon('plus'),'Add room'),
-        h('span',{text:'Drag a room by its name, a corner to resize, and lights or furniture to move them. Two fingers turn and zoom.'})));
+        h('span',{text:'Drag names, corners, lights or furniture. One finger slides, two zoom.'})));
       if(LT.h3d&&LT.h3d.hasPlan){
         const r=h('input',{type:'range',min:'3',max:'30',step:'0.1','aria-label':'Floor plan picture size'});
         r.value=String(LT.h3d.planWidth()||10);
@@ -3480,6 +3505,12 @@ V.lights={
         oncontextmenu:ev=>{ev.preventDefault();openLightEdit(b,true);}},icon('spark'),b.name))));
       out.push(section(room||(rooms.length>1?'Other lights':'Lights'),card,action));
     }
+    if((d.hidden||[]).length&&LT.view!=='3d'){
+      const card=h('div',{class:'card'});
+      d.hidden.forEach(x=>card.append(h('div',{class:'row',style:'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px'},
+        h('span',{class:'muted',text:x.name}),h('button',{class:'btn small',type:'button',onclick:()=>hideLight(x,false)},'Show'))));
+      out.push(section('Hidden lights',card));
+    }
     const names=(d.providers||[]).map(p=>PROVIDER_NAMES[p]||p);
     out.push(h('div',{class:'btn-row',style:'justify-content:center;margin-top:16px;flex-wrap:wrap'},
       h('button',{class:'btn small',type:'button',onclick:()=>openLightsConnect()},icon('plus'),'Add lights'),
@@ -3510,6 +3541,10 @@ function lightRow(l){
   }
   return box;
 }
+async function hideLight(x,hide){
+  try{ LT.data=await lightsCall({action:'hide',id:x.id,hidden:hide}); closeSheet(); await afterLightsChange(); go('lights');
+    toast(hide?`${x.name} is hidden`:`${x.name} is back`,hide?'Undo':null,hide?()=>hideLight(x,false):null); }catch(e){ toast(e.message); }
+}
 function openLightEdit(x,isButton){
   const rooms=[...new Set(((LT.data&&LT.data.lights)||[]).concat((LT.data&&LT.data.buttons)||[]).map(y=>y.room).filter(Boolean))];
   const name=h('input',{type:'text',id:'lt-name',value:x.name||'',autocomplete:'off'});
@@ -3517,11 +3552,13 @@ function openLightEdit(x,isButton){
   const dl=h('datalist',{id:'lt-rooms'},rooms.map(r=>h('option',{value:r})));
   const save=h('button',{class:'btn primary',type:'button',onclick:async()=>{ save.disabled=true;
     try{ LT.data=await lightsCall({action:'edit',id:x.id,name:name.value,room:room.value}); closeSheet(); V.lights.paint(); }catch(e){ toast(e.message); save.disabled=false; } }},'Save');
-  const del=isButton?armedBtn('Delete',async()=>{ try{ LT.data=await lightsCall({action:'button_del',id:x.id}); closeSheet(); await afterLightsChange(); go('lights'); }catch(e){ toast(e.message); } }):null;
+  const del=isButton?armedBtn('Delete',async()=>{ try{ LT.data=await lightsCall({action:'button_del',id:x.id}); closeSheet(); await afterLightsChange(); go('lights'); }catch(e){ toast(e.message); } })
+    :h('button',{class:'btn ghost',type:'button',onclick:()=>hideLight(x,true)},'Hide light');
   shell(isButton?'Alexa button':'Light',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
     h('label',{class:'field',for:'lt-name'},h('span',{class:'field-label',text:'Name'}),name),
     h('label',{class:'field',for:'lt-room'},h('span',{class:'field-label',text:'Room'}),room,h('span',{class:'hint',text:'Lights in the same room are grouped, and Siri understands "turn off the bedroom lights".'})),dl,
-    isButton?h('p',{class:'hint',style:'margin:0',text:'To change the link, delete this button and add it again.'}):null),
+    isButton?h('p',{class:'hint',style:'margin:0',text:'To change the link, delete this button and add it again.'})
+      :h('p',{class:'hint',style:'margin:0',text:'Not in your home? Hide light takes it out of Homebase (lists, 3D home, routines and Siri). Show it again at the bottom of the list.'})),
     h('div',{class:'sheet-foot'},del,save));
 }
 const LIGHT_STEPS={

@@ -1,7 +1,7 @@
 /* Homebase service worker: shows push alerts, opens the app when one is tapped,
    and keeps a copy of the app's files so it opens with no signal. */
 // Named hbo-… so it never touches the friends Homebase on this same github.io address.
-const CACHE = 'hbo-app-v24';
+const CACHE = 'hbo-app-v25';
 const SHELL = ['./', './index.html', './platform.js', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/apple-touch-icon.png', './vendor/supabase.js', './quickparse.js', './schedread.js'];
 

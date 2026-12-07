@@ -1,7 +1,7 @@
 // Homebase lights for every home: Govee and LIFX (each home pastes its own key), Philips Hue (each home signs in
 // to its own Hue account) and Alexa routine buttons (any light Alexa controls). Keys, Hue sign-ins and Alexa links
 // stay in the database vault.
-//  - From the app (signed in): { action: "list" | "refresh" | "connect" | "disconnect" | "set" | "room" | "edit"
+//  - From the app (signed in): { action: "list" | "refresh" | "connect" | "disconnect" | "set" | "room" | "edit" | "hide"
 //                                | "button_add" | "button_run" | "button_del" | "hue_start"
 //                                | "routine_save" | "routine_run" | "routine_off" | "routine_del", ... }
 //  - From the once-a-minute database check (with the cron secret, only while a routine timer runs): { type: "tick" }
@@ -380,8 +380,12 @@ async function providersOf(household: string): Promise<string[]> {
   const { data } = await admin.from("fl_sync").select("providers").eq("household", household).maybeSingle();
   return (data?.providers as string[]) || [];
 }
-async function loadLights(household: string): Promise<Light[]> {
-  const { data } = await admin.from("fl_lights").select("*").eq("household", household).order("sort");
+/** The home's lights. Lights someone hid (a device on the brand's account that isn't in the home) are left out,
+    so nothing switches, reads or counts them, unless withHidden. */
+async function loadLights(household: string, withHidden = false): Promise<Light[]> {
+  let q = admin.from("fl_lights").select("*").eq("household", household);
+  if (!withHidden) q = q.eq("hidden", false);
+  const { data } = await q.order("sort");
   return (data || []) as Light[];
 }
 async function setMode(household: string) {
@@ -394,7 +398,7 @@ async function setMode(household: string) {
 }
 /** Adds lights the brand has that we don't know yet, keeping names and rooms people chose. */
 async function merge(household: string, provider: string, found: Found[]) {
-  const cur = (await loadLights(household));
+  const cur = (await loadLights(household, true));
   const mine = new Map(cur.filter((l) => l.provider === provider).map((l) => [l.id, l]));
   let sort = Math.max(0, ...cur.map((l) => l.sort + 1));
   const rows = found.slice(0, 60).map((f) => {
@@ -433,12 +437,14 @@ async function sync(household: string, force = false) {
   }
 }
 async function snapshot(household: string) {
-  const [lights, { data: buttons }, { data: sync }, routines] = await Promise.all([loadLights(household),
+  const [lights, { data: buttons }, { data: sync }, routines, { data: hidden }] = await Promise.all([loadLights(household),
     admin.from("fl_buttons").select("id,name,room").eq("household", household).order("created_at"),
-    admin.from("fl_sync").select("providers,layout").eq("household", household).maybeSingle(), loadRoutines(household)]);
+    admin.from("fl_sync").select("providers,layout").eq("household", household).maybeSingle(), loadRoutines(household),
+    admin.from("fl_lights").select("id,name").eq("household", household).eq("hidden", true).order("sort")]);
   return { lights: lights.map(({ household: _h, sku: _s, device: _d, ...l }) => l), buttons: buttons || [],
     routines: routines.map(({ household: _h, matching: _m, misses: _x, ...r }) => r), now: new Date().toISOString(),
-    providers: (sync?.providers as string[]) || [], layout: sync?.layout ?? null, ai: !!Deno.env.get("ANTHROPIC_API_KEY") };
+    providers: (sync?.providers as string[]) || [], layout: sync?.layout ?? null, ai: !!Deno.env.get("ANTHROPIC_API_KEY"),
+    hidden: hidden || [] };
 }
 async function setLight(household: string, l: Light, p: Patch) {
   const key = await keyFor(household, l.provider);
@@ -812,6 +818,10 @@ Deno.serve(async (req) => {
       if (!name) throw new Fail("Give it a name.");
       const table = String(b.id || "").startsWith("btn_") ? "fl_buttons" : "fl_lights";
       await admin.from(table).update({ name, room }).eq("household", hh).eq("id", String(b.id));
+      return reply(await snapshot(hh));
+    }
+    if (a === "hide") {           // hide a light that isn't in the home, or show it again
+      await admin.from("fl_lights").update({ hidden: !!b.hidden }).eq("household", hh).eq("id", String(b.id || "")).neq("id", "");
       return reply(await snapshot(hh));
     }
     if (a === "button_add") {
