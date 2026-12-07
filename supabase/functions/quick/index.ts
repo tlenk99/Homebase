@@ -74,7 +74,6 @@ import "./quickparse.js";
 import { interpret, bestMatch, type Person } from "./brain.ts";
 const QP = (globalThis as any).HomebaseQuick as { parseQuick: (t: string, c: unknown) => any; grocerySection: (n: string) => string };
 
-const PET = "Mallie";
 const newId = () => { const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"; return Array.from(crypto.getRandomValues(new Uint8Array(20)), (x) => a[x % a.length]).join(""); };
 const QTY_RE = /^\s*(\d+(\.\d+)?|a|an|one|two|three|four|five|six|a few|some)\s*(x|lbs?|pounds?|oz|ounces?|gallons?|gal|dozen|packs?|bags?|boxes?|cans?|bottles?|jars?|bunch(es)?|heads?|loaf|loaves|cartons?)?\s+(of\s+)?/i;
 const gkey = (n: string) => String(n || "").toLowerCase().replace(QTY_RE, "").replace(/[^a-z0-9 &'-]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -99,16 +98,21 @@ async function dropDoc(household: string, path: string) {
   if (error) throw error;
 }
 
-const HELP = `Try: "dog walked and peed", "dog fed", "send Kayla a note saying hi", "add milk and eggs", "dentist Friday at 2", ` +
+/** Example phrases, fitted to this home: its pet (if any), the partner's name, and whether it has lights. */
+const helpFor = (pet: string, dog: boolean, partner: string, lights: string) =>
+  `Try: ${pet ? (dog ? `"dog walked and peed", "dog fed", ` : `"fed ${pet}", `) : ""}"send ${partner || "a note"}${partner ? " a note saying hi" : " saying hi"}", "add milk and eggs", "dentist Friday at 2", ` +
   `"remind me to call the vet tomorrow", "mark laundry done", "paid the water bill", "date idea: sushi", ` +
-  `"what's on today", "has Mallie been fed", "what's on the grocery list", "nightlights", "lights off", or "undo".`;
+  `"what's on today", ${pet ? `"has ${pet} been fed", ` : ""}"what's on the grocery list", ${lights === "3d" ? `"nightlights", "lights off", ` : lights ? `"lights off", ` : ""}or "undo".`;
 
 /**
  * The lights ("Nightlights", "turn off the light bars", "are the lights on?") are the lights function's.
  * Gives what Siri should say, or null when it isn't about the lights (or the lights can't be reached).
  */
+let cronSecret: string | null = null;
 async function askLights(household: string, by: string, text: string): Promise<string | null> {
-  const secret = Deno.env.get("CRON_SECRET") ?? "";
+  if (cronSecret === null) cronSecret = Deno.env.get("CRON_SECRET") || "";
+  if (!cronSecret) { const { data } = await admin.rpc("app_secret", { p_name: "CRON_SECRET" }); cronSecret = (data as string) || ""; }
+  const secret = cronSecret;
   if (!secret) return null;
   try {
     const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/lights`, {
@@ -136,13 +140,30 @@ Deno.serve(async (req) => {
   const { data: mem } = await admin.from("members").select("household").eq("user_id", me).maybeSingle();
   if (!mem) return say("You're not in a Homebase household.", 403);
   const hh = mem.household as string;
-  const { data: house } = await admin.from("households").select("tz").eq("id", hh).maybeSingle();
+  const { data: house } = await admin.from("households").select("tz,has_pet,pet_name,pet_kind,pets,lights_mode").eq("id", hh).maybeSingle();
+  // This home's pet, or "" when it has none. Only dogs get walks.
+  let PET = house?.has_pet === false ? "" : (house?.pet_name || "your pet");
+  let DOG = (house?.pet_kind || "dog") === "dog";
+  // More pets: the first pet's log is mallie/<date>, another pet's mallie/<pet id>~<date>. With more than one,
+  // the person names the pet ("fed Luna"); without a name we ask which.
+  const PETS = !PET ? [] : [{ id: "", name: PET, kind: house?.pet_kind || "dog" },
+    ...(Array.isArray(house?.pets) ? house.pets : []).filter((x: any) => x && x.id && x.name).map((x: any) => ({ id: String(x.id), name: String(x.name), kind: String(x.kind || "dog") }))];
+  let PETKEY = "", askWhich = false;
+  const choosePet = (said: string) => {
+    if (PETS.length < 2) return;
+    const low = ` ${said.toLowerCase().replace(/[^a-z0-9' ]+/g, " ")} `;
+    const hit = PETS.find((x) => low.includes(` ${x.name.toLowerCase()} `) || low.includes(` ${x.name.toLowerCase()}'s `));
+    if (!hit) { askWhich = true; return; }
+    PET = hit.name; DOG = hit.kind === "dog"; PETKEY = hit.id ? hit.id + "~" : "";
+  };
+  const whichPet = () => `Which pet? Say it with a name, like "${PETS.find((x) => x.kind === "dog") ? "walked " + PETS.find((x) => x.kind === "dog")!.name : "fed " + PETS[0].name}" or "fed ${PETS[PETS.length - 1].name}".`;
   const tz = house?.tz || "America/New_York";
   const { data: memRows } = await admin.from("members").select("user_id,name").eq("household", hh);
   const people: Person[] = (memRows ?? []).map((m: any) => ({ id: m.user_id, first: String(m.name || "").split(" ")[0], me: m.user_id === me }));
   const partner = people.find((x) => !x.me);
   const nameOf = (id: unknown) => id === me ? "you" : people.find((x) => x.id === id)?.first || "your partner";
   const NameOf = (id: unknown) => cap(nameOf(id));
+  const HELP = helpFor(PET, DOG, partner?.first || "", house?.lights_mode || "");
 
   const clock = localNow(tz);
   const today = clock.date;
@@ -183,7 +204,10 @@ Deno.serve(async (req) => {
 
   // ---------- actions ----------
   const logPet = async (o: { walk?: boolean; fed?: boolean; pee?: boolean; poop?: boolean; by?: string }) => {
-    const by = o.by || me, path = `mallie/${petDay}`, cur = (await getDoc(hh, path)) ?? { date: petDay };
+    if (!PET) return "This home doesn't have a pet set up. Add one in Homebase: tap the people in the top corner.";
+    if (askWhich) return whichPet();
+    if (!DOG) { if (!o.fed) return `${PET} doesn't get walks in Homebase. Try "fed ${PET}".`; o = { fed: true, by: o.by }; }
+    const by = o.by || me, path = `mallie/${PETKEY}${petDay}`, cur = (await getDoc(hh, path)) ?? { date: petDay };
     const slot = { ...(cur[part] ?? {}) }, said: string[] = [];
     for (const kind of ["walk", "fed"] as const) {
       if (!o[kind]) continue;
@@ -201,7 +225,7 @@ Deno.serve(async (req) => {
       } else said.push(already ? `${PET} was already fed this ${label} by ${nameOf(slot.fed.by)}` : `logged ${PET}'s ${label} feeding${by !== me ? ` for ${NameOf(by)}` : ""}`);
       slot[kind] = rec;
     }
-    cur[part] = slot; cur.date = petDay;
+    cur[part] = slot; cur.date = petDay; if (PETKEY) cur.pet = PETKEY.slice(0, -1);
     await w.set(path, cur);
     return cap(said.join(", and ")) + ".";
   };
@@ -265,15 +289,18 @@ Deno.serve(async (req) => {
     if (!text) return say(`What should I do? ${HELP}`);
     // One word that only starts a sentence ("Send", "Tell", "Dog") means the shortcut cut the rest off:
     // iPhone sends everything after the first space only when the words are URL-encoded.
-    if (/^(send|tell|leave|let|text|message|add|put|remind|ask|mark|check|paid|pay|what|what's|whats|when|has|have|did|does|do|is|are|can|could|please|update|the|i|we|my|our|dog|mallie|molly|note|date|schedule|we're|got|bought|kayla|trevor|hey|ok|okay)$/i.test(text) && !/\s/.test(text))
+    if (/^(send|tell|leave|let|text|message|add|put|remind|ask|mark|check|paid|pay|what|what's|whats|when|has|have|did|does|do|is|are|can|could|please|update|the|i|we|my|our|dog|mallie|molly|note|date|schedule|we're|got|bought|kayla|trevor|hey|ok|okay)$/i.test(text) && !/\s/.test(text)
+      || !/\s/.test(text) && people.some((x) => x.first && x.first.toLowerCase() === text.toLowerCase()))
       return say(`I only heard ${quote(text)}. Your shortcut is cutting off everything after the first word. In the Shortcuts app, add a "URL Encode" step before "Get Contents of URL" (steps are in Homebase under Siri & shortcuts).`, 400);
-    const lit = await askLights(hh, people.find((x) => x.me)?.first || "", text);
+    const lit = house?.lights_mode ? await askLights(hh, people.find((x) => x.me)?.first || "", text) : null;
     if (lit) {
       // "Undo" puts back notes and lists, not lights: don't let it reach past this to an older change.
       if (tok.last_voice) await admin.from("user_tokens").update({ last_voice: null }).eq("user_id", me);
       return say(lit);
     }
-    const it = interpret(text, { today, people, parseQuick: QP.parseQuick, grocerySection: QP.grocerySection });
+    choosePet(text);
+    const it = interpret(text, { today, people, parseQuick: QP.parseQuick, grocerySection: QP.grocerySection,
+      pet: PET ? { name: PET, kind: house?.pet_kind || "dog" } : null });
 
     switch (it.kind) {
       case "help": return say(HELP);
@@ -403,17 +430,19 @@ Deno.serve(async (req) => {
           let out = `${d ? "Tomorrow" : "Today"} in ${h.place || "your area"}: ${sky}, high ${hi}°, low ${lo}°.`;
           if (!d && w.current?.temperature_2m != null) out = `It's ${Math.round(w.current.temperature_2m)}° now. ` + out;
           if (wet.length) out += ` Rain likely around ${hr(wet[0])}${wet.length > 1 ? ` to ${hr(wet[wet.length - 1] + 1)}` : ""}.`;
-          if (wet.some((x) => x >= 21 && x <= 22)) out += ` Walk ${PET} early tonight.`;
+          if (PET && DOG && wet.some((x) => x >= 21 && x <= 22)) out += ` Walk ${PET} early tonight.`;
           return out;
         } catch { return "Couldn't get the weather right now."; }
       }
       case "pet": {
-        const d = (await getDoc(hh, `mallie/${petDay}`)) ?? {};
+        if (!PET) return "This home doesn't have a pet set up.";
+        if (askWhich) return whichPet();
+        const d = (await getDoc(hh, `mallie/${PETKEY}${petDay}`)) ?? {};
         const slot = (k: "am" | "pm", when: string) => {
           const x = d[k] ?? {};
           const walk = x.walk?.at ? `was walked by ${nameOf(x.walk.by)} at ${clockOf(x.walk.at)}${(() => { const ex = [x.walk.pee ? "pee" : "", x.walk.poop ? "poop" : ""].filter(Boolean).join(" and "); return ex ? ` with ${ex}` : ", no pee or poop logged"; })()}` : "hasn't been walked";
           const fed = x.fed?.at ? `fed by ${nameOf(x.fed.by)} at ${clockOf(x.fed.at)}` : "hasn't been fed";
-          return `${when} ${PET} ${walk}, and ${fed}.`;
+          return DOG ? `${when} ${PET} ${walk}, and ${fed}.` : `${when} ${PET} ${x.fed?.at ? "was " + fed : fed}.`;
         };
         return part === "am" ? slot("am", "This morning") : `${slot("am", "This morning")} ${slot("pm", "This evening")}`;
       }

@@ -1,7 +1,7 @@
 {
   "name": "Homebase",
   "short_name": "Homebase",
-  "description": "Our shared calendar, lists, bills, notes and Mallie log.",
+  "description": "Your shared calendar, lists, bills, notes and pet log.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

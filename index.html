@@ -8,6 +8,20 @@
 <meta name="apple-mobile-web-app-title" content="Homebase">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F2F5F4">
+<meta name="description" content="Shared calendar, grocery lists, bills, the dog and your lights, for one person or two. Free.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Homebase">
+<meta property="og:title" content="Homebase: your whole home, in one place">
+<meta property="og:description" content="Shared calendar, grocery lists, bills, the dog and your lights, for one person or two. Free.">
+<meta property="og:url" content="https://tlenk99.github.io/Homebase/">
+<meta property="og:image" content="https://tlenk99.github.io/Homebase/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Homebase: your whole home, in one place. Free, for one or two.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Homebase: your whole home, in one place">
+<meta name="twitter:description" content="Shared calendar, grocery lists, bills, the dog and your lights, for one person or two. Free.">
+<meta name="twitter:image" content="https://tlenk99.github.io/Homebase/icons/share.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -147,7 +161,76 @@ button{cursor:pointer}
 .brand-who{font-family:var(--font-body,inherit);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.01em}
 .brand-mark{flex:none;width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
 .brand-mark svg{width:16px;height:16px}
-.faces{display:flex}
+.lt-item{border-top:1px solid var(--line)}
+.lt-item:first-child{border-top:0}
+.lt-row{border-top:0}
+.lt-name{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.lt-dot{width:12px;height:12px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);flex:none}
+.lt-dot.on{background:#F5B83D;border-color:#E0A12A;box-shadow:0 0 0 4px rgba(245,184,61,.25)}
+.lt-extra{display:flex;flex-direction:column;gap:10px;padding:0 14px 12px 36px}
+.lt-range{width:100%;accent-color:var(--accent);height:28px}
+.lt-colors{display:flex;flex-wrap:wrap;gap:8px}
+.lt-sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.lt-sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+.lt-buttons{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.lt-buttons:first-child{border-top:0}
+/* the 3D home (home3d.js) */
+.rt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:92px;padding:12px 6px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.rt svg{width:26px;height:26px;color:var(--accent)}
+.rt b{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.rt small{font-size:12px;color:var(--muted)}
+.rt.run{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rt.run svg,.rt.run small{color:var(--accent-ink)}
+.rt.new{border-style:dashed;background:transparent;color:var(--accent)}
+.rt.new small{color:var(--accent)}
+.rt .tag{position:absolute;top:6px;right:6px;font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.rt.edit{outline:2px dashed var(--accent);outline-offset:-4px}
+.rt:disabled{opacity:.6}
+.rt-say{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--accent-soft);font-size:14px}
+.rt-say svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--accent)}
+.rt-icons{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.rt-icons button{flex:none;width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);display:grid;place-items:center;padding:0}
+.rt-icons button svg{width:22px;height:22px}
+.rt-icons button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rt-lights{display:flex;flex-direction:column}
+.rt-lights label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer}
+.rt-lights label:first-child{border-top:0}
+.rt-lights input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.rt-lights .lt-dot{flex:none}
+.rt-lights span.d{color:var(--muted);font-size:14px}
+.lt-viewbar{display:flex;gap:10px;align-items:center;margin:4px 0 12px}
+.lt-viewbar .seg{flex:1}
+.h3d{isolation:isolate;position:relative;aspect-ratio:1/1.08;max-height:64vh;min-height:300px;width:100%;border-radius:var(--radius,18px);overflow:hidden;background:var(--surface-2);touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--line)}
+.h3d canvas{display:block}
+.h3d-tools{position:absolute;top:10px;right:10px;left:10px;display:flex;gap:8px;justify-content:flex-end;pointer-events:none;z-index:2}
+.h3d-tools>*{pointer-events:auto}
+.h3d-tools .btn{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.h3d-hint{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;text-align:left;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--surface) 86%,transparent);border-radius:10px;padding:7px 10px;pointer-events:none;z-index:2}
+.h3d-size{position:absolute;left:10px;right:10px;bottom:68px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--surface) 86%,transparent);border-radius:10px;padding:6px 12px;z-index:2}
+.h3d-size input{flex:1;accent-color:var(--accent)}
+.plan-pick{display:flex;flex-direction:column;align-items:center;gap:8px;border:1.5px dashed var(--line);border-radius:14px;padding:18px 12px;text-align:center}
+.plan-pick img{max-width:100%;max-height:180px;border-radius:8px}
+.h3d-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted);font-size:14px}
+.h3d-room{display:flex;align-items:center;gap:5px;font:600 11px/1 var(--font-body);color:#fff;background:rgba(12,16,22,.62);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 9px;white-space:nowrap;pointer-events:auto;cursor:pointer}
+.h3d-room .dot{width:6px;height:6px;border-radius:50%;background:#9aa3ad;opacity:.7}
+.h3d-room.on .dot{background:#F5B83D;opacity:1;box-shadow:0 0 8px #F5B83D}
+.h3d-dot{position:relative;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,26,34,.55);padding:0;pointer-events:auto;cursor:pointer}
+.h3d-dot::before{content:"";position:absolute;inset:-14px;border-radius:50%}
+.h3d-dot.on{background:var(--c);border-color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),0 0 16px 4px var(--c)}
+.h3d-dot.offline{border-style:dashed;opacity:.6}
+.h3d-handle{display:none;width:22px;height:22px;border-radius:7px;background:var(--accent);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:auto;cursor:nwse-resize;touch-action:none}
+.h3d-editing .h3d-handle{display:block}
+.h3d-editing .h3d-dot{width:22px;height:22px;cursor:grab;border-color:var(--accent)}
+.h3d-editing .h3d-room{cursor:grab;border-color:color-mix(in srgb,var(--accent) 70%,#fff)}
+.join-code{font:800 30px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-align:center;padding:14px;border-radius:14px;background:var(--accent-soft);color:var(--ink);user-select:all}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.faces{display:flex;align-items:center;background:none;border:0;padding:4px;margin:0;cursor:pointer;min-height:36px;min-width:36px;justify-content:center;color:var(--ink)}
+.face-i{width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);margin-left:-8px;display:grid;place-items:center;font:700 12px/1 system-ui,sans-serif;color:#fff}
+.faces .face-i:first-child{margin-left:0}
+.face-i{flex:none}
 .faces img{width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);margin-left:-8px;background:var(--surface-2)}
 .faces img:first-child{margin-left:0}
 
@@ -224,7 +307,7 @@ button{cursor:pointer}
 .quick{display:flex;gap:8px;margin-top:14px}
 .quick input{flex:1;min-width:0}
 .quick-note{font-size:12px;color:var(--muted);margin:6px 2px 0}
-input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=time],select,textarea{
+input[type=text],input[type=url],input[type=email],input[type=password],input[type=number],input[type=date],input[type=time],select,textarea{
   width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;appearance:none;-webkit-appearance:none}
 select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
 textarea{resize:vertical;min-height:72px}
@@ -252,8 +335,65 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .swipe-bg span{display:flex;align-items:center;gap:6px;opacity:0}.swipe-bg svg{width:18px;height:18px}
 .swipe.r .swipe-bg{background:var(--accent)}.swipe.r .sw-done{opacity:1}
 .swipe.l .swipe-bg{background:var(--bad,#c0392b)}.swipe.l .sw-del{opacity:1}
+.pets-sw{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 2px;scrollbar-width:none}
+.pets-sw button{flex:none;white-space:nowrap;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:inherit;font-weight:600;color:var(--ink)}
+.pets-sw button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pets-sw .av{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.pets-sw .due{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
+/* get started checklist and tips */
+.gs{border:2px solid var(--accent);border-radius:20px;background:var(--surface);padding:14px 16px;margin-bottom:18px}
+.gs-top{display:flex;align-items:center;gap:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.gs-ring{width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:15px;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0)}
+.gs-ring span{width:46px;height:46px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
+.gs-top b{display:block;font-family:var(--font-display);font-size:20px}
+.gs-top small{color:var(--muted);font-size:14px}
+.gs-step{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.gs-step:last-child{border-bottom:0}
+.gs-ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.gs-ck svg{width:15px;height:15px}
+.gs-step.done .gs-ck{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.gs-step.done b{text-decoration:line-through;color:var(--muted)}
+.gs-step b{display:block;font-size:16px}.gs-step small{color:var(--muted);font-size:14px}
+.gs-step .go{margin-left:auto;color:var(--accent);font-weight:600;font-size:14px;white-space:nowrap}
+.gs-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--warn-soft);color:var(--warn);margin-bottom:2px}
+.gs-done{border-radius:20px;background:var(--accent);color:var(--accent-ink);padding:18px;margin-bottom:12px}
+.gs-done b{display:block;font-family:var(--font-display);font-size:22px}
+.tip{position:fixed;z-index:30;right:16px;left:16px;max-width:380px;margin-left:auto;bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--surface);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:8px}
+.tip::after{content:"";position:absolute;right:34px;bottom:-9px;width:18px;height:18px;background:inherit;transform:rotate(45deg)}
+.tip b{font-size:17px}.tip p{margin:0;color:var(--muted);font-size:15px}
+.tip-foot{display:flex;align-items:center;justify-content:space-between}
+.tip-dim{position:fixed;inset:0;z-index:29;background:rgba(10,20,18,.35)}
 /* calendar */
 /* week and day views */
+.sub-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:14px 14px 12px}
+.sub-total b{font-size:26px;font-variant-numeric:tabular-nums}.sub-total div span{color:var(--muted);font-size:14px}.sub-total>span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.lead.sub{background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:15px}
+.lead.trial{background:color-mix(in srgb,var(--warn) 22%,var(--surface));color:var(--warn);font-weight:800}
+.sub-trial{width:100%;background:var(--warn-soft);border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.trial-by{color:var(--warn);font-weight:600;font-size:14px}
+.sub-price{display:flex;align-items:center;gap:2px;color:var(--muted);font-size:14px}
+.sheet .sub-price{flex:none}.sheet .sub-price input.sub-amt{width:76px;min-width:0;flex:none;padding:6px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;text-align:right}
+.sub-amt:disabled{opacity:.5}
+.tip-card{padding:12px 14px}.tip-card p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.hab-row{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 14px;border-bottom:1px solid var(--line)}
+.hab-row:last-child{border-bottom:0}
+.hab-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.hab-main b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.hab-dots{display:flex;gap:3px;flex:0 0 auto}
+.hab-dot{width:23px;height:23px;border-radius:50%;border:0;padding:0;background:var(--line);display:grid;place-items:center;cursor:pointer}
+.hab-dot span{font-size:9px;font-weight:700;color:var(--muted)}
+.hab-dot.on{background:var(--accent)}.hab-dot.on span{color:var(--accent-ink)}
+.hab-dot.today{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--accent)}
+.hab-dot:disabled{cursor:default;opacity:.55}.hab-dot.on:disabled{opacity:1}
+.mood-row{display:flex;justify-content:space-between;gap:4px;padding:12px 10px}
+.mood{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.mood i{width:46px;height:46px;border-radius:50%;display:block;box-shadow:0 0 0 2.5px transparent;transition:box-shadow .15s}
+.mood.on i{box-shadow:0 0 0 3px var(--ink)}.mood.on span{color:var(--ink);font-weight:600}
+.hab-card{padding:12px 14px}
+.hab-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:2px}
+.hab-grid i{aspect-ratio:1;border-radius:2px;background:var(--line)}
+.hab-grid .lv1{background:color-mix(in srgb,var(--accent) 28%,var(--surface))}.hab-grid .lv2{background:color-mix(in srgb,var(--accent) 52%,var(--surface))}
+.hab-grid .lv3{background:color-mix(in srgb,var(--accent) 76%,var(--surface))}.hab-grid .lv4{background:var(--accent)}.hab-grid .lv-1{visibility:hidden}
 .wk-head{display:flex;align-items:center;gap:8px;padding:12px 10px 6px}
 .wk-head h2{flex:1;margin:0 0 0 6px;font-family:var(--font-display);font-size:20px;font-weight:700}
 .wk{--hr:44px;display:grid;grid-template-columns:30px repeat(7,minmax(0,1fr));padding:0 6px 10px;touch-action:pan-y}
@@ -374,36 +514,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .field{display:flex;flex-direction:column;gap:5px}
 .field-label{font-size:13px;font-weight:600;color:var(--muted)}
 .hint{font-size:12px;color:var(--muted)}
-.sub-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:14px 14px 12px}
-.sub-total b{font-size:26px;font-variant-numeric:tabular-nums}.sub-total div span{color:var(--muted);font-size:14px}.sub-total>span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
-.lead.sub{background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:15px}
-.lead.trial{background:color-mix(in srgb,var(--warn) 22%,var(--surface));color:var(--warn);font-weight:800}
-.sub-trial{width:100%;background:var(--warn-soft);border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.trial-by{color:var(--warn);font-weight:600;font-size:14px}
-.sub-price{display:flex;align-items:center;gap:2px;color:var(--muted);font-size:14px}
-.sheet .sub-price{flex:none}.sheet .sub-price input.sub-amt{width:76px;min-width:0;flex:none;padding:6px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;text-align:right}
-.sub-amt:disabled{opacity:.5}
-.tip-card{padding:12px 14px}.tip-card p{margin:6px 0 0;font-size:14px;color:var(--muted)}
-.hab-row{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 14px;border-bottom:1px solid var(--line)}
-.hab-row:last-child{border-bottom:0}
-.hab-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
-.hab-main b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.hab-dots{display:flex;gap:3px;flex:0 0 auto}
-.hab-dot{width:23px;height:23px;border-radius:50%;border:0;padding:0;background:var(--line);display:grid;place-items:center;cursor:pointer}
-.hab-dot span{font-size:9px;font-weight:700;color:var(--muted)}
-.hab-dot.on{background:var(--accent)}.hab-dot.on span{color:var(--accent-ink)}
-.hab-dot.today{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--accent)}
-.hab-dot:disabled{cursor:default;opacity:.55}.hab-dot.on:disabled{opacity:1}
-.mood-row{display:flex;justify-content:space-between;gap:4px;padding:12px 10px}
-.mood{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
-.mood i{width:46px;height:46px;border-radius:50%;display:block;box-shadow:0 0 0 2.5px transparent;transition:box-shadow .15s}
-.mood.on i{box-shadow:0 0 0 3px var(--ink)}.mood.on span{color:var(--ink);font-weight:600}
-.hab-card{padding:12px 14px}
-.hab-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:2px}
-.hab-grid i{aspect-ratio:1;border-radius:2px;background:var(--line)}
-.hab-grid .lv1{background:color-mix(in srgb,var(--accent) 28%,var(--surface))}.hab-grid .lv2{background:color-mix(in srgb,var(--accent) 52%,var(--surface))}
-.hab-grid .lv3{background:color-mix(in srgb,var(--accent) 76%,var(--surface))}.hab-grid .lv4{background:var(--accent)}.hab-grid .lv-1{visibility:hidden}
-.field-toggle{flex-direction:row;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px;gap:12px}
+.field-toggle{display:flex;flex-direction:row;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px;gap:12px}
+.field-toggle>.switch{flex:none}
 .switch{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:var(--surface-2);position:relative;flex:none;border:1px solid var(--line);transition:background .15s}
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
 .switch:checked{background:var(--accent);border-color:var(--accent)}
@@ -577,12 +689,53 @@ select.tsel:disabled{opacity:.45}
   padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .auth-card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
 .auth-brand{display:flex;align-items:center;gap:12px}
+.vid-card{display:flex;flex-direction:column;width:100%;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.vid-thumb{position:relative;display:block;height:132px;overflow:hidden;background:#efe9df}
+.vid-thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;display:block}
+.vid-play{position:absolute;left:10px;bottom:10px;width:44px;height:44px;border-radius:50%;background:rgba(14,116,105,.92);box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.vid-play::after{content:"";position:absolute;left:17px;top:13px;border-style:solid;border-width:9px 0 9px 14px;border-color:transparent transparent transparent #fff}
+.vid-len{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px}
+.vid-txt{display:flex;flex-direction:column;gap:2px;padding:10px 14px 12px}
+.vid-txt span{color:var(--muted);font-size:14px}
+.hb-video{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 52px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.hb-video video{max-width:100%;max-height:100%;border-radius:14px;background:#000}
+.hb-video-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:18px;cursor:pointer}
 .auth-brand img{border-radius:14px}
 .auth-brand h1{margin:0;font-family:var(--font-display);font-size:30px;letter-spacing:-.02em}
 .auth-sub{margin:0;color:var(--muted)}
 .auth-form{display:flex;flex-direction:column;gap:12px}
 .auth-form .btn{min-height:46px}
 .auth-err{margin:0;color:var(--bad);font-size:14px;font-weight:500;min-height:1em}
+.auth{align-items:flex-start}
+.auth-card{margin:auto 0}
+.auth .btn.big{min-height:52px;font-size:16px;width:100%}
+.auth-title{margin:4px 0 0;font-size:22px}
+.auth-step{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.auth-step .auth-sub{margin:0}
+.auth .center{text-align:center}
+.auth .linkbtn{display:inline;padding:0;font-size:inherit}
+.pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer;min-height:110px}
+.pick .pick-ic{width:24px;height:24px;color:var(--accent);margin-bottom:6px}.pick .pick-ic svg{width:24px;height:24px}
+.pick b{font-size:16px}.pick small{font-size:13px;color:var(--muted)}
+.pick.on{border:2px solid var(--accent);background:var(--accent-soft);padding:13px}
+.pick.on::after{content:"";position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E") center/14px no-repeat}
+.pick:disabled{opacity:.55;cursor:default}
+.a2hs{position:fixed;inset:0;z-index:60;background:rgba(10,20,18,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(84px + env(safe-area-inset-bottom,0px))}
+.a2hs-card{width:100%;max-width:420px;background:var(--surface);color:var(--ink);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.a2hs-card h2{margin:0;font-family:var(--font-display);font-size:21px;line-height:1.25}
+.a2hs-card ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.a2hs-card li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
+.a2hs-card li .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700}
+.a2hs-card .menu{display:inline-block;width:18px;height:18px;vertical-align:-3px}
+.a2hs-card .share{display:inline-block;width:16px;height:16px;vertical-align:-2px;color:#0a84ff}
+.a2hs-foot{display:flex;justify-content:flex-end}
+.a2hs-arrow{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:61;color:#f0b45a;font-size:34px;line-height:1;pointer-events:none;animation:a2hs-bob 1.2s ease-in-out infinite}
+@keyframes a2hs-bob{50%{transform:translate(-50%,6px)}}
+@media(prefers-reduced-motion:reduce){.a2hs-arrow{animation:none}}
+.city-list{display:flex;flex-direction:column;gap:6px}
+.city-list:empty{display:none}
+.choice.small{padding:9px 12px;font-weight:600}
 
 /* lights tab: the lights page (lights/index.html) fills the space between the header and the tab bar */
 body.tab-lights{padding-bottom:0}
@@ -600,11 +753,12 @@ body.tab-lights{padding-bottom:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <div class="brand"><span class="brand-mark" id="brandMark"></span><span class="brand-name"><span class="brand-who" id="brandWho" hidden></span><span>Homebase</span></span></div>
-  <div class="top-right"><div class="faces" id="faces"></div><button class="icon-btn" id="searchBtn" aria-label="Search"></button><button class="icon-btn" id="alertBtn" aria-label="Alerts"></button><button class="icon-btn" id="themeBtn" aria-label="Change colors"></button></div>
+  <div class="top-right"><button class="faces" id="faces" type="button" aria-label="Home and account"></button><button class="icon-btn" id="searchBtn" aria-label="Search"></button><button class="icon-btn" id="alertBtn" aria-label="Alerts"></button><button class="icon-btn" id="themeBtn" aria-label="Change colors"></button></div>
 </div></header>
 
 <div class="wrap" id="bannerWrap"></div>
@@ -616,7 +770,9 @@ body.tab-lights{padding-bottom:0}
 
 <nav class="tabbar" aria-label="Sections"><div class="in" id="tabs"></div></nav>
 
-<script src="vendor/supabase.js"></script>
+<script>/* ?demo opens a made-up home that lives only in this browser tab. */
+window.HB_DEMO=/[?&]demo(=|&|$)/.test(location.search);
+document.write('<script src="'+(window.HB_DEMO?'demo.js':'vendor/supabase.js')+'"><\/script>');</script>
 <script src="config.js"></script>
 <script src="platform.js"></script>
 <script src="quickparse.js"></script>
@@ -624,6 +780,8 @@ body.tab-lights{padding-bottom:0}
 <script>
 (() => {
 "use strict";
+const OWN_APP=!!(window.HOMEBASE_CONFIG||{}).ownApp;   // the owner's own copy: one home, no sign-up, no feedback
+const LSP=window.HB_DEMO?'hbd-':((window.HOMEBASE_CONFIG||{}).storagePrefix||'hbf-');   // the demo keeps its own settings
 
 /* ---------- icons (constant markup) ---------- */
 const ICONS = {
@@ -661,6 +819,16 @@ const ICONS = {
   rain:'<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 6.1 4.5 4.5 0 0 0 7 15z"/><path d="m8 18-1 3M12 18l-1 3M16 18l-1 3"/>',
   storm:'<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 6.1 4.5 4.5 0 0 0 7 15z"/><path d="m12 15-2 3.5h4L12 22"/>',
   snow:'<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 6.1 4.5 4.5 0 0 0 7 15z"/><path d="M8 19h.01M12 19h.01M16 19h.01M10 22h.01M14 22h.01"/>',
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  sofa:'<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v5H3z"/><path d="M5 18v2M19 18v2"/>',
+  film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  bed:'<path d="M3 19V6M3 14h18v5M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>',
+  coffee:'<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
+  music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  door:'<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><path d="M14.5 12h.01"/>',
+  power:'<path d="M12 3v8"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/>',
+  alexa:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 15.5c1-.8 1.6-2.1 1.6-3.5 0-1.8 1-3.2 2.4-3.2 1.5 0 2.5 1.3 2.5 3v4"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   cake:'<path d="M4 21V12a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9M2 21h20M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0M12 10V7M12 4.5v.01"/>',
 };
@@ -752,7 +920,7 @@ const use=n=>window.claude&&window.claude.use?Promise.resolve(window.claude.use(
 function firstName(id){const n=S.profiles[id]&&S.profiles[id].name;return n?n.split(' ')[0]:'Partner';}
 function partnerFirst(){const p=S.members.find(m=>m.id!==S.me);return p?firstName(p.id):'your partner';}
 function whoName(w){if(!w||w==='both')return 'Both';if(w===S.me)return 'You';return firstName(w);}
-function whoChip(w){const c=h('span',{class:'chip'});const dot=h('i');
+function whoChip(w){if(SOLO())return null;const c=h('span',{class:'chip'});const dot=h('i');
   if(w&&w!=='both'&&S.profiles[w]) dot.style.background=S.profiles[w].color; else if(w==='both') dot.style.background='var(--heart)';
   c.append(dot,whoName(w)); return c;}
 function whoOpts(){const ids=new Set(S.members.map(m=>m.id)); if(S.me) ids.add(S.me);
@@ -782,10 +950,10 @@ function agenda(from,to,opts={}){
   const out=[];
   for(const e of S.events){ if(!isDate(e.date)) continue; if(opts.noWork&&e.kind==='work') continue;
     for(const d of eventDates(e,from,to)) out.push({type:'event',date:d,e,sort:d+'1'+(e.time||'99:99')}); }
-  for(const b of S.bills){ if(!isDate(b.due)) continue;
+  if(featOn('bills')) for(const b of S.bills){ if(!isDate(b.due)) continue;
     const start=from<b.due?b.due:from;
     for(const d of between(b.anchor||b.due,b.repeat||'none',start,to)) if(d>=b.due) out.push({type:'bill',date:d,b,current:d===b.due,sort:d+'2'}); }
-  for(const t of S.tasks){ if(t.list==='grocery'||t.done||!isDate(t.due)) continue;
+  if(featOn('lists')) for(const t of S.tasks){ if(t.list==='grocery'||t.done||!isDate(t.due)) continue;
     if(t.due>=from&&t.due<=to) out.push({type:'task',date:t.due,t,sort:t.due+'0'}); }
   return out.sort((a,b)=>a.sort<b.sort?-1:a.sort>b.sort?1:0);
 }
@@ -965,18 +1133,79 @@ const emptyCard=(strong,text)=>h('div',{class:'card'},h('div',{class:'empty'},h(
 const V={};
 
 /* TODAY */
-const TODAY_SECTIONS=[['summary','Summary card'],['quick','Quick add'],['mallie','Mallie'],['today','Today'],['notes','Notes'],['foryou','For you'],
+const TODAY_SECTIONS=[['summary','Summary card'],['quick','Quick add'],['mallie','Pet'],['today','Today'],['notes','Notes'],['foryou','For you'],
   ['next7','Next 7 days'],['bigdays','Big days this month'],['teamwork','Done this week'],['datenight','Next date night']];
 /** This person's Today layout: their saved order and hidden sections, with any new sections added in their usual place. */
 function todayLayout(){
-  const ids=TODAY_SECTIONS.map(x=>x[0]), p=(S.uiprefs&&S.uiprefs.today)||{};
+  const ids=TODAY_SECTIONS.map(x=>x[0]).filter(x=>(HAS_PET||x!=='mallie')&&!(SOLO()&&['notes','teamwork','datenight'].includes(x))), p=(S.uiprefs&&S.uiprefs.today)||{};
   const order=Array.isArray(p.order)?p.order.filter((x,i,a)=>ids.includes(x)&&a.indexOf(x)===i):[];
   ids.forEach((id,i)=>{ if(!order.includes(id)) order.splice(Math.min(order.length,i),0,id); });
   return {order,hidden:Array.isArray(p.hidden)?p.hidden.filter(x=>ids.includes(x)):[]};
 }
+/* GET STARTED: a first-day checklist on Today for new accounts, built from what they picked; steps tick themselves off. */
+const GS_SINCE='2026-12-06';
+S.newUser=!!window.HB_DEMO;
+(async()=>{ try{ const sess=window.homebase&&window.homebase.client&&(await window.homebase.client.auth.getSession()).data.session;
+  const made=sess&&sess.user&&sess.user.created_at; if(made&&made.slice(0,10)>=GS_SINCE){ S.newUser=true; if(S.tab==='today'&&typeof update==='function') update(); } }catch(e){} })();
+const gsGet=()=>lsGet(LSP+'gs','');      // '' (show to new accounts), 'show' (asked for), 'hidden'
+function gsSteps(){
+  const st=[], ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone=window.homebase&&window.homebase.isStandalone&&window.homebase.isStandalone();
+  if(ios&&!window.HB_DEMO) st.push({t:'Add to Home Screen',d:'So it opens like an app',done:!!standalone,go:'How',fn:openAlerts});
+  st.push({t:'Turn on alerts',d:'So reminders reach your phone',done:S.pushStatus==='on',go:'Turn on',fn:openAlerts});
+  st.push({t:'Add your first event',d:'Try typing "Dinner Friday at 7"',done:S.events.some(e=>!isWork(e)),go:'Try it',fn:()=>openEvent()});
+  if(featOn('lists')) st.push({t:'Add a chore',d:'Something that repeats, like trash night',done:S.tasks.some(t=>t.list!=='grocery'),go:'Lists',fn:()=>openTask(null,{list:'todo'}),picked:true});
+  if(featOn('groceries')) st.push({t:'Add to the grocery list',d:'It learns what you buy often',done:S.tasks.some(t=>t.list==='grocery'),go:'Add',fn:()=>openTask(null,{list:'grocery'}),picked:true});
+  if(featOn('bills')) st.push({t:'Add a bill',d:'Rent, utilities or a subscription',done:S.bills.length>0,go:'Add',fn:()=>openBill(),picked:true});
+  if(HAS_PET) st.push({t:`Log ${PET}'s first ${PET_DOG?'walk':'meal'}`,d:'Tap a tile on the pet card',done:S.pet.length>0,go:'Show me',fn:()=>{ const el=document.querySelector('[data-sec=mallie]'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },picked:true});
+  if(featOn('lights')) st.push({t:'Connect your lights',d:'Govee, LIFX, Hue or Alexa',done:!!(HOME&&HOME.lights_mode),go:'Connect',fn:()=>go('lights'),picked:true});
+  return st;
+}
+function getStartedCard(){
+  const mode=gsGet(); if(mode==='hidden'||(mode!=='show'&&!S.newUser)||!S.canWrite) return null;
+  const st=gsSteps(), n=st.filter(x=>x.done).length;
+  const hide=()=>{ lsSet(LSP+'gs','hidden'); update(); toast('Hidden. It\'s in Home & account, Help & setup.'); };
+  if(n===st.length) return h('div',null,
+    h('div',{class:'gs-done'},h('b',{text:'You\'re all set up!'}),h('span',{text:`${n} of ${n} done. Here's more you can do.`})),
+    section('More you can do',moreYouCanDo(),h('button',{class:'linkbtn',type:'button',onclick:hide},'Hide')));
+  const ck='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg>';
+  return h('div',{class:'gs'},
+    h('div',{class:'gs-top'},h('div',{class:'gs-ring',style:`--p:${Math.round(n/st.length*100)}`},h('span',{text:`${n}/${st.length}`})),
+      h('div',{style:'flex:1'},h('b',{text:'Get started'}),h('small',{text:'Your first day. Tap a step to do it now.'})),
+      h('button',{class:'linkbtn',type:'button',onclick:hide},'Hide')),
+    ...st.map(x=>{ const c=h('span',{class:'gs-ck'}); if(x.done) c.innerHTML=ck;
+      return h('button',{type:'button',class:'gs-step'+(x.done?' done':''),onclick:x.done?null:x.fn},c,
+        h('span',null,x.picked&&!x.done?h('span',{class:'gs-tag',text:'You picked this'}):null,h('b',{text:x.t}),h('small',{text:x.d})),
+        x.done?null:h('span',{class:'go',text:x.go+' ›'})); }));
+}
+function moreYouCanDo(){
+  const row=(ic,t,d,b,fn)=>h('div',{class:'row'},h('span',{class:'lead bill'},icon(ic)),h('div',{class:'row-main'},h('span',{class:'row-title',text:t}),h('span',{class:'row-meta'},h('span',{text:d}))),h('button',{class:'btn small',type:'button',onclick:fn},b));
+  return h('div',{class:'card'},
+    row('chat','Ask Siri','"Hey Siri, Update Homebase"','Set up',openShortcuts),
+    row('cal','iPhone Calendar','See plans in Apple Calendar','Add',openCalendarSync),
+    row('sliders','Customize Today','Reorder or hide sections','Open',openCustomizeToday),
+    row('spark','Customize Homebase','Turn sections on or off','Open',openFeatures));
+}
+/* TIPS: one tip per tab on its first visit, for new accounts; "Show tips again" in Help & setup replays them. */
+const TIPS={calendar:['Add an event or work shift','Tap + here. Shifts can repeat every week, and everyone in your home sees them.'],
+  lists:['Add a to-do or groceries','Tap + here. Chores can repeat, and anyone can check things off.'],
+  bills:['Add a bill','Tap + here. When you mark it paid it rolls to the next due date.'],
+  lights:['Connect your lights','Pick your brand below. Then make routines at the top to set several lights with one tap.']};
+function maybeTip(tab){
+  if(!TIPS[tab]||!(S.newUser||S.tipsAgain)||!S.canWrite) return;
+  let seen=[]; try{ seen=JSON.parse(localStorage.getItem(LSP+'tips')||'[]'); }catch(e){} if(!Array.isArray(seen)) seen=[];
+  if(seen.includes(tab)||document.querySelector('.tip,.sheet')) return;
+  const keys=Object.keys(TIPS).filter(k=>tabOn(k)), i=keys.indexOf(tab)+1;
+  const dim=h('div',{class:'tip-dim'}), close=()=>{ seen.push(tab); try{ localStorage.setItem(LSP+'tips',JSON.stringify(seen)); }catch(e){} dim.remove(); tip.remove(); };
+  dim.onclick=close;
+  const tip=h('div',{class:'tip',role:'dialog','aria-label':TIPS[tab][0]},h('b',{text:TIPS[tab][0]}),h('p',{text:TIPS[tab][1]}),
+    h('div',{class:'tip-foot'},h('span',{class:'hint',text:`Tip ${i} of ${keys.length}`}),h('button',{class:'btn small primary',type:'button',onclick:close},'Got it')));
+  document.body.append(dim,tip);
+}
 V.today={
   mount(root){
     const L=todayLayout(); this.key=JSON.stringify(L); this.box={};
+    this.gs=h('div'); root.append(this.gs);
     for(const id of L.order){ if(L.hidden.includes(id)) continue; const el=h('div',{'data-sec':id}); this.box[id]=el; root.append(el); }
     const hr=new Date().getHours(); this.greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
     if(this.box.summary){ this.h1=h('h1',{text:this.greet}); this.lines=h('div',{class:'hero-lines'});
@@ -984,19 +1213,21 @@ V.today={
     if(this.box.quick&&S.canWrite&&db) this.box.quick.append(quickAddBox());
     if(this.box.notes){ this.notesList=h('div',{class:'thread'}); const notesCard=h('div',{class:'card'},this.notesList); if(S.canWrite&&db) notesCard.append(noteComposer());
       this.box.notes.append(section('Notes',notesCard,h('button',{class:'link',onclick:()=>go('us'),text:'All notes'}))); }
-    root.append(h('div',{class:'btn-row',style:'justify-content:center;margin-top:24px'},h('button',{class:'btn small',type:'button',onclick:openCustomizeToday},icon('sliders'),'Customize this page')));
+    root.append(h('div',{class:'btn-row',style:'justify-content:center;margin-top:24px'},h('button',{class:'btn small',type:'button',onclick:openCustomizeToday},icon('sliders'),'Customize this page'),
+      OWN_APP?null:h('button',{class:'btn small',type:'button',onclick:()=>openFeedback('today')},icon('chat'),'Send feedback')));
   },
   update(){
     if(JSON.stringify(todayLayout())!==this.key){ go('today'); return; }    // layout changed, maybe on the other phone
     const T=today(), B=this.box;
-    const lateTasks=S.tasks.filter(t=>t.list!=='grocery'&&!t.done&&isDate(t.due)&&t.due<T);
-    const lateBills=S.bills.filter(b=>isDate(b.due)&&b.due<T);
+    if(this.gs) this.gs.replaceChildren(...[getStartedCard()].filter(Boolean));
+    const lateTasks=featOn('lists')?S.tasks.filter(t=>t.list!=='grocery'&&!t.done&&isDate(t.due)&&t.due<T):[];
+    const lateBills=featOn('bills')?S.bills.filter(b=>isDate(b.due)&&b.due<T):[];
     const todays=agenda(T,T,{noWork:true});
     if(B.summary){
       const myName=S.me&&S.profiles[S.me]&&S.profiles[S.me].name; this.h1.textContent=myName?`${this.greet}, ${myName.split(' ')[0]}`:this.greet;
       const shifts=agenda(T,T).filter(it=>it.type==='event'&&isWork(it.e));
       const lateN=lateTasks.length+lateBills.length, lines=[];
-      if(S.wx) lines.push([S.wx.icon||'sun',S.wx.text+(S.wx.rainyEvening?` · rain at ${PET}'s walk time, go early`:''),openWeather]);
+      if(S.wx) lines.push([S.wx.icon||'sun',S.wx.text+(S.wx.rainyEvening&&HAS_PET&&PET_DOG?` · rain at ${PET}'s walk time, go early`:''),openWeather]);
       if(shifts.length) lines.push(['brief',shifts.map(it=>`${it.e.who===S.me?'You work':whoName(it.e.who)+' works'} ${timeRange(it.e)}`).join(' · '),()=>go('calendar')]);
       if(lateN) lines.push(['alert',lateN>1?`${lateN} things are late`:lateBills[0]?`${lateBills[0].name} ${money(lateBills[0].amount)} is late`:`${lateTasks[0].title} is late`,null]);
       const petLate=petOverdue(); if(petLate) lines.push(['paw',petLate,null]);
@@ -1022,13 +1253,13 @@ V.today={
     }
     if(B.foryou){
       const nudges=[];
-      if(S.me&&S.canWrite&&db&&!myCheckin()){
+      if(S.me&&S.canWrite&&db&&!SOLO()&&!myCheckin()){
         const other=S.checkins.find(c=>c.week===weekOf(T)&&c.by!==S.me);
         nudges.push(h('div',{class:'nudge'},h('span',{class:'lead heart'},icon('heart')),h('div',null,h('b',{text:'Weekly check-in'}),
           h('p',{text:other?`${whoName(other.by)} already answered. Three quick questions about the week ahead.`:'Three quick questions about the week ahead. Takes a minute.'}),
           h('div',{class:'btn-row'},h('button',{class:'btn small primary',onclick:openCheckin},'Answer')))));
       }
-      const soonBig=bigDays().filter(b=>b.days<=21&&b.e.who!==S.me);
+      const soonBig=SOLO()?[]:bigDays().filter(b=>b.days<=21&&b.e.who!==S.me);
       if(S.me&&soonBig.length){ const b=soonBig[0], gifts=S.mine.filter(x=>x.kind==='gift').length;
         nudges.push(h('div',{class:'nudge'},h('span',{class:'lead heart'},icon('gift')),h('div',null,
           h('b',{text:`${b.e.title} ${b.days===0?'is today':`is in ${b.days} day${b.days>1?'s':''}`}`}),
@@ -1048,12 +1279,12 @@ V.today={
       }
       if(S.weatherPlace===''&&S.canWrite&&db){
         nudges.push(h('div',{class:'nudge'},h('span',{class:'lead event'},icon('spark')),h('div',null,h('b',{text:'Add weather to your morning summary'}),
-          h('p',{text:'Pick your city once and the 8 AM summary includes the forecast, like "rain at 5 PM, walk Mallie early".'}),
+          h('p',{text:`Pick your city once and the 8 AM summary includes the forecast, like "rain at 5 PM, ${HAS_PET&&PET_DOG?'walk '+PET+' early':'bring an umbrella'}".`}),
           h('div',{class:'btn-row'},h('button',{class:'btn small primary',onclick:openWeather},'Set city')))));
       }
       if(S.pushStatus==='off'||S.pushStatus==='install'){
         nudges.unshift(h('div',{class:'nudge'},h('span',{class:'lead event'},icon('bell')),h('div',null,h('b',{text:'Turn on alerts'}),
-          h('p',{text:S.pushStatus==='install'?'Add Homebase to your Home Screen, then turn on alerts so notes and reminders reach your phone.':'Get notes, bill reminders and Mallie check-ins on your lock screen.'}),
+          h('p',{text:S.pushStatus==='install'?'Add Homebase to your Home Screen, then turn on alerts so notes and reminders reach your phone.':`Get notes, bill reminders${HAS_PET?' and '+PET+' check-ins':''} on your lock screen.`}),
           h('div',{class:'btn-row'},h('button',{class:'btn small primary',onclick:openAlerts},S.pushStatus==='install'?'Show me how':'Turn on')))));
       }
       B.foryou.replaceChildren(...(nudges.length?[section('For you',h('div',{class:'card'},nudges))]:[]));
@@ -1078,7 +1309,7 @@ V.today={
 function openCustomizeToday(){
   if(!S.me||!db){ toast('Sign in to customize this page.'); return; }
   const L=todayLayout(); let order=[...L.order]; const hidden=new Set(L.hidden);
-  const label=id=>(TODAY_SECTIONS.find(x=>x[0]===id)||[])[1]||id;
+  const label=id=>id==='mallie'?PET:(TODAY_SECTIONS.find(x=>x[0]===id)||[])[1]||id;
   const partner=personOpts().map(x=>x[0]).find(id=>id!==S.me);
   const list=h('div',{class:'card cust'});
   let saveT=0;
@@ -1102,7 +1333,7 @@ function openCustomizeToday(){
   render();
   shell('Customize Today',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
     h('p',{class:'hint',style:'margin:0;font-size:14px',text:`Drag the handles to reorder, and switch off what you don't need. This only changes your Today page${partner?`; ${firstName(partner)}'s stays the same`:''}.`}),
-    list,h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>{ order=TODAY_SECTIONS.map(x=>x[0]); hidden.clear(); render(); save(); }},'Reset to default'))),
+    list,h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>{ order=todayLayout().order.slice().sort((a,b)=>TODAY_SECTIONS.findIndex(x=>x[0]===a)-TODAY_SECTIONS.findIndex(x=>x[0]===b)); hidden.clear(); render(); save(); }},'Reset to default'))),
     h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
 }
 function dateNightCard(){
@@ -1149,7 +1380,7 @@ function billStats(){
 /* CALENDAR */
 const lsGet=(k,d)=>{ try{ return localStorage.getItem(k)||d; }catch(e){ return d; } };
 const lsSet=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
-S.calFilter=lsGet('hb-calfilter','all'); S.calView=lsGet('hb-calview','month');
+S.calFilter=lsGet(LSP+'calfilter','all'); S.calView=lsGet(LSP+'calview','month');
 const CAL_FILTERS=[['all','All'],['plans','Plans'],['work','Work'],['bills','Bills'],['tasks','Tasks']];
 function calKeep(it){ const f=S.calFilter;
   if(f==='all') return true;
@@ -1159,17 +1390,17 @@ function calKeep(it){ const f=S.calFilter;
   if(f==='tasks') return it.type==='task';
   return true; }
 /* WEEK and DAY views: hours down the side, events as blocks as tall as they last */
-S.calWho=lsGet('hb-calwho','all');
-function calWhoKeep(it){ const w=S.calWho; if(false||w==='all') return true;
+S.calWho=lsGet(LSP+'calwho','all');
+function calWhoKeep(it){ const w=S.calWho; if(SOLO()||w==='all') return true;
   const who=it.type==='event'?it.e.who:it.type==='task'?it.t.who:it.b&&it.b.who; return !who||who==='both'||who===w; }
 function calKind(it){ return it.type==='event'?(isWork(it.e)?'work':(isBigDay(it.e)||it.e.kind==='date')?'heart':'event'):it.type; }
-function calTitle(it){ if(it.type==='event'){ const t=isWork(it.e)?(it.e.who&&!false?whoName(it.e.who)+' · ':'')+(it.e.title||'Work'):eventTitle(it.e,it.date); return t; }
+function calTitle(it){ if(it.type==='event'){ const t=isWork(it.e)?(it.e.who&&!SOLO()?whoName(it.e.who)+' · ':'')+(it.e.title||'Work'):eventTitle(it.e,it.date); return t; }
   if(it.type==='bill') return it.b.name||it.b.title||'Bill'; return it.t.title||it.t.text||'Task'; }
 function calOpen(it){ if(it.type==='event') return isWork(it.e)?openWork(it.e,{},it.date):openEvent(it.e); if(it.type==='bill') return openBill(it.b); return openTask(it.t); }
 const calTimed=it=>it.type==='event'&&!!it.e.time;
 function calSpan(it){ const st=toMin(it.e.time); let en=it.e.end?toMin(it.e.end):st+60; if(en<=st) en=1440; return [st,Math.min(en,1440)]; }
-function calWhoChips(){ if(false) return null;
-  const set=w=>{ S.calWho=w; lsSet('hb-calwho',w); update(); };
+function calWhoChips(){ if(SOLO()) return null;
+  const set=w=>{ S.calWho=w; lsSet(LSP+'calwho',w); update(); };
   return h('div',{class:'who-chips qchips',role:'group','aria-label':'Whose'},[['all','Both'],...personOpts()].map(([k,l])=>h('button',{type:'button','aria-pressed':String(S.calWho===k),onclick:()=>set(k)},l))); }
 function calNav(c,days,label){
   const T=today();
@@ -1203,7 +1434,7 @@ function calWeek(c){
   const grid=h('div',{class:'wk'});
   grid.append(h('div'));
   for(let i=0;i<7;i++){ const d=addDays(start,i), p=parse(d);
-    grid.append(h('button',{type:'button',class:'wk-dow'+(d===T?' today':''),'aria-label':`Open ${fmtDate(d,true)}`,onclick:()=>{ c.sel=d; S.calView='day'; lsSet('hb-calview','day'); update(); }},h('small',{text:WD[wday(d)][0]}),h('b',{text:p.d}))); }
+    grid.append(h('button',{type:'button',class:'wk-dow'+(d===T?' today':''),'aria-label':`Open ${fmtDate(d,true)}`,onclick:()=>{ c.sel=d; S.calView='day'; lsSet(LSP+'calview','day'); update(); }},h('small',{text:WD[wday(d)][0]}),h('b',{text:p.d}))); }
   grid.append(h('div'));
   for(let i=0;i<7;i++){ const d=addDays(start,i), all=items.filter(it=>it.date===d&&!calTimed(it));
     const box=h('div',{class:'wk-all'}); all.slice(0,2).forEach(it=>box.append(h('button',{type:'button',class:'wk-pill k-'+calKind(it),title:calTitle(it),onclick:()=>calOpen(it)},calTitle(it))));
@@ -1217,10 +1448,10 @@ function calWeek(c){
     const col=h('div',{class:'wk-col'+(d===T?' today':''),style:`height:${(h1-h0)*HR}px;--hr:${HR}px;background-position:0 0`});
     for(const x of calLanes(timed.filter(x=>x.it.date===d))){
       const w=100/x.of, narrow=x.of>=2, e=x.it.e, ht=Math.max(18,top(x.en)-top(x.st)-2);
-      const who=e&&e.who&&e.who!=='both'?e.who:null;
+      const who=e&&e.who&&e.who!=='both'&&!SOLO()?e.who:null;
       const name=who&&isWork(e)?(e.title||'Work'):calTitle(x.it);
-      const badge=who&&(!narrow||ht>=70)?h('i',{class:'wk-who',style:`background:${(S.profiles[who]&&S.profiles[who].color)||'#0E7469'}`,text:(firstName(who)[0]||'?').toUpperCase()}):null;
       const kids=[];
+      const badge=who&&(!narrow||ht>=70)?h('i',{class:'wk-who',style:`background:${(S.profiles[who]&&S.profiles[who].color)||'#0E7469'}`,text:(firstName(who)[0]||'?').toUpperCase()}):null;
       if(narrow){ if(badge) kids.push(badge); kids.push(h('span',{class:'wk-t',text:name})); }
       else kids.push(h('span',{class:'wk-t',style:`-webkit-line-clamp:${Math.max(1,Math.floor((ht-6-(ht>=64?13:0))/12.6))}`},badge||'',name));
       if(!narrow&&ht>=64) kids.push(h('span',{class:'wk-tm',text:wkRange(x.st,x.en)}));
@@ -1243,7 +1474,7 @@ function calDay(c){
   for(const it of timed){
     if(!nowShown&&toMin(it.e.time)>nowMin){ body.append(nowLine()); nowShown=true; }
     const [hh,mm]=it.e.time.split(':').map(Number);
-    const sub=[it.e.end?'Until '+fmtTime(it.e.end)+(it.e.end<=it.e.time?' (next day)':''):'',it.e.who&&it.e.who!=='both'&&!false&&!isWork(it.e)?whoName(it.e.who):''].filter(Boolean).join(' · ');
+    const sub=[it.e.end?'Until '+fmtTime(it.e.end)+(it.e.end<=it.e.time?' (next day)':''):'',it.e.who&&it.e.who!=='both'&&!SOLO()&&!isWork(it.e)?whoName(it.e.who):''].filter(Boolean).join(' · ');
     body.append(h('div',{class:'dy-row'},h('div',{class:'dy-t'},`${hh%12||12}:${pad(mm)}`,h('small',{text:hh>=12?'PM':'AM'})),
       h('button',{type:'button',class:'dy-card',style:`--c:${KC[calKind(it)]}`,onclick:()=>calOpen(it)},h('b',{text:calTitle(it)}),sub?h('span',{text:sub}):null)));
   }
@@ -1264,10 +1495,11 @@ V.calendar={
   },
   update(){
     const c=S.cal, T=today();
-    const setF=f=>{ S.calFilter=f; lsSet('hb-calfilter',f); update(); }, setV=v=>{ S.calView=v; lsSet('hb-calview',v); update(); };
+    if((S.calFilter==='bills'&&!featOn('bills'))||(S.calFilter==='tasks'&&!featOn('lists'))) S.calFilter='all';
+    const setF=f=>{ S.calFilter=f; lsSet(LSP+'calfilter',f); update(); }, setV=v=>{ S.calView=v; lsSet(LSP+'calview',v); update(); };
     this.ctl.replaceChildren(
       h('div',{class:'seg',role:'group','aria-label':'Calendar view'},[['day','Day'],['week','Week'],['month','Month'],['list','List']].map(([k,l])=>h('button',{'aria-pressed':String(S.calView===k),onclick:()=>setV(k)},l))),
-      h('div',{class:'qchips',role:'group','aria-label':'Show'},CAL_FILTERS.map(([k,l])=>h('button',{type:'button','aria-pressed':String(S.calFilter===k),onclick:()=>setF(k)},l))));
+      h('div',{class:'qchips',role:'group','aria-label':'Show'},CAL_FILTERS.filter(([k])=>k==='bills'?featOn('bills'):k==='tasks'?featOn('lists'):true).map(([k,l])=>h('button',{type:'button','aria-pressed':String(S.calFilter===k),onclick:()=>setF(k)},l))));
     const showWork=S.calFilter==='all'||S.calFilter==='work';
     if(S.calView==='week'||S.calView==='day'){
       this.card.className='card'; this.card.style.marginTop='12px';
@@ -1346,9 +1578,11 @@ function workSection(){
 V.lists={
   mount(root){
     root.append(h('div',{class:'hero'},h('h1',{text:'Lists'})));
+    if(!featOn('groceries')) S.listTab='todo'; else if(!featOn('lists')) S.listTab='grocery';
+    const both=featOn('groceries')&&featOn('lists');
     const seg=h('div',{class:'seg',role:'group','aria-label':'List'},
       [['todo','To-do'],['grocery','Groceries']].map(([k,l])=>h('button',{'aria-pressed':String(S.listTab===k),onclick:()=>{S.listTab=k;go('lists');}},l)));
-    const bar=h('div',{class:'toolbar'},seg);
+    const bar=h('div',{class:'toolbar'},both?seg:null);
     if(S.listTab==='todo') bar.append(h('div',{class:'seg',style:'flex:0 0 auto;min-width:0'},
       [['all','Everyone'],['mine','Mine']].map(([k,l])=>h('button',{'aria-pressed':String(S.listFilter===k),onclick:()=>{S.listFilter=k;go('lists');}},l))));
     root.append(bar);
@@ -1424,7 +1658,7 @@ V.bills={
   }
 };
 
-/* US */
+
 /* SUBSCRIPTIONS: bills marked sub:true, with a monthly total. A free trial keeps trialEnd (cancel before); the alert comes 2 days before.
    Quick pick fills in common services; usual prices are a starting point and each person checks their own. */
 const QUICK_SUBS=[['Netflix','Standard',19.99,'#d6453d'],['Spotify','Premium',12.99,'#1f9d55'],['Disney+','Premium',21.49,'#2a59c4'],['Hulu','With ads',11.99,'#1a9e6e'],
@@ -1493,7 +1727,7 @@ function openSubPick(){
   shell('Add subscriptions',body,h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Cancel'),save));
 }
 
-/* HABITS AND MOOD: private to each person (data/users/<me>/me/...), at the top of Us. */
+/* HABITS AND MOOD: private to each person (data/users/<me>/me/...), at the top of Me / Us. */
 const MOODS=[[1,'Rough','#f2b3a8'],[2,'Meh','#f5d3a0'],[3,'Okay','#e9e3b5'],[4,'Good','#a9dccb'],[5,'Great','#6fc4a6']];
 const habitColl=()=>db.collection('data/users/'+S.me+'/me/habits');
 const moodColl=()=>db.collection('data/users/'+S.me+'/me/mood');
@@ -1541,11 +1775,13 @@ function openHabit(hb){
     onDelete:isNew?null:()=>hc.doc(hb.id).delete()});
 }
 
+/* US */
 V.us={
   mount(root){
-    root.append(h('div',{class:'hero'},h('h1',{text:'Us'}),h('p',{text:'Big days, date nights, and notes for each other.'})));
-    this.hab=h('div'); root.append(this.hab);
-    this.big=h('div'); this.dates=h('div'); this.mem=h('div'); this.check=h('div'); root.append(this.big,this.dates,this.mem,this.check);
+    const solo=this.solo=SOLO();
+    root.append(h('div',{class:'hero'},h('h1',{text:solo?'Me':'Us'}),h('p',{text:solo?'Big days, memories, and your private list.':'Big days, date nights, and notes for each other.'})));
+    this.hab=h('div'); this.big=h('div'); this.dates=h('div'); this.mem=h('div'); this.check=h('div'); root.append(this.hab,this.big,this.dates,this.mem,this.check);
+    if(solo){ this.ideas=h('div'); this.notes=h('div'); this.sugg=null; this.priv=h('div'); root.append(this.priv); return; }
     // ideas card with static AI controls
     this.ideas=h('div'); this.sugg=h('div');
     const ideaCard=h('div',{class:'card'},this.ideas);
@@ -1562,15 +1798,19 @@ V.us={
     this.priv=h('div'); root.append(this.priv);
   },
   update(){
-    this.hab.replaceChildren(habitsSection());
+    this.hab.replaceChildren(featOn('habits')?habitsSection():'');
     const big=bigDays();
     this.big.replaceChildren(section('Big days',big.length?h('div',{class:'card'},big.map(bigDayRow)):emptyCard('Add your big days.','Birthdays and your anniversary count down here and show on the calendar every year.'),
       S.canWrite?h('button',{class:'link',onclick:()=>openEvent(null,{kind:'birthday',repeat:'yearly'})},'+ Big day'):null));
+    if(this.solo!==SOLO()){ go('us'); return; }
+    if(this.solo){ this.mem.replaceChildren(memoriesSection()); }
+    else{
     this.dates.replaceChildren(section('Next date night',dateNightCard()));
     const past=S.events.filter(e=>e.kind==='date'&&isDate(e.date)&&e.date<today()&&(!e.repeat||e.repeat==='none')).sort((a,b)=>b.date.localeCompare(a.date));
     if(past.length) this.dates.append(h('p',{class:'hint',style:'margin:8px 4px 0',text:`${past.length} date night${past.length>1?'s':''} so far. Last one: ${past[0].title}, ${fmtDate(past[0].date)}.`}));
     this.mem.replaceChildren(memoriesSection());
     this.check.replaceChildren(checkinSection());
+    }
     // ideas
     const open=S.ideas.filter(i=>!i.done).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
     const doneCount=S.ideas.filter(i=>i.done).length;
@@ -1599,7 +1839,7 @@ V.us={
       h('div',{class:'group-label'},h('span',{class:'private-tag'},icon('lock'),'Only you can see this list')),
       mine.length?mine.map(p=>h('div',{class:'row'},h('span',{class:'lead heart'},icon(p.kind==='gift'?'gift':'heart')),
         h('button',{class:'row-main',onclick:()=>openPrivate(p)},h('span',{class:'row-title',text:p.text}),h('span',{class:'row-meta'},h('span',{text:kinds[p.kind]||'Note'}),h('span',{text:ago(p.at)}))))):
-        h('div',{class:'empty',text:'Gift ideas and little things they mention. Your partner never sees these.'})),
+        h('div',{class:'empty',text:SOLO()?'Gift ideas and things to remember. Only you see these.':'Gift ideas and little things they mention. Your partner never sees these.'})),
       h('button',{class:'link',onclick:()=>openPrivate()},'+ Add')));
   }
 };
@@ -1775,22 +2015,246 @@ function memoriesSection(){
   return section('Memories',body,S.canWrite&&db&&S.me?h('button',{class:'link',onclick:()=>openMemory({album:S.memAlbum})},'+ Photo'):null);
 }
 /* themes (each viewer picks their own; saved in this browser) */
-const THEMES=[['teal','Teal','The original',['#0E7469','#D3ECE7','#C93D62']],['plum','Plum','Soft and warm',['#8A3A70','#F1DDEA','#D0435C']],['midnight','Midnight','Always dark, gold accents',['#0F1424','#E8B04B','#FF8FA3']],['ocean','Ocean','Deep blue',['#1D5FA8','#DCE8F7','#E0566F']],['sunset','Sunset','Coral and violet',['#C94F35','#F8DFD6','#B6417A']],['forest','Forest','Pine and moss',['#2F6B3A','#DCEBD9','#C4503F']],['lavender','Lavender','Soft purple',['#6B55C9','#E5E0F7','#D2507A']],['blush','Blush','Rose pink',['#C2456E','#F6DCE5','#C2456E']],['graphite','Graphite','Clean and minimal',['#2B2F36','#E1E3E6','#E0566F']],['mallie','Mallie','Black, white and her pink collar',['#1C1C20','#F6E3EF','#D96BA8']],['sky','Sky','Bright and airy',['#0E7FAA','#D6EEF7','#F07A5A']]];
-let theme='teal'; try{ theme=localStorage.getItem('hb-theme')||'teal'; }catch(e){}
+const THEMES=[['teal','Teal','The original',['#0E7469','#D3ECE7','#C93D62']],['plum','Plum','Soft and warm',['#8A3A70','#F1DDEA','#D0435C']],['midnight','Midnight','Always dark, gold accents',['#0F1424','#E8B04B','#FF8FA3']],['ocean','Ocean','Deep blue',['#1D5FA8','#DCE8F7','#E0566F']],['sunset','Sunset','Coral and violet',['#C94F35','#F8DFD6','#B6417A']],['forest','Forest','Pine and moss',['#2F6B3A','#DCEBD9','#C4503F']],['lavender','Lavender','Soft purple',['#6B55C9','#E5E0F7','#D2507A']],['blush','Blush','Rose pink',['#C2456E','#F6DCE5','#C2456E']],['graphite','Graphite','Clean and minimal',['#2B2F36','#E1E3E6','#E0566F']],['mallie','Tuxedo','Black, white and pink',['#1C1C20','#F6E3EF','#D96BA8']],['sky','Sky','Bright and airy',['#0E7FAA','#D6EEF7','#F07A5A']]];
+let theme='teal'; try{ theme=localStorage.getItem(LSP+'theme')||'teal'; }catch(e){}
 function applyTheme(t){ if(!THEMES.some(x=>x[0]===t)) t='teal'; theme=t;
   if(t==='teal') document.documentElement.removeAttribute('data-hb'); else document.documentElement.setAttribute('data-hb',t); }
 applyTheme(theme);
 function openTheme(){
   shell('Colors',h('div',{style:'display:flex;flex-direction:column;gap:8px'},
-    THEMES.map(([k,l,sub,sw])=>h('button',{class:'theme-opt','aria-pressed':String(theme===k),onclick:()=>{ applyTheme(k); try{localStorage.setItem('hb-theme',k);}catch(e){} closeSheet(); }},
+    THEMES.map(([k,l,sub,sw])=>h('button',{class:'theme-opt','aria-pressed':String(theme===k),onclick:()=>{ applyTheme(k); try{localStorage.setItem(LSP+'theme',k);}catch(e){} closeSheet(); }},
       h('span',{class:'sw'},sw.map(c=>{const i=h('i');i.style.background=c;return i;})),h('span',null,h('b',{text:l}),h('span',{class:'sub',text:sub})))),
     h('p',{class:'hint',text:'Only changes how Homebase looks on this phone. Your partner keeps their own pick.'})),
     h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
 }
-/* ---------- Mallie ---------- */
-const PET='Mallie';
+function openFeatures(){
+  if(!S.canWrite||!window.homebase){ toast('Sign in to make changes.'); return; }
+  const hb=window.homebase, off=new Set(FEAT_OFF); let pet=HAS_PET;
+  const row=(k,t,d)=>{ const id='ft-'+k, cb=h('input',{type:'checkbox',class:'switch',id});
+    cb.checked=k==='pet'?pet:!off.has(k);
+    cb.addEventListener('change',()=>{ if(k==='pet'){ if(cb.checked&&!(HOME&&HOME.pet_name)){ cb.checked=false; toast("Add your pet's name under Pet first."); return; } pet=cb.checked; } else if(cb.checked) off.delete(k); else off.add(k); });
+    return h('label',{class:'field-toggle',for:id},h('span',null,h('b',{style:'display:block;font-weight:600',text:t}),h('span',{class:'hint',text:d})),cb); };
+  const always=h('div',{class:'field-toggle',style:'opacity:.6'},h('span',null,h('b',{style:'display:block;font-weight:600',text:'Calendar'}),h('span',{class:'hint',text:'Always on'})),h('input',{type:'checkbox',class:'switch',checked:true,disabled:true,'aria-label':'Calendar, always on'}));
+  const save=h('button',{class:'btn primary',type:'button',onclick:async()=>{ save.disabled=true;
+    try{ const info=await hb.home.update({features:[...off],has_pet:pet}); applyHome(info||{...HOME,features:[...off],has_pet:pet}); closeSheet(); toast('Saved'); go(S.tab); }catch(e){ toast(errText(e)); save.disabled=false; } }},'Save');
+  shell('Customize Homebase',h('div',{style:'display:flex;flex-direction:column;gap:8px'},
+    h('p',{class:'hint',style:'margin:0 0 6px',text:'For everyone in your home. Turning something off hides its tab, Today cards and alerts. Nothing is deleted; turn it back on any time.'}),
+    always,...FEATURES.map(([k,t,d])=>row(k,t,d))),h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Cancel'),save));
+}
+/* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
+// An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
+const NEWS=[
+  {v:'2026-12-07',date:'December 7, 2026',title:'New this week',items:[
+    ['bulb','White shades for lights: warm white, neutral white and daylight, on lights that can do them. Pick one on a light, or save it in a routine.'],
+    ['home','Reset spot: in Edit layout on the Lights tab, tap a light to put it back where it started in its room.'],
+    ['bulb','Lights tab: your lights, routines and 3D home now live right in the Lights tab. LIFX and Philips Hue lights can join your Govee ones.','own'],
+    ['upload','Floor plan picture: in Edit layout, add a picture of your floor plan to trace your rooms over it, or add and rename rooms by hand. Handy for a new place.','own'],
+    ['paw','More pets: add up to 6 in Home & account, each with its own name, photo and log.','own'],
+    ['sliders','Customize Homebase: turn whole sections off in Home & account, like Bills or Pet. Nothing is deleted.','own'],
+    ['check','Help & setup: the how-to video, tips and a Get started checklist, in Home & account.','own']]},
+  {v:'2026-12-06c',date:'December 6, 2026',title:'A fix',items:[['upload','Import a work schedule keeps each shift\'s name again, like Barista or Close, instead of just "Work".']]},
+  {v:'2026-12-06b',date:'December 6, 2026',title:'Also new today',items:[['check','Habits and mood: tap a dot each day you do a habit, pick how your day went, and see your last 6 months. Only you can see yours. At the top of the Me or Us tab.'],
+    ['bell','Your week ahead: one alert on Sunday at 6 PM with your shifts, plans, bills and big days for the next 7 days. Change the time in Alerts.'],
+    ['bill','Subscriptions: see what your subscriptions cost a month and a year, in Bills. Tick common services to add them, or mark a bill you already have. Free trials get a reminder 2 days before you need to cancel.']]},
+  {v:'2026-12-06',date:'December 6, 2026',title:'New this week',items:[['bulb','Light routines: one tap sets several lights at once (Govee, LIFX and Hue together) or starts an Alexa routine. Add a timer to turn them off later. Find them at the top of Lights.'],
+    ['cal','Week and Day views in Calendar: see each day\'s shifts and plans as blocks, and tap a day for its timeline. Filter by person.'],
+    ['check','Swipe tasks: swipe a task right to mark it done, or left to remove it. Undo is right there if you slip.'],
+    ['paw','More than one pet: add more pets in Home & account. Tap a pet\'s name on Today to see its walks and meals.'],
+    ['upload','Import a work schedule again: pick a photo or screenshot of your schedule and tick the shifts to add. The photo stays on your phone.'],
+    ['spark','Customize Homebase: turn off what your home doesn\'t use (Home & account, Customize Homebase). Nothing is deleted.'],
+    ['spark','Help & setup: a short how-to video, a Get started list and tips, all in Home & account.']]},
+];
+const newsFor=()=>{ const me=OWN_APP?'own':'friends';
+  return NEWS.filter(n=>!n.app||n.app===me).map(n=>({...n,items:n.items.filter(x=>!x[2]||x[2]===me)})).filter(n=>n.items.length); };
+function newsBody(n){ return h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+  h('p',{class:'hint',style:'margin:0',text:n.date}),
+  ...n.items.map(([ic,t])=>h('div',{class:'row',style:'padding:0;align-items:flex-start;gap:12px'},h('span',{class:'lead event'},icon(ic)),(()=>{ const i=t.indexOf(': '); return h('span',{style:'flex:1;font-size:15px;line-height:1.45'},i>0?h('b',{style:'display:block;font-size:16px',text:t.slice(0,i)}):null,i>0?t[i+2].toUpperCase()+t.slice(i+3):t); })()))); }
+async function maybeShowNews(){
+  const latest=newsFor()[0]; if(!latest) return;
+  let seen=''; try{ seen=localStorage.getItem(LSP+'seen-news')||''; }catch(e){ return; }
+  if(seen>=latest.v) return;
+  try{ const sess=window.homebase&&window.homebase.client&&(await window.homebase.client.auth.getSession()).data.session; const made=sess&&sess.user&&sess.user.created_at; if(made&&made.slice(0,10)>=latest.v){ localStorage.setItem(LSP+'seen-news',latest.v); return; } }catch(e){}
+  const gate=document.getElementById('auth');
+  if(document.querySelector('.sheet,.tip')||(gate&&!gate.hidden)||document.hidden) { setTimeout(maybeShowNews,4000); return; }
+  const done=()=>{ try{ localStorage.setItem(LSP+'seen-news',latest.v); }catch(e){} closeSheet(); };
+  shell("What's new",newsBody(latest),h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',style:'flex:1',onclick:done},'Got it')));
+  try{ localStorage.setItem(LSP+'seen-news',latest.v); }catch(e){}
+}
+function openNews(){
+  shell("What's new",h('div',{style:'display:flex;flex-direction:column;gap:18px'},...newsFor().map(n=>h('div',null,h('h3',{style:'margin:0 0 8px',text:n.title}),newsBody(n)))));
+}
+/* ---------- Home & account: people, invite code, password resets, pet, host tools ---------- */
+async function openHome(){
+  const hb=window.homebase; if(!hb||!hb.home) return;
+  let info=hb.home.current(); try{ info=await hb.home.info(); }catch(e){}
+  if(!info){ toast("Couldn't load your home. Check your connection."); return; }
+  applyHome(info);
+  const me=info.me, others=(info.members||[]).filter(m=>m.user_id!==me);
+  const box=h('div',{style:'display:flex;flex-direction:column;gap:14px'});
+  const group=(title,...kids)=>h('div',null,h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px',text:title}),h('div',{class:'card',style:'padding:14px;display:flex;flex-direction:column;gap:10px'},...kids));
+  const codeBox=(txt)=>h('div',{class:'join-code',text:txt});
+
+  // the home and its people
+  const homeName=h('input',{type:'text',id:'home-name',value:info.name||'',autocomplete:'off'});
+  const people=h('div',{style:'display:flex;flex-direction:column;gap:6px'},(info.members||[]).map(m=>{ const dot=h('span',{class:'face-i',style:'margin:0',text:(m.name||'?')[0].toUpperCase()}); dot.style.background=m.color||'#0E7469';
+    return h('div',{style:'display:flex;align-items:center;gap:10px'},dot,h('b',{text:m.name||'Someone'}),m.user_id===me?h('span',{class:'hint',text:'(you)'}):null); }));
+  const nameSave=h('button',{class:'btn small',type:'button',onclick:async()=>{ const v=homeName.value.trim(); if(!v) return; nameSave.disabled=true;
+    try{ await hb.home.update({name:v}); toast('Saved'); }catch(e){ toast(errText(e)); } nameSave.disabled=false; }},'Save');
+  const solo=h('input',{type:'checkbox',class:'switch',id:'home-solo'}); solo.checked=!!info.solo;
+  solo.addEventListener('change',async()=>{ solo.disabled=true;
+    try{ applyHome(await hb.home.update({solo:solo.checked})); toast(solo.checked?'Set to just you':'Partner features are back'); closeSheet(); renderTabs(); go(S.tab); openHome(); }
+    catch(e){ solo.checked=!solo.checked; toast(errText(e)); solo.disabled=false; } });
+  const soloRow=others.length?null:h('label',{class:'field-toggle',for:'home-solo'},
+    h('span',null,h('b',{style:'font-weight:500',text:'Just me'}),h('br'),h('span',{class:'hint',text:'No partner. Hides date nights, check-ins, notes for each other and invites. Turn it off any time to invite someone.'})),solo);
+  box.append(group('Your home',h('label',{class:'field',for:'home-name'},h('span',{class:'field-label',text:'Home name'}),h('div',{style:'display:flex;gap:8px'},homeName,nameSave)),people,soloRow));
+
+  // invite
+  if((info.members||[]).length<6&&!info.solo){
+    const slot=h('div',{style:'display:flex;flex-direction:column;gap:10px'});
+    let code='';
+    const make=h('button',{class:'btn primary',type:'button',onclick:async()=>{ make.disabled=true;
+      try{ code=await hb.home.inviteCode(); slot.replaceChildren(codeBox(code),hb.home.inviteButtons(()=>code),
+        h('p',{class:'hint',style:'margin:0',text:'Works once and lasts 7 days. Making a new code cancels the old one.'})); }
+      catch(e){ toast(errText(e)); make.disabled=false; } }},others.length?'Invite someone else':'Make an invite code');
+    slot.append(make);
+    box.append(group(others.length?'Invite':'Invite your partner',h('p',{class:'hint',style:'margin:0',text:'They open Homebase, tap "Join my partner with a code", and type it in.'}),slot));
+  }
+
+  // password resets for the people in this home
+  if(others.length) box.append(group('Forgot password?',
+    h('p',{class:'hint',style:'margin:0',text:'If someone here is locked out, make them a reset code. They tap "Forgot password?" on the sign-in screen and type it with a new password.'}),
+    ...others.map(m=>{ const slot=h('div'); const b=h('button',{class:'btn',type:'button',onclick:async()=>{ b.disabled=true;
+      try{ const c=await hb.home.resetCode(m.user_id); slot.replaceChildren(codeBox(c),h('p',{class:'hint',style:'margin:6px 0 0',text:`Give this to ${m.name||'them'}. It works once, for 15 minutes.`})); }
+      catch(e){ toast(errText(e)); } b.disabled=false; }},`Reset ${m.name||'their'}'s password`); return h('div',{style:'display:flex;flex-direction:column;gap:8px'},b,slot); })));
+
+  // pet
+  const hasPet=h('input',{type:'checkbox',class:'switch',id:'home-pet'}); hasPet.checked=info.has_pet!==false;
+  const petName=h('input',{type:'text',id:'home-petname',value:info.pet_name||'',autocomplete:'off',placeholder:"Pet's name"});
+  let kind=info.pet_kind||'dog';
+  const seg=h('div',{class:'seg',role:'group','aria-label':'Kind of pet'});
+  const paint=()=>seg.replaceChildren(...[['dog','Dog'],['cat','Cat'],['other','Other']].map(([k,l])=>h('button',{type:'button',class:k===kind?'on':'','aria-pressed':String(k===kind),onclick:()=>{kind=k;paint();}},l)));
+  paint();
+  const petBox=h('div',{style:'display:flex;flex-direction:column;gap:10px'},h('label',{class:'field',for:'home-petname'},h('span',{class:'field-label',text:'Name'}),petName),seg);
+  petBox.hidden=!hasPet.checked; hasPet.addEventListener('change',()=>{petBox.hidden=!hasPet.checked;});
+  const petSave=h('button',{class:'btn small primary',type:'button',onclick:async()=>{
+    if(hasPet.checked&&!petName.value.trim()){ toast("Add your pet's name."); return; } petSave.disabled=true;
+    try{ await hb.home.update({has_pet:hasPet.checked,pet_name:petName.value.trim(),pet_kind:kind}); location.reload(); }catch(e){ toast(errText(e)); petSave.disabled=false; } }},'Save');
+  { const n=gsSteps(), d=n.filter(x=>x.done).length;
+    const hrow=(ic,t,sub,fn)=>h('button',{type:'button',style:'display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;background:none;border:0;text-align:left;font:inherit;color:inherit',onclick:fn},h('span',{class:'lead event'},icon(ic)),h('span',{style:'flex:1'},h('b',{style:'display:block',text:t}),h('span',{class:'hint',text:sub})),h('span',{class:'hint',text:'›'}));
+    box.append(group('Help & setup',
+      hrow('spark','How to set up','The 90-second video',()=>{ closeSheet(); window.homebase&&window.homebase.video&&window.homebase.video(); }),
+      hrow('check','Get started checklist',`${d} of ${n.length} done · show it on Today`,()=>{ lsSet(LSP+'gs','show'); closeSheet(); go('today'); }),
+      hrow('spark','More you can do','Siri, iPhone Calendar and more',()=>{ closeSheet(); shell('More you can do',moreYouCanDo()); }),
+      hrow('repeat','Show tips again',"Replays each tab's first-visit tip",()=>{ try{ localStorage.removeItem(LSP+'tips'); }catch(e){} S.tipsAgain=true; closeSheet(); toast('Tips will show as you visit each tab'); }),
+      hrow('bell',"What's new",'Everything that changed in recent updates',openNews))); }
+  box.append(group('Customize Homebase',h('p',{class:'hint',style:'margin:0',text:'Turn off what your home doesn\'t use. It hides the tab and Today cards; nothing is deleted.'}),h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:openFeatures},'Choose what shows'))));
+  // more pets: up to 6 in all
+  const extras=(Array.isArray(info.pets)?info.pets:[]).map(p=>({...p}));
+  const extraBox=h('div',{style:'display:flex;flex-direction:column;gap:8px'});
+  const saveExtras=async()=>{ try{ applyHome(await hb.home.update({pets:extras})); toast('Saved'); paintExtras(); go(S.tab); }catch(e){ toast(errText(e)); } };
+  const paintExtras=()=>{ extraBox.replaceChildren(...extras.map((p,i)=>h('div',{class:'field-toggle'},h('span',null,h('b',{text:p.name}),' ',h('span',{class:'hint',text:p.kind==='dog'?'Dog':p.kind==='cat'?'Cat':'Pet'})),
+      armedBtn('Remove',async()=>{ extras.splice(i,1); await saveExtras(); }))),
+    extras.length<5&&hasPet.checked?h('button',{class:'btn small',type:'button',onclick:()=>{
+      const nm=h('input',{type:'text',id:'xp-name',autocomplete:'off',placeholder:"Pet's name",maxlength:'40'}); let k='dog';
+      const sg=h('div',{class:'seg',role:'group','aria-label':'Kind of pet'});
+      const pt=()=>sg.replaceChildren(...[['dog','Dog'],['cat','Cat'],['other','Other']].map(([kk,l])=>h('button',{type:'button','aria-pressed':String(kk===k),onclick:()=>{k=kk;pt();}},l))); pt();
+      shell('Add a pet',h('div',{style:'display:flex;flex-direction:column;gap:12px'},h('label',{class:'field',for:'xp-name'},h('span',{class:'field-label',text:'Name'}),nm),sg,
+        h('p',{class:'hint',style:'margin:0',text:'Dogs get walks and meals; other pets get meals. Each pet has its own card on Today.'})),
+        h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:async()=>{ const n=nm.value.trim().slice(0,40); if(!n){ toast("Add your pet's name."); return; }
+          if(PETS.some(x=>x.name.toLowerCase()===n.toLowerCase())){ toast('You already have a pet with that name.'); return; }
+          extras.push({id:'p'+Math.random().toString(36).slice(2,8),name:n,kind:k}); closeSheet(); await saveExtras(); }},'Add pet')));
+      setTimeout(()=>nm.focus(),60); }},icon('plus'),'Add another pet'):null); };
+  paintExtras();
+  box.append(group('Pet',h('label',{class:'field-toggle',for:'home-pet'},h('span',{style:'font-weight:500',text:'We have a pet'}),hasPet),petBox,h('div',{class:'btn-row'},petSave),
+    h('span',{class:'field-label',style:'margin-top:6px',text:'More pets'}),extraBox));
+
+  // the person who runs this Homebase
+  if(info.isHost&&!OWN_APP){
+    const list=h('div',{style:'display:flex;flex-direction:column;gap:8px'},h('p',{class:'hint',style:'margin:0',text:'Loading…'}));
+    const allow=h('input',{type:'checkbox',class:'switch',id:'host-allow'});
+    hb.home.hostAllowNew().then(v=>{allow.checked=!!v;}).catch(()=>{});
+    allow.addEventListener('change',async()=>{ try{ allow.checked=await hb.home.hostAllowNew(allow.checked); toast(allow.checked?'New homes allowed':'New homes paused'); }catch(e){ toast(errText(e)); } });
+    hb.home.hostHomes().then(rows=>list.replaceChildren(...(rows||[]).map(r=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:r.name||'Home'}),
+      h('span',{text:`${r.people_names||'No one'} · ${r.last_active?'active '+fmtDate(localDay(r.last_active)):'not used yet'}`})))))).catch(e=>list.replaceChildren(h('p',{class:'hint',text:errText(e)})));
+    const email=h('input',{type:'email',id:'host-email',placeholder:'their@email.com',autocomplete:'off'});
+    const out=h('div');
+    const go=h('button',{class:'btn small',type:'button',onclick:async()=>{ if(!email.value.trim()) return; go.disabled=true;
+      try{ const c=await hb.home.resetCode(null,email.value.trim()); out.replaceChildren(codeBox(c),h('p',{class:'hint',style:'margin:6px 0 0',text:'Works once, for 15 minutes.'})); }
+      catch(e){ out.replaceChildren(h('p',{class:'hint',text:/no such|not found/i.test(e.message||'')?'No account with that email.':errText(e)})); } go.disabled=false; }},'Make code');
+    box.append(group('You run this Homebase',
+      h('label',{class:'field-toggle',for:'host-allow'},h('span',null,h('b',{style:'font-weight:500',text:'Let new people start homes'}),h('br'),h('span',{class:'hint',text:'Turn off to stop new sign-ups. Joining with a code still works.'})),allow),
+      h('b',{text:'Homes'}),list,
+      h('b',{text:"Reset anyone's password"}),h('div',{style:'display:flex;gap:8px'},email,go),out));
+  }
+
+  // feedback
+  if(!OWN_APP) box.append(group('Feedback',h('p',{class:'hint',style:'margin:0',text:'Something not working, or an idea for Homebase? It goes straight to the person who runs it.'}),
+    h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>openFeedback('home')},'Send feedback'))));
+
+  // lights
+  box.append(group('Lights',h('p',{class:'hint',style:'margin:0',text:'Connect and control lights in the Lights tab at the bottom.'}),
+    h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>{closeSheet();go('lights');}},'Open Lights'))));
+
+  // account
+  box.append(group('Account',h('p',{style:'margin:0',text:`Signed in as ${info.email||''}`}),
+    h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>hb.signOut()},'Sign out'),
+      OWN_APP?null:armedBtn('Leave this home',async()=>{ try{ await hb.home.leave(); }catch(e){ toast(errText(e)); } })),
+    OWN_APP?null:h('p',{class:'hint',style:'margin:0',text:others.length?"Leaving removes you from this home. Everything you've added stays for the others.":'You are the only one here, so leaving deletes this home and everything in it.'})));
+  shell('Home & account',box,h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+}
+/* ---------- feedback for the person who runs this Homebase ---------- */
+function openFeedback(page){
+  const hb=window.homebase; if(!hb||!hb.home||!hb.home.feedback){ toast("Feedback isn't available right now."); return; }
+  const KINDS=[['idea','Idea'],['problem','Problem'],['love','Love it'],['other','Other']];
+  let kind='idea';
+  const seg=h('div',{class:'seg',role:'group','aria-label':'Kind of feedback'});
+  const msg=h('textarea',{id:'fb-msg',maxlength:'2000',rows:'5'});
+  const hints={idea:'What would make Homebase better for you?',problem:'What happened, and what did you expect?',love:'What do you like about it?',other:'Anything on your mind.'};
+  const paint=()=>{ seg.replaceChildren(...KINDS.map(([k,l])=>h('button',{type:'button',class:k===kind?'on':'','aria-pressed':String(k===kind),onclick:()=>{kind=k;paint();}},l))); msg.placeholder=hints[kind]; };
+  paint();
+  const contact=window.HB_DEMO?h('input',{type:'email',id:'fb-contact',autocomplete:'email',maxlength:'120',placeholder:'you@email.com'}):null;
+  const err=h('div',{class:'form-err',role:'alert'}); msg.addEventListener('input',()=>{err.textContent='';});
+  const body=h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('p',{class:'hint',style:'margin:0',text:'Goes straight to the person who runs this Homebase. They read every one.'}),seg,
+    h('label',{class:'field',for:'fb-msg'},h('span',{class:'field-label',text:'Your message'}),msg),
+    contact?h('label',{class:'field',for:'fb-contact'},h('span',{class:'field-label',text:"Email, if you'd like a reply (optional)"}),contact):null,err);
+  const send=h('button',{class:'btn primary',type:'button',onclick:async()=>{
+    const text=msg.value.trim(); err.textContent='';
+    if(text.length<2){ err.textContent='Write a little more first.'; msg.focus(); return; }
+    send.disabled=true; send.textContent='Sending…';
+    try{ await hb.home.feedback(kind,text,page||S.tab,contact?contact.value.trim():''); closeSheet(); toast('Thanks! Your feedback was sent.'); }
+    catch(e){ err.textContent=e&&e.code==='form'?e.message:"Couldn't send. Check your connection and try again."; send.disabled=false; send.textContent='Send'; } }},'Send');
+  shell('Send feedback',body,h('div',{class:'sheet-foot'},send));
+  setTimeout(()=>msg.focus(),60);
+}
+/* ---------- the pet: each home names its own, or has none ---------- */
+let PET='your pet', HAS_PET=true, PET_DOG=true, PET_PHOTO='', HOME=null; S.petSel='';
+let FEAT_OFF=new Set();
+/* PETS: the first pet lives on the home (pet_name, pet_kind); more pets (up to 6 in all) are in households.pets.
+   PET and PET_DOG follow the pet picked on Today; its log is mallie/<date>, another pet's is mallie/<pet id>~<date>. */
+let PETS=[];
+function applyHome(x){ if(!x) return; HOME=x; FEAT_OFF=new Set(Array.isArray(x.features)?x.features:[]); HAS_PET=x.has_pet!==false;
+  PETS=HAS_PET?[{id:'',name:x.pet_name||'your pet',kind:x.pet_kind||'dog'},...(Array.isArray(x.pets)?x.pets:[]).filter(p=>p&&p.id&&p.name)]:[];
+  pickPet(lsGet(LSP+'pet','')); PET_PHOTO=''; }
+function pickPet(id){ const p=PETS.find(x=>x.id===id)||PETS[0]; S.petSel=p?p.id:'';
+  PET=p?p.name:'your pet'; PET_DOG=p?(p.kind||'dog')==='dog':true; }
+const petKey=d=>S.petSel?`${S.petSel}~${d}`:d;
+applyHome(window.homebase&&window.homebase.home&&window.homebase.home.current());
+const lightsOn=()=>!HOME||!!HOME.lights_mode;
+/* FEATURE SWITCHES: each home turns whole sections off; their data is kept. The pet follows "We have a pet". */
+const FEATURES=[['lists','To-do and chores','Tasks and repeating jobs','list'],['groceries','Groceries','Learns your usuals','cart'],['bills','Bills','Due dates, autopay','bill'],
+  ['pet','Pet','Walks and feedings','paw'],['lights','Lights','Govee, LIFX, Hue, Alexa','bulb'],['habits','Habits and mood','Private to each person, on the Me or Us tab','check']];
+const featOn=f=>f==='pet'?HAS_PET:!FEAT_OFF.has(f);
+const tabOn=k=>k==='lists'?featOn('lists')||featOn('groceries'):k==='bills'||k==='lights'?featOn(k):true;
+/** "Just me": a home for one person, so partner things (date nights, check-ins, notes for each other, invites) are hidden. */
+const SOLO=()=>!!(HOME&&HOME.solo);
+/** The pet's photo, or a letter in a circle until someone adds one. */
+function petPhotoSrc(id){ const k=id==null?S.petSel:id, ph=(S.petPhotos||{})[k||'mallie']; if(ph) return ph; if(!k&&PET_PHOTO) return PET_PHOTO;
+  const nm=(PETS.find(x=>x.id===k)||{}).name||PET;
+  const c=((nm.match(/[A-Za-z0-9]/)||['?'])[0]).toUpperCase();
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#D3ECE7"/><text x="32" y="43" font-family="system-ui,sans-serif" font-size="30" font-weight="700" text-anchor="middle" fill="#0E7469">${c}</text></svg>`); }
 const PET_PARTS=[['am','Morning'],['pm','Evening']];
-const petDay=d=>S.pet.find(x=>x.id===d)||null;
+const petDay=d=>S.pet.find(x=>x.id===petKey(d))||null;
 const petRec=(d,part,kind)=>{ const x=petDay(d); const r=x&&x[part]&&x[part][kind]; return r&&r.at?r:null; };
 /** Mallie's day runs until 4 AM, so a late-night walk counts toward the evening before. */
 const PET_DAY_END=4;
@@ -1800,11 +2264,15 @@ function petNowPart(){ const hr=new Date().getHours(); return hr<PET_DAY_END||hr
 function petIsLate(part,kind){ const hr=new Date().getHours(); if(hr<PET_DAY_END||petRec(petToday(),part,kind)) return false; return part==='am'?hr>=10:hr>=19; }
 /** A time on a Mallie day: evening times before 4 AM belong to the next calendar day. */
 function petIso(day,part,time){ const d=part==='pm'&&time<`0${PET_DAY_END}:00`?addDays(day,1):day; return new Date(`${d}T${time}:00`).toISOString(); }
-function petOverdue(){ const miss=[];
-  for(const [part,lab] of PET_PARTS) for(const [kind,word] of [['walk','walk'],['fed','feeding']]) if(petIsLate(part,kind)) miss.push(`${lab.toLowerCase()} ${word}`);
-  return miss.length?`${PET} still needs: ${miss.join(', ')}`:null; }
-async function petWrite(d,patch){ const r=db.doc('mallie/'+d);
-  if(petDay(d)) await r.update(patch); else await r.set({date:d,...patch}); }
+function petMissing(){ const miss=[];
+  for(const [part,lab] of PET_PARTS) for(const [kind,word] of (PET_DOG?[['walk','walk'],['fed','feeding']]:[['fed','feeding']])) if(petIsLate(part,kind)) miss.push(`${lab.toLowerCase()} ${word}`);
+  return miss; }
+/** Each pet's missing walks and meals, run with that pet picked. */
+function petsMissing(){ const keep=S.petSel, out=[]; for(const p of PETS){ pickPet(p.id); const m=petMissing(); if(m.length) out.push([p,m]); } pickPet(keep); return out; }
+function petOverdue(){ if(!HAS_PET) return null; const all=petsMissing(); if(!all.length) return null;
+  return all.map(([p,m])=>`${p.name} still needs: ${m.join(', ')}`).join(' · '); }
+async function petWrite(d,patch){ const r=db.doc('mallie/'+petKey(d));
+  if(petDay(d)) await r.update(patch); else await r.set(S.petSel?{date:d,pet:S.petSel,...patch}:{date:d,...patch}); }
 async function petToggle(part,kind){
   if(!S.canWrite||!db||!S.me) return; const T=petToday(), cur=petRec(T,part,kind), lab=PET_PARTS.find(x=>x[0]===part)[1].toLowerCase();
   if(cur){
@@ -1823,8 +2291,8 @@ async function petMark(part,what){
     await safe(()=>petWrite(T,{[part]:{walk:{by:S.me,at:nowIso(),act:act?act.id:'',[what]:true}}})); }
 }
 function lastPoop(){
-  const days=[...S.pet].filter(x=>isDate(x.id)).sort((a,b)=>b.id.localeCompare(a.id));
-  for(const d of days) for(const part of ['pm','am']){ const w=d[part]&&d[part].walk; if(w&&w.at&&w.poop) return {d:d.id,at:w.at}; }
+  const days=[...S.pet].filter(x=>S.petSel?x.pet===S.petSel:isDate(x.id)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  for(const d of days) for(const part of ['pm','am']){ const w=d[part]&&d[part].walk; if(w&&w.at&&w.poop) return {d:d.date,at:w.at}; }
   return null;
 }
 function petSection(){
@@ -1842,24 +2310,33 @@ function petSection(){
     return box;
   };
   const grid=h('div',{class:'pet'},PET_PARTS.map(([part,lab])=>h('div',{class:'pet-col'},
-    h('div',{class:'pet-head'},lateNight&&part==='pm'?'Last night':lab,part===now?h('span',{class:'pill'},'Now'):null),tile(part,'walk'),tile(part,'fed'))));
+    h('div',{class:'pet-head'},lateNight&&part==='pm'?'Last night':lab,part===now?h('span',{class:'pill'},'Now'):null),PET_DOG?tile(part,'walk'):null,tile(part,'fed'))));
   const lp=lastPoop(); let sub;
-  if(lp){ const hrs=(Date.now()-Date.parse(lp.at))/36e5, ld=localDay(lp.at), when=ld===today()?'today':dn(today())-dn(ld)===1?'yesterday':fmtDate(ld);
+  if(lp&&PET_DOG){ const hrs=(Date.now()-Date.parse(lp.at))/36e5, ld=localDay(lp.at), when=ld===today()?'today':dn(today())-dn(ld)===1?'yesterday':fmtDate(ld);
     sub=h('span',{class:'pet-sub'+(hrs>30?' warn':'')},'Last poop: ',h('b',{text:`${when} at ${fmtTime(localTime(lp.at))}`})); }
-  else sub=h('span',{class:'pet-sub',text:S.pet.length?'No poop logged in the last week.':`Tap a tile when you walk or feed ${PET}.`});
-  const av=h('img',{class:'pet-av',alt:`${PET}'s photo`}); av.src=S.petPhoto||'mallie.jpg';
+  else sub=h('span',{class:'pet-sub',text:!PET_DOG?`Tap a tile when you feed ${PET}.`:S.pet.length?'No poop logged in the last week.':`Tap a tile when you walk or feed ${PET}.`});
+  const av=h('img',{class:'pet-av',alt:`${PET}'s photo`}); av.src=petPhotoSrc();
   const head=h('div',{class:'pet-top'},
     can?h('button',{class:'pet-av-btn',type:'button','aria-label':`Change ${PET}'s photo`,onclick:openPetPhoto},av):av,
     h('div',{class:'pet-name'},h('b',{text:PET}),sub),
     h('button',{class:'link',type:'button',onclick:openPetHistory},'History'));
   const siri=S.canWrite&&db?h('div',{class:'pet-foot',style:'display:flex;flex-wrap:wrap;gap:4px 16px'},
     h('button',{class:'linkbtn',type:'button',onclick:openPetHistory},'Fix a time or earlier day'),
-    h('button',{class:'linkbtn',type:'button',onclick:openShortcuts},'Log walks with Siri: "Update Homebase"')):null;
-  return h('section',{class:'section'},h('div',{class:'card'},head,grid,siri));
+    h('button',{class:'linkbtn',type:'button',onclick:openShortcuts},`Log ${PET_DOG?'walks':'feedings'} with Siri: "Update Homebase"`)):null;
+  return h('section',{class:'section'},h('div',{class:'card'},petChips(),head,grid,siri));
+}
+function petChips(){
+  if(PETS.length<2) return null;
+  const todo=new Map(petsMissing().map(([p,m])=>[p.id,m.length]));
+  return h('div',{class:'pets-sw',role:'group','aria-label':'Pets'},PETS.map(p=>{
+    const av=h('img',{class:'av',alt:''}); av.src=petPhotoSrc(p.id);
+    const n=todo.get(p.id);
+    return h('button',{type:'button','aria-pressed':String(p.id===S.petSel),onclick:()=>{ lsSet(LSP+'pet',p.id); pickPet(p.id); update(); }},
+      av,p.name,n&&p.id!==S.petSel?h('span',{class:'due',text:`${n} to do`}):null); }));
 }
 function openPetPhoto(){
   if(!db||!S.canWrite) return; let data=null;
-  const big=h('img',{class:'mem-big',alt:`${PET}'s photo`}); big.src=S.petPhoto||'mallie.jpg';
+  const big=h('img',{class:'mem-big',alt:`${PET}'s photo`}); big.src=petPhotoSrc();
   const file=h('input',{type:'file',id:'pet-file',accept:'image/*'});
   const err=h('div',{class:'form-err',role:'alert'});
   const save=h('button',{class:'btn primary',type:'button',disabled:true},'Use this photo');
@@ -1867,7 +2344,7 @@ function openPetPhoto(){
     try{ data=await shrinkPhoto(f); if(!data) throw 0; big.src=data; err.textContent=''; save.disabled=false; }
     catch(e){ data=null; err.textContent="Couldn't read that photo. Try a different one."; } });
   save.addEventListener('click',async()=>{ if(!data) return; save.disabled=true;
-    try{ await db.doc('petprofile/mallie').set({photo:data,by:S.me,at:nowIso()}); closeSheet(); toast('Photo updated'); }
+    try{ await db.doc('petprofile/'+(S.petSel||'mallie')).set({photo:data,by:S.me,at:nowIso()}); closeSheet(); toast('Photo updated'); }
     catch(e){ err.textContent=errText(e); save.disabled=false; } });
   shell(`${PET}'s photo`,h('div',{style:'display:flex;flex-direction:column;gap:12px'},big,
     h('label',{class:'field'},h('span',{class:'field-label',text:'Choose a new photo'}),file),err),h('div',{class:'sheet-foot'},save));
@@ -1976,17 +2453,17 @@ async function openAlerts(){
     group('Your daily reminders',
       timeRow('Morning summary','Your shift, tasks, bills and plans','morning'),
       wxRow,
-      timeRow(`${PET} · morning`,'If her walk or breakfast is missing','petAm'),
-      timeRow(`${PET} · evening`,'If her walk or dinner is missing','petPm'),
+      HAS_PET?timeRow(`${PET} · morning`,PET_DOG?'If the walk or breakfast is missing':'If breakfast is missing','petAm'):null,
+      HAS_PET?timeRow(`${PET} · evening`,PET_DOG?'If the walk or dinner is missing':'If dinner is missing','petPm'):null,
       timeRow('Bills due tomorrow','Skips bills on autopay','bills')),
     group('Plans',
-      row('Date night reminder','Before it starts','date',sel(BEFORE_OPTS,prefs.date.before,'Date night reminder',v=>{prefs.date.before=Number(v);save();})),
+      SOLO()?null:row('Date night reminder','Before it starts','date',sel(BEFORE_OPTS,prefs.date.before,'Date night reminder',v=>{prefs.date.before=Number(v);save();})),
       (()=>{ const v=`${prefs.week.day}-${prefs.week.time}`, x=sel(WEEK_OPTS,v,'Week ahead',val=>{ const [d,t]=val.split('-'); prefs.week.day=Number(d); prefs.week.time=t; save(); });
         if(!WEEK_OPTS.some(o=>o[0]===v)) x.prepend(h('option',{value:v,text:`${WD[prefs.week.day]||'Sun'} ${fmtTime(prefs.week.time)}`})), x.value=v;
         return row('Your week ahead','The next 7 days in one alert','week',x); })(),
       row('Big days heads-up','Birthdays and your anniversary','big',sel(BIG_OPTS,prefs.big.days,'Big days heads-up',v=>{prefs.big.days=Number(v);save();})),
-      row('Weekly check-in','Until you answer','checkin',sel(CHECKIN_OPTS,prefs.checkin.time,'Weekly check-in time',v=>{prefs.checkin.time=v;save();}))),
-    group(`Right away, when ${pname}…`,
+      SOLO()?null:row('Weekly check-in','Until you answer','checkin',sel(CHECKIN_OPTS,prefs.checkin.time,'Weekly check-in time',v=>{prefs.checkin.time=v;save();}))),
+    SOLO()?'':group(`Right away, when ${pname}…`,
       row('Leaves you a note','','note'),
       row('Plans a date night','','datePlanned'),
       row('Adds something for you','A task or calendar item','assigned'),
@@ -1994,8 +2471,7 @@ async function openAlerts(){
     group('Quiet hours',row('Hold alerts overnight','They arrive when quiet hours end','quiet',quietSel)),
     group('iPhone extras',
       btnRow('iPhone Calendar','Plans, shifts, bills and tasks in Apple Calendar','Set up',openCalendarSync),
-      btnRow('Siri & shortcuts','"Hey Siri, Update Homebase"','Set up',openShortcuts),
-      btnRow("What's new",'Everything that changed in recent updates','See',openNews)),
+      btnRow('Siri & shortcuts','"Hey Siri, Update Homebase"','Set up',openShortcuts)),
     h('div',{class:'card'},
       h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:'Send a test alert'})),h('button',{class:'btn small',type:'button',onclick:async()=>{
         if(S.pushStatus!=='on'){ toast('Turn on alerts first'); return; }
@@ -2025,13 +2501,13 @@ async function loadWeather(force){
   try{
     const w=await hb.weather.get(); S.weatherPlace=(w&&w.place)||'';
     if(!w||w.lat==null||w.lon==null){ S.wx=null; schedule(); return; }
-    const T=today(); let c=null; try{ c=JSON.parse(localStorage.getItem('hb-wx')||'null'); }catch(e){}
+    const T=today(); let c=null; try{ c=JSON.parse(localStorage.getItem(LSP+'wx')||'null'); }catch(e){}
     if(!force&&c&&c.day===T&&c.place===w.place&&Date.now()-c.at<2*36e5){ S.wx=c.wx; schedule(); return; }
     const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York';
     const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=${encodeURIComponent(tz)}&forecast_days=1`);
     if(!r.ok) return;
     S.wx=wxSummary(await r.json());
-    try{ localStorage.setItem('hb-wx',JSON.stringify({day:T,place:w.place,at:Date.now(),wx:S.wx})); }catch(e){}
+    try{ localStorage.setItem(LSP+'wx',JSON.stringify({day:T,place:w.place,at:Date.now(),wx:S.wx})); }catch(e){}
     schedule();
   }catch(e){ /* keep whatever was showing */ }
 }
@@ -2048,7 +2524,7 @@ function openWeather(){
     catch(e){ msg.textContent="Couldn't search right now. Check your connection."; } };
   const form=h('form',{style:'display:flex;gap:8px',onsubmit:ev=>{ev.preventDefault();search();}},inp,h('button',{class:'btn primary',type:'submit'},'Search'));
   shell('Weather',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
-    h('p',{class:'hint',style:'margin:0;font-size:14px',text:'Your 8 AM summary will include the high and low, and a heads-up if rain is coming, like "walk Mallie early".'}),form,msg,list),
+    h('p',{class:'hint',style:'margin:0;font-size:14px',text:`Your 8 AM summary will include the high and low, and a heads-up if rain is coming, like "${HAS_PET&&PET_DOG?'walk '+PET+' early':'bring an umbrella'}".`}),form,msg,list),
     h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
   setTimeout(()=>inp.focus(),60);
 }
@@ -2075,8 +2551,7 @@ async function openShortcuts(){
   const hb=window.homebase; if(!hb) return;
   let L; try{ L=await hb.links.get(); }catch(e){ toast("Couldn't load your shortcut links. Try again."); return; }
   const items=[
-    ['Walked',L.quick+'&do=walk'],
-    ['Walked, pee and poop',L.quick+'&do=walk&pee=1&poop=1'],
+    ...(PET_DOG?[['Walked',L.quick+'&do=walk'],['Walked, pee and poop',L.quick+'&do=walk&pee=1&poop=1']]:[]),
     ['Fed',L.quick+'&do=fed'],
   ];
   const steps=(t)=>h('ol',{class:'steps'},t.map(x=>h('li',{text:x})));
@@ -2100,14 +2575,14 @@ async function openShortcuts(){
       h('p',{class:'hint',style:'margin:8px 0 0;font-size:14px',text:'If Siri offers to open Homebase in Safari instead, Siri is matching the Home Screen app, not your shortcut. Check the shortcut is named exactly Update Homebase. If it still happens, rename the shortcut to House update and say "Hey Siri, House update".'})),
     h('div',{class:'card',style:'padding:14px'},h('b',{text:'Things you can say'}),
       h('p',{class:'hint',style:'margin:4px 0 8px;font-size:14px',text:'Say it your own way. These are just examples.'}),
-      ...[[PET,['Dog walked','Dog peed and pooped','Walked her, peed but no poop','Fed the dog','Kayla walked her']],
+      ...[[PET,!HAS_PET?[]:PET_DOG?['Dog walked','Dog peed and pooped','Walked her, peed but no poop','Fed the dog','Kayla walked her']:[`Fed ${PET}`,`Kayla fed ${PET}`]],
         ['Notes',['Send Kayla a note saying hi','Tell Kayla I\'m on my way','Leave a note, dinner\'s in the fridge','Like her note']],
         ['Groceries',['Add milk and eggs','We\'re out of paper towels','Got the bread and coffee']],
         ['To-dos and calendar',['Remind me to call the vet tomorrow','Remind Kayla to pick up the dry cleaning','Dentist Friday at 2','Date night Saturday at 7','Mark laundry done','I took out the trash']],
         ['Bills and ideas',['Paid the water bill','Internet bill $70 on the 15th monthly','Date idea: sushi and bowling']],
-        ['Ask anything',['What\'s on today?','What do I have tomorrow?','Has Mallie been fed?','What\'s on the grocery list?','What bills are due?','When do I work next?','Any new notes?','Is it going to rain?']],
-        ['Lights',['Nightlights','Turn off the lights','Light bars to 40%','Turn on Kayla\'s night stand','Turn off nightlights','Are the lights on?']],
-        ['Oops',['Undo']]].map(([head,xs])=>h('div',{style:'margin-top:8px'},h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em',text:head}),
+        ['Ask anything',['What\'s on today?','What do I have tomorrow?',...(HAS_PET?[`Has ${PET} been fed?`]:[]),'What\'s on the grocery list?','What bills are due?','When do I work next?','Any new notes?','Is it going to rain?']],
+        ['Lights',!lightsOn()?[]:HOME&&HOME.lights_mode!=='3d'?['Turn off the lights','Bedroom lights to 40%','Turn on the living room','Are the lights on?']:['Nightlights','Turn off the lights','Light bars to 40%','Turn on Kayla\'s night stand','Turn off nightlights','Are the lights on?']],
+        ['Oops',['Undo']]].filter(([,xs])=>xs.length).map(([head,xs])=>h('div',{style:'margin-top:8px'},h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em',text:head}),
           h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:4px'},xs.map(x=>h('span',{class:'pill',text:`"${x.replace(/Kayla/g,partnerFirst())}"`})))))),
     h('div',{class:'card',style:'padding:14px'},
       h('b',{text:'"Hey Siri, Nightlights" in one go'}),
@@ -2125,7 +2600,7 @@ async function openShortcuts(){
       'Lock Screen or Control Center: add a Shortcut control, then pick one.',
       'NFC sticker by the leash: Shortcuts → Automation → + → NFC, scan the tag, choose Run Immediately, and pick a shortcut.']),
       h('p',{class:'hint',style:'margin:8px 0 0;font-size:14px',text:'For these, make one-tap shortcuts with the links below: Get Contents of URL with the link, then Show Result.'})),
-    h('div',{class:'card'},items.map(([title,url])=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:`${PET}: ${title.toLowerCase()}`})),
+    !HAS_PET?null:h('div',{class:'card'},items.map(([title,url])=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:`${PET}: ${title.toLowerCase()}`})),
       h('button',{class:'btn small',type:'button',onclick:()=>copyText(url,'Link')},'Copy link')))),
     h('p',{class:'hint',style:'margin:0',text:'These links are private to you. Anyone who has one can log things in your Homebase, so don\'t share them. If one gets out, make new links in iPhone Calendar setup.'})),
     h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
@@ -2206,7 +2681,7 @@ let lastBadge=-1;
 function updateBadge(){
   if(!S.me||!('setAppBadge' in navigator)) return;
   const T=today();
-  const late=S.tasks.filter(t=>t.list!=='grocery'&&!t.done&&isDate(t.due)&&t.due<T).length+S.bills.filter(b=>isDate(b.due)&&b.due<T).length;
+  const late=(featOn('lists')?S.tasks.filter(t=>t.list!=='grocery'&&!t.done&&isDate(t.due)&&t.due<T).length:0)+(featOn('bills')?S.bills.filter(b=>isDate(b.due)&&b.due<T).length:0);
   const fresh=S.notes.filter(n=>n.by&&n.by!==S.me&&!(n.likes&&n.likes[S.me])&&Date.now()-Date.parse(n.at)<3*864e5).length;
   const n=late+fresh; if(n===lastBadge) return; lastBadge=n;
   try{ const r=n?navigator.setAppBadge(n):navigator.clearAppBadge(); if(r&&r.catch) r.catch(()=>{}); }catch(e){ /* not supported here */ }
@@ -2266,7 +2741,7 @@ async function addParsed(p){
 function quickAddBox(){
   const inp=h('input',{type:'text',id:'quick-input',placeholder:'Add anything…','aria-label':'Quick add',autocomplete:'off',enterkeyhint:'done'});
   const prev=h('div',{class:'qprev',hidden:true,'aria-live':'polite'});
-  const note=h('p',{class:'quick-note',text:'Try "Haircut Friday 3pm for Kayla", "Water bill $60 on the 12th monthly" or "milk, eggs".'});
+  const note=h('p',{class:'quick-note',text:`Try "Haircut Friday 3pm for ${partnerFirst()==='your partner'?'me':partnerFirst()}", "Water bill $60 on the 12th monthly" or "milk, eggs".`});
   let parsed=null, tm=0;
   const paint=()=>{ parsed=inp.value.trim()&&window.parseQuick?window.parseQuick(inp.value,quickCtx()):null;
     prev.replaceChildren(); prev.hidden=!parsed; note.hidden=!!parsed; if(!parsed) return;
@@ -2341,33 +2816,6 @@ function planIdea(i){ openEvent(null,{kind:'date',title:i.title,date:bestFreeEve
 
 /* ---------- sheets ---------- */
 let sheetEls=null, lastFocus=null;
-/* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
-const NEWS=[
-  {v:'2026-12-06c',date:'December 6, 2026',title:'A fix',items:[['upload','Import a work schedule keeps each shift\'s name again, like Barista or Close, instead of just "Work".']]},
-  {v:'2026-12-06b',date:'December 6, 2026',title:'Also new today',items:[['check','Habits and mood: tap a dot each day you do a habit, pick how your day went, and see your last 6 months. Only you can see yours. At the top of the Us tab.'],
-    ['bell','Your week ahead: one alert on Sunday at 6 PM with your shifts, plans, bills and big days for the next 7 days. Change the time in Alerts.'],
-    ['bill','Subscriptions: see what your subscriptions cost a month and a year, in Bills. Tick common services to add them, or mark a bill you already have. Free trials get a reminder 2 days before you need to cancel.']]},
-  {v:'2026-12-06',date:'December 6, 2026',title:'New this week',items:[['cal','Week and Day views in Calendar: see each day\'s shifts and plans as blocks, and tap a day for its timeline. Filter by person.'],
-    ['check','Swipe tasks: swipe a task right to mark it done, or left to remove it. Undo is right there if you slip.'],
-    ['upload','Import a work schedule again: pick a photo or screenshot of your schedule and tick the shifts to add. The photo stays on your phone.']]},
-];
-function newsBody(n){ return h('div',{style:'display:flex;flex-direction:column;gap:12px'},
-  h('p',{class:'hint',style:'margin:0',text:n.date}),
-  ...n.items.map(([ic,t])=>h('div',{class:'row',style:'padding:0;align-items:flex-start;gap:12px'},h('span',{class:'lead event'},icon(ic)),(()=>{ const i=t.indexOf(': '); return h('span',{style:'flex:1;font-size:15px;line-height:1.45'},i>0?h('b',{style:'display:block;font-size:16px',text:t.slice(0,i)}):null,i>0?t[i+2].toUpperCase()+t.slice(i+3):t); })()))); }
-async function maybeShowNews(){
-  const latest=NEWS[0]; if(!latest) return;
-  let seen=''; try{ seen=localStorage.getItem('hb-seen-news')||''; }catch(e){ return; }
-  if(seen>=latest.v) return;
-  
-  const gate=document.getElementById('auth');
-  if(document.querySelector('.sheet')||(gate&&!gate.hidden)||document.hidden) { setTimeout(maybeShowNews,4000); return; }
-  const done=()=>{ try{ localStorage.setItem('hb-seen-news',latest.v); }catch(e){} closeSheet(); };
-  shell("What's new",newsBody(latest),h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',style:'flex:1',onclick:done},'Got it')));
-  try{ localStorage.setItem('hb-seen-news',latest.v); }catch(e){}
-}
-function openNews(){
-  shell("What's new",h('div',{style:'display:flex;flex-direction:column;gap:18px'},...NEWS.map(n=>h('div',null,h('h3',{style:'margin:0 0 8px',text:n.title}),newsBody(n)))));
-}
 function closeSheet(){ if(!sheetEls) return; sheetEls.forEach(e=>e.remove()); sheetEls=null; document.removeEventListener('keydown',escClose); if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
 function escClose(e){ if(e.key==='Escape') closeSheet(); }
 function shell(title,body,foot){
@@ -2410,6 +2858,7 @@ function openForm({title,fields,values={},onSave,onDelete,extra,onChange,saveLab
       else { input=h('input',{id,type:f.type||'text',placeholder:f.placeholder||'',autocomplete:'off'}); if(f.type==='number'){input.setAttribute('inputmode','decimal');input.step='0.01';input.min='0';} }
       if(v!=null&&f.type!=='select'&&f.type!=='who'&&f.type!=='person') input.value=v;
       wraps[f.key]=h('label',{class:'field',for:id},h('span',{class:'field-label',text:f.label}),input,f.hint?h('span',{class:'hint',text:f.hint}):null);
+      if((f.type==='who'||f.type==='person')&&SOLO()) wraps[f.key].hidden=true;
       if(f.quick&&!readOnly){ const T=today(), inp=input, set=val=>{inp.value=val;inp.dispatchEvent(new Event('change'));};
         const opts=[['Today',T],['Tomorrow',addDays(T,1)],['This weekend',wday(T)===6||wday(T)===0?T:nextWeekday(6)],['Next week',nextWeekday(1)]];
         wraps[f.key]=h('div',{class:'field'},wraps[f.key],h('div',{class:'qchips'},opts.map(([l,v])=>h('button',{type:'button',onclick:()=>set(v)},l)),
@@ -2425,7 +2874,7 @@ function openForm({title,fields,values={},onSave,onDelete,extra,onChange,saveLab
     else body.append(wraps[f.key]); used.add(f.key); }
   const collect=()=>{const o={};for(const f of rows){const el=f.input;
     o[f.key]=f.type==='days'?el.getValue():f.type==='toggle'?el.checked:f.type==='number'?(el.value===''?null:Number(el.value)):(f.type==='textarea'||f.type==='text'||!f.type)?el.value.trim():el.value;}return o;};
-  const refresh=()=>{const v=collect();for(const f of rows){ if(f.showIf){ const show=f.showIf(v); wraps[f.key].hidden=!show; if(f.pair&&wraps[f.key].parentElement.classList.contains('two')) wraps[f.key].parentElement.hidden=!show; } }};
+  const refresh=()=>{const v=collect();for(const f of rows){ if(f.showIf){ const show=f.showIf(v)&&!((f.type==='who'||f.type==='person')&&SOLO()); wraps[f.key].hidden=!show; if(f.pair&&wraps[f.key].parentElement.classList.contains('two')) wraps[f.key].parentElement.hidden=!show; } }};
   for(const f of rows) f.input.addEventListener('change',()=>{ if(onChange) onChange(f.key,collect(),(k,val)=>{const t=rows.find(r=>r.key===k); if(t) t.input.value=val;}); refresh(); });
   refresh();
   form.append(body,err); if(extra) form.append(extra);
@@ -2528,7 +2977,7 @@ async function openImport(){
   const fw=(label,el,hint)=>h('label',{class:'field'},h('span',{class:'field-label',text:label}),el,hint?h('span',{class:'hint',text:hint}):null);
   const whoSel=h('select',{id:'imp-who'},people.map(([k,l])=>h('option',{value:k,text:l})));
   if(S.me) whoSel.value=S.me;
-  const nameIn=h('input',{type:'text',id:'imp-name',autocomplete:'off',placeholder:'e.g. Trevor L.'});
+  const nameIn=h('input',{type:'text',id:'imp-name',autocomplete:'off',placeholder:'e.g. Alex R.'});
   const setName=()=>{ const p=S.profiles[whoSel.value]; nameIn.value=(p&&p.name)||''; };
   whoSel.addEventListener('change',setName); setName();
   // the photo is read right here on the phone (schedread.js); nothing is uploaded
@@ -2651,46 +3100,479 @@ function fabAction(){
     S.canWrite?{label:'Import a schedule',desc:'From a photo, screenshot or pasted text',icon:'upload',cls:'work',fn:openImport}:null].filter(Boolean)); }
   if(t==='lists') return openTask(null,{list:S.listTab});
   if(t==='bills') return openBill();
+  if(t==='us'&&SOLO()) return chooser('Add',[
+    {label:'Big day',desc:'A birthday or anniversary, every year',icon:'cake',cls:'heart',fn:()=>openEvent(null,{kind:'birthday',repeat:'yearly'})},
+    {label:'Memory',desc:'A photo with a caption',icon:'camera',cls:'heart',fn:()=>openMemory({album:S.memAlbum})},
+    {label:'Private note',desc:'Gift ideas and things to remember',icon:'lock',cls:'heart',fn:()=>openPrivate()}]);
   if(t==='us') return chooser('Add',[
     {label:'Big day',desc:'Birthday or anniversary, every year',icon:'cake',cls:'heart',fn:()=>openEvent(null,{kind:'birthday',repeat:'yearly'})},
     {label:'Date night',desc:'Put a date on the calendar',icon:'heart',cls:'heart',fn:()=>openEvent(null,{kind:'date',date:nextWeekday(5),time:'19:00'})},
     {label:'Date idea',desc:'Save it to the jar for later',icon:'spark',cls:'heart',fn:()=>openIdea()},
     {label:'Private note',desc:'Gift ideas only you can see',icon:'lock',cls:'heart',fn:()=>openPrivate()}]);
   chooser('Add',[
-    {label:'Task',desc:'A to-do or repeating chore',icon:'list',fn:()=>openTask(null,{list:'todo'})},
+    featOn('lists')?{label:'Task',desc:'A to-do or repeating chore',icon:'list',fn:()=>openTask(null,{list:'todo'})}:null,
     {label:'Event',desc:'Appointment or plan on the calendar',icon:'cal',fn:()=>openEvent()},
     {label:'Work schedule',desc:'Regular shifts, or import a photo from the Calendar tab',icon:'brief',cls:'work',fn:()=>openWork()},
-    {label:'Bill',desc:'Tracks due dates and rolls forward',icon:'bill',cls:'bill',fn:()=>openBill()},
-    {label:'Groceries',desc:'Add to the shared shopping list',icon:'check',fn:()=>openTask(null,{list:'grocery'})}]);
+    featOn('bills')?{label:'Bill',desc:'Tracks due dates and rolls forward',icon:'bill',cls:'bill',fn:()=>openBill()}:null,
+    featOn('groceries')?{label:'Groceries',desc:'Add to the shared shopping list',icon:'check',fn:()=>openTask(null,{list:'grocery'})}:null].filter(Boolean));
 }
 
-/* LIGHTS: the lights page (lights/), switching the Govee lights through Supabase and Govee's cloud */
-/* It's loaded once and kept (hidden) while other tabs are shown, so coming back is instant. */
-V.lights={
-  frame:null,
-  mount(){
-    const host=$('lightsHost'); host.hidden=false;
-    if(!this.frame){
-      this.frame=h('iframe',{class:'lights-frame',title:'Lights',src:'lights/index.html',allow:'fullscreen'});
-      host.append(this.frame); addEventListener('resize',()=>this.fit());
+/* LIGHTS: each home's own Govee and LIFX lights and Alexa routine buttons, room by room.
+   Everything goes through the "lights" function, which keeps the keys; the app never sees them. */
+const LT={data:null,err:'',room:null,h3d:null,h3dHost:null,editing:false,
+  view:(()=>{ try{ return localStorage.getItem(LSP+'lt-view')||'list'; }catch(e){ return 'list'; } })()};
+function drop3d(){ if(LT.h3d){ try{ LT.h3d.destroy(); }catch(e){} } LT.h3d=null; LT.h3dHost=null; LT.editing=false; }
+let layoutTimer=0;
+function saveLayout(layout){
+  if(LT.data) LT.data.layout=layout;
+  clearTimeout(layoutTimer);
+  layoutTimer=setTimeout(()=>lightsCall({action:'layout',layout}).catch(e=>toast(e.message)),600);
+}
+async function lightsCall(body){
+  const hb=window.homebase; if(!hb) throw new Error('Not signed in.');
+  const {data,error}=await hb.client.functions.invoke('lights',{body});
+  if(error){ let msg=''; try{ msg=(await error.context.json()).error; }catch(e){} throw new Error(msg||"Couldn't reach your lights. Check your connection and try again."); }
+  if(data&&data.error) throw new Error(data.error);
+  if(data&&data.now) LT.skew=Date.parse(data.now)-Date.now();
+  return data;
+}
+/* FLOOR PLAN: a picture of the home's plan reshapes the 3D rooms. Claude reads the rooms from it when the
+   lights service has a Claude key; without one, the picture lies under the home to drag rooms over. */
+async function loadPlanImage(){
+  try{
+    if(LT.planImg===undefined||LT.planImg===null){ const d=await lightsCall({action:'plan_get'}); LT.planImg=d.image||null; }
+    if(LT.planImg&&LT.h3d) LT.h3d.setPlanImage(LT.planImg);
+  }catch(e){}
+}
+/* Reset spot: tap a light while editing the layout to put it back where it started in its room. */
+function openLightSpot(id,moved){
+  const l=((LT.data&&LT.data.lights)||[]).find(x=>x.id===id); if(!l) return;
+  const reset=h('button',{class:'btn primary',type:'button',style:'flex:1',disabled:!moved,onclick:()=>{ if(LT.h3d&&LT.h3d.resetLight(id)) toast('Back in its spot'); closeSheet(); }},'Reset spot');
+  shell(l.name,h('p',{class:'hint',style:'margin:0',text:moved?`Drag ${l.name} to move it, or put it back where it started in ${l.room||'its room'}.`:`Drag ${l.name} to where it really is in the room.`}),
+    h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Close'),reset));
+}
+/* Rooms by hand: add one (a bathroom or hall with no lights), rename one, or delete one that has no lights. */
+function openRoomSheet(name){
+  if(!LT.h3d) return;
+  const isNew=name==null, hasLights=!isNew&&LT.h3d.roomHasLights(name);
+  const input=h('input',{type:'text',id:'rm-name',maxlength:'30',autocomplete:'off',placeholder:'e.g. Bathroom, Hall, Closet'});
+  if(!isNew&&name!=='Other') input.value=name;
+  const err=h('p',{class:'auth-err',role:'alert'});
+  const save=h('button',{class:'btn primary',type:'button',onclick:async()=>{
+    err.textContent=''; const v=input.value.replace(/\s+/g,' ').trim();
+    if(!v){ err.textContent='Give the room a name.'; input.focus(); return; }
+    if(!LT.h3d){ closeSheet(); return; }
+    if(isNew){ LT.h3d.addRoom(v); closeSheet(); toast('Room added beside your home. Drag it into place and drag its corner to resize it.'); return; }
+    if(v===name){ closeSheet(); return; }
+    if(LT.h3d.hasRoom(v)){ err.textContent='There\'s already a room with that name.'; return; }
+    if(!hasLights){ LT.h3d.renameRoom(name,v); closeSheet(); return; }
+    // a room with lights: its lights (and Alexa buttons) move to the new name too
+    save.disabled=true; save.textContent='Saving…';
+    try{
+      const d0=LT.data||{lights:[],buttons:[]};
+      const items=[...(d0.lights||[]),...(d0.buttons||[])].filter(x=>(x.room||'Other')===name);
+      let d=null; for(const x of items) d=await lightsCall({action:'edit',id:x.id,name:x.name,room:v});
+      LT.h3d&&LT.h3d.renameRoom(name,v); if(d) LT.data=d; if(LT.room===name) LT.room=v;
+      closeSheet(); V.lights.paint();
+    }catch(e){ err.textContent=e.message; save.disabled=false; save.textContent='Save'; }
+  }},isNew?'Add room':'Save');
+  input.addEventListener('keydown',e=>{ if(e.key==='Enter') save.click(); });
+  const del=!isNew&&!hasLights?armedBtn('Delete room',()=>{ LT.h3d&&LT.h3d.deleteRoom(name); closeSheet(); toast(`Deleted ${name}`); }):null;
+  shell(isNew?'Add a room':'Room',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    isNew?h('p',{style:'margin:0',text:'Add the rooms that have no lights, like a bathroom or hallway, so your 3D home matches your place.'}):null,
+    h('label',{class:'field',for:'rm-name'},h('span',{class:'field-label',text:'Room name'}),input),err,
+    hasLights?h('p',{class:'hint',style:'margin:0',text:'This room has lights, so it stays. Renaming it moves its lights to the new name too.'}):null),
+    h('div',{class:'sheet-foot'},del||h('span'),save));
+  setTimeout(()=>input.focus(),60);
+}
+async function planPictures(file){
+  if(!/^image\//.test(file.type||'image/')) throw new Error('Choose a picture (JPG, PNG or a screenshot) of the floor plan.');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error("Homebase can't open that picture. Try a JPG or PNG.")); i.src=url; });
+    const draw=(max,q)=>{ const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)); const c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.naturalWidth*k)); c.height=Math.max(1,Math.round(img.naturalHeight*k));
+      const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height); return c.toDataURL('image/jpeg',q); };
+    let small=draw(900,0.72); if(small.length>580000) small=draw(640,0.6);
+    return {big:draw(1600,0.85).split(',')[1],small,aspect:img.naturalHeight/img.naturalWidth};
+  } finally { URL.revokeObjectURL(url); }
+}
+function openFloorPlan(){
+  const has=!!(LT.h3d&&LT.h3d.hasPlan);
+  const file=h('input',{type:'file',accept:'image/*',style:'display:none'});
+  const err=h('p',{class:'auth-err',role:'alert'});
+  const status=h('p',{class:'hint',role:'status',style:'margin:0'});
+  const pick=h('button',{class:'btn primary',type:'button',onclick:()=>file.click()},has?'Choose a new picture':'Choose a picture');
+  const preview=has&&LT.planImg?h('img',{alt:'Your floor plan'}):null; if(preview) preview.src=LT.planImg;
+  let box=null;
+  file.onchange=async()=>{ const f=file.files&&file.files[0]; if(!f||!LT.h3d) return;
+    err.textContent=''; pick.disabled=true; pick.textContent=LT.data&&LT.data.ai===false?'Adding your plan…':'Reading your plan…'; status.textContent=LT.data&&LT.data.ai===false?'':'Finding the rooms. This can take up to a minute.';
+    try{
+      const p=await planPictures(f);
+      let pv=box.querySelector('img'); if(!pv){ pv=h('img',{alt:'Your floor plan'}); box.prepend(pv); } pv.src=p.small;
+      const rooms=[...new Set(((LT.data&&LT.data.lights)||[]).map(l=>l.room).filter(Boolean))];
+      let res=null;
+      if(!(LT.data&&LT.data.ai===false)) try{ res=await lightsCall({action:'plan_read',image:p.big,rooms}); }catch(e){ if(e.message!=='ai_off') throw e; }
+      if(!LT.h3d) return;
+      if(res) LT.h3d.usePlan(res); else LT.h3d.tracePlan(p.aspect);
+      LT.planImg=p.small; LT.h3d.setPlanImage(p.small);
+      lightsCall({action:'plan_save',image:p.small}).catch(e=>toast(e.message));
+      closeSheet();
+      toast(res?`Built ${res.rooms.length} room${res.rooms.length===1?'':'s'} from your plan. Now drag each light to where it is.`:'Your plan is under the home now. Drag the rooms over it to match.');
+      V.lights.paint();
+    }catch(e){ err.textContent=e.message; status.textContent=''; pick.disabled=false; pick.textContent=has?'Choose a new picture':'Choose a picture'; file.value=''; }
+  };
+  const remove=has?armedBtn('Remove plan',()=>{ LT.h3d&&LT.h3d.removePlan(); LT.planImg=null; lightsCall({action:'plan_save',image:null}).catch(()=>{}); closeSheet(); toast('Floor plan removed'); V.lights.paint(); }):null;
+  shell('Your floor plan',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('p',{style:'margin:0',text:LT.data&&LT.data.ai===false
+      ?'Add a picture of your floor plan, like a screenshot from your lease or the listing, or a photo of a sketch. It goes under your 3D home, sized to fit, so you can line the rooms up with it. Use "Add room" for rooms with no lights, like a bathroom or hallway.'
+      :'Add a picture of your floor plan, like a screenshot from your lease or the listing, or a photo of a sketch. Homebase reshapes the 3D home to match: the rooms, their sizes and where they sit.'}),
+    box=h('div',{class:'plan-pick'},preview,pick,window.HB_DEMO?h('button',{class:'btn small',type:'button',onclick:async(e)=>{ e.target.disabled=true;
+      try{ const bl=await (await fetch('demo-plan.jpg')).blob(); const dt=new DataTransfer(); dt.items.add(new File([bl],'plan.jpg',{type:'image/jpeg'})); file.files=dt.files; file.onchange(); }catch(x){ err.textContent="Couldn't load the sample plan."; } }},'Use the sample plan'):null,file,status),err,
+    h('p',{class:'hint',style:'margin:0',text:LT.data&&LT.data.ai===false?'Tip: drag the "Plan size" slider until the plan\'s rooms are about the size of yours, then drag each room over its spot.':'Plans with measurements printed on them come out the most accurate. Afterwards, drag rooms and lights to fine-tune.'})),
+    h('div',{class:'sheet-foot'},remove||h('span'),h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Close')));
+}
+const PROVIDER_NAMES={govee:'Govee',lifx:'LIFX',hue:'Philips Hue'};
+// White shades are kelvin ("2700K"); lights that only do colours get the nearest colour instead.
+const LIGHT_WHITES=[['2700K','Warm white'],['4000K','Neutral white'],['6500K','Daylight']];
+const LIGHT_COLORS=[...LIGHT_WHITES,['#ffffff','White'],['#ff0000','Red'],['#ff7a00','Orange'],['#00c853','Green'],['#0050ff','Blue'],['#8a2be2','Purple'],['#ff4fa3','Pink']];
+async function checkHueReturn(){
+  let t=0; try{ t=+localStorage.getItem(LSP+'hue-pending')||0; }catch(e){}
+  if(!t||Date.now()-t>20*60000) return;
+  try{ const d=await lightsCall({action:'refresh'}); if(!(d.providers||[]).includes('hue')) return;
+    localStorage.removeItem(LSP+'hue-pending'); LT.data=d; toast('Philips Hue connected'); await afterLightsChange(); go('lights'); }catch(e){}
+}
+async function afterLightsChange(){
+  const hb=window.homebase; try{ applyHome(await hb.home.info()); }catch(e){}
+  renderTabs();
+}
+/* ROUTINES: tiles at the top of the Lights tab. "Set my lights" saves how the chosen lights look right now;
+   "Start an Alexa routine" opens a trigger link. Anyone in the home can make and change them. */
+const RT_ICONS=[['sparkle','spark','Sparkle'],['sun','sun','Sun'],['moon','moon','Moon'],['bulb','bulb','Bulb'],['sofa','sofa','Sofa'],['film','film','Movie'],['bed','bed','Bed'],
+  ['coffee','coffee','Coffee'],['book','book','Book'],['music','music','Music'],['door','door','Door'],['home','home','Home'],['power','power','Power'],['alexa','alexa','Alexa']];
+const rtIcon=k=>(RT_ICONS.find(x=>x[0]===k)||RT_ICONS[0])[1];
+const fmtMins=n=>n>=60&&n%60===0?`${n/60} hour${n===60?'':'s'}`:`${n} min`;
+function rtLeft(r){ if(r.action!=='lights'||!r.off_at) return 0; return Math.max(0,Math.ceil((Date.parse(r.off_at)-(Date.now()+(LT.skew||0)))/60000)); }
+const kOfShade=c=>{ const m=/^(\d{4})K$/i.exec(String(c||'')); return m?Number(m[1]):0; };
+const colorName=c=>{ const k=kOfShade(c); if(k) return k<3300?'warm white':k<5000?'neutral white':'daylight';
+  const v=String(c||'').toLowerCase(); if(v==='#ffd9a0') return 'warm white'; const f=LIGHT_COLORS.find(x=>x[0]===v); return f?f[1].toLowerCase():'color'; };
+/** A light colour as CSS: white shades become the colour they look like. */
+function shadeCss(c){ const k=kOfShade(c); if(!k) return c; const t=Math.max(1000,Math.min(40000,k))/100;
+  const r=t<=66?255:329.698727446*Math.pow(t-60,-0.1332047592), g=t<=66?99.4708025861*Math.log(t)-161.1195681661:288.1221695283*Math.pow(t-60,-0.0755148492),
+    b=t>=66?255:t<=19?0:138.5177312231*Math.log(t-10)-305.0447927307;
+  return '#'+[r,g,b].map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join(''); }
+const lookText=p=>!p||p.on===false?'off':`${p.brightness||100}%`+(p.color?` · ${colorName(p.color)}`:'');
+function routinesSection(d){
+  const rs=d.routines||[], lights=d.lights||[];
+  if(!rs.length&&!S.canWrite) return null;
+  const grid=h('div',{class:'rt-grid'});
+  rs.forEach(r=>{
+    const left=rtLeft(r);
+    const n=Object.keys(r.lights||{}).filter(id=>lights.some(l=>l.id===id)).length;
+    const sub=left?`Off in ${left} min`:r.action==='alexa'?'Alexa routine':`${n} light${n===1?'':'s'}`;
+    const b=h('button',{type:'button',class:'rt'+(left?' run':'')+(LT.rtEdit?' edit':''),'aria-label':LT.rtEdit?`Change ${r.name}`:left?`${r.name}, off in ${left} minutes. Tap to turn it off now`:`Run ${r.name}`,
+      onclick:async()=>{
+        if(LT.rtEdit){ openRoutine(r); return; }
+        b.disabled=true;
+        try{
+          const res=await lightsCall({action:left?'routine_off':'routine_run',id:r.id}); if(res&&res.lights) LT.data=res;
+          if(res.errors&&res.errors.length) toast(res.errors[0]);
+          else toast(left?`${r.name} off`:r.action==='alexa'?`Alexa is starting ${r.name}`:r.auto_off?`${r.name} on. Off in ${fmtMins(r.auto_off)}`:`${r.name} on`);
+        }catch(e){ toast(e.message); }
+        b.disabled=false; V.lights.paint(); },
+      oncontextmenu:e=>{ e.preventDefault(); if(S.canWrite) openRoutine(r); }},
+      r.action==='alexa'?h('span',{class:'tag'},'ALEXA'):null,icon(rtIcon(r.icon)),h('b',{text:r.name}),h('small',{text:sub}));
+    grid.append(b);
+  });
+  if(S.canWrite&&rs.length<24&&!LT.rtEdit) grid.append(h('button',{type:'button',class:'rt new',onclick:()=>openRoutine(null)},icon('plus'),h('b',{text:'New'}),h('small',{text:'routine'})));
+  const offName=(rs.find(r=>r.action==='lights')||{}).name;
+  const body=h('div',null,grid,rs.length?h('div',{class:'rt-say'},icon('chat'),h('span',null,'Say ',h('b',{text:'"Update Homebase"'}),' to Siri, then ',h('b',{text:`"${rs[0].name}"`}),' to run one',
+    offName?h('span',null,', or ',h('b',{text:`"turn off ${offName}"`})):null,'.')):
+    h('p',{class:'hint',style:'margin:8px 2px 0',text:'Set several lights at once with one tap, or with Siri. Add a timer to turn them off later.'}));
+  const act=rs.length&&S.canWrite?h('button',{class:'link',type:'button',onclick:()=>{ LT.rtEdit=!LT.rtEdit; V.lights.paint(); }},LT.rtEdit?'Done':'Edit'):null;
+  return section('Routines',body,act);
+}
+function openRoutine(r,start){
+  if(!S.canWrite){ toast('Sign in to make changes.'); return; }
+  const d=LT.data||{}, lights=d.lights||[];
+  const isNew=!r;
+  let does=r?r.action:(start||(lights.length?'lights':'alexa')), ic=r?r.icon:(start==='alexa'?'alexa':'sparkle'), autoOff=r?r.auto_off:0, recap=false;
+  const chosen=new Set(r&&r.action==='lights'?Object.keys(r.lights||{}):lights.filter(l=>l.is_on).map(l=>l.id));
+  const name=h('input',{type:'text',id:'rt-name',maxlength:'40',autocomplete:'off',placeholder:does==='alexa'?'e.g. Wake up':'e.g. Nightlights'}); if(r) name.value=r.name;
+  const icons=h('div',{class:'rt-icons',role:'group','aria-label':'Icon'});
+  const paintIcons=()=>icons.replaceChildren(...RT_ICONS.map(([k,n,label])=>h('button',{type:'button','aria-pressed':String(ic===k),'aria-label':label,onclick:()=>{ ic=k; paintIcons(); }},icon(n))));
+  paintIcons();
+  const seg=h('div',{class:'seg',role:'group','aria-label':'What it does'});
+  const panel=h('div',{style:'display:flex;flex-direction:column;gap:10px'});
+  const url=h('input',{type:'url',id:'rt-url',autocomplete:'off',autocapitalize:'off',spellcheck:'false',placeholder:r&&r.action==='alexa'?'Leave empty to keep the current link':'https://www.virtualsmarthome.xyz/…'});
+  const lightsBox=h('div',{class:'card rt-lights'});
+  const paintLights=()=>lightsBox.replaceChildren(...lights.map(l=>{
+    const on=chosen.has(l.id), saved=r&&r.action==='lights'&&!recap&&r.lights&&r.lights[l.id];
+    const look=saved||(l.is_on?{on:true,brightness:l.brightness,color:l.caps&&(l.caps.color||l.caps.white)?l.color:null}:{on:false});
+    const cb=h('input',{type:'checkbox'}); cb.checked=on;
+    cb.onchange=()=>{ if(cb.checked) chosen.add(l.id); else chosen.delete(l.id); paintLights(); };
+    const dot=h('span',{class:'lt-dot'+(on&&look.on!==false?' on':'')}); if(on&&look.on!==false&&look.color) dot.style.background=shadeCss(look.color);
+    return h('label',null,cb,dot,h('span',null,h('b',{text:l.name}),' ',h('span',{class:'d',text:on?lookText(look):'left as is'})));
+  }));
+  const chips=h('div',{class:'qchips',role:'group','aria-label':'Turn them off after'});
+  const other=h('input',{type:'number',min:'1',max:'720',inputmode:'numeric',placeholder:'Minutes','aria-label':'Minutes',style:'width:110px'});
+  const PRE=[[0,'Never'],[15,'15 min'],[30,'30 min'],[40,'40 min'],[60,'1 hour']];
+  let showOther=autoOff&&!PRE.some(x=>x[0]===autoOff); if(showOther) other.value=String(autoOff);
+  const paintChips=()=>{ chips.replaceChildren(...PRE.map(([m,l])=>h('button',{type:'button','aria-pressed':String(!showOther&&autoOff===m),onclick:()=>{ autoOff=m; showOther=false; paintChips(); }},l)),
+    h('button',{type:'button','aria-pressed':String(!!showOther),onclick:()=>{ showOther=true; paintChips(); setTimeout(()=>other.focus(),30); }},'Other…'));
+    other.hidden=!showOther; };
+  paintChips();
+  const paintPanel=()=>{
+    seg.replaceChildren(...[['lights','Set my lights'],['alexa','Start an Alexa routine']].map(([k,l])=>h('button',{type:'button','aria-pressed':String(does===k),onclick:()=>{ does=k; if(k==='alexa'&&ic==='sparkle') ic='alexa'; paintIcons(); paintPanel(); }},l)));
+    if(does==='lights'){
+      if(!lights.length){ panel.replaceChildren(h('p',{class:'hint',style:'margin:0',text:'Connect your lights first (Add lights, below the rooms), or start an Alexa routine instead.'})); return; }
+      paintLights();
+      panel.replaceChildren(...[
+        h('p',{class:'hint',style:'margin:0',text:r&&r.action==='lights'&&!recap?'Each light keeps how it was saved. Tick a light to add it, untick to leave it as is.':'Set your lights the way you want first. This saves how they look right now. Untick a light to leave it as it is.'}),
+        lightsBox,
+        r&&r.action==='lights'?h('label',{class:'hint',style:'display:flex;gap:8px;align-items:center;margin:0'},(()=>{ const c=h('input',{type:'checkbox'}); c.checked=recap; c.onchange=()=>{ recap=c.checked; paintPanel(); }; return c; })(),'Save how they look right now instead'):null,
+        h('div',{class:'field'},h('span',{class:'field-label',text:'Turn them off after'}),chips,other,
+          h('span',{class:'hint',text:'If someone changes these lights before then, the timer stops so it won\'t switch them off on you.'}))].filter(Boolean));
+    } else {
+      panel.replaceChildren(h('ol',{class:'steps'},LIGHT_STEPS.alexa.map(x=>h('li',{text:x}))),
+        h('label',{class:'field',for:'rt-url'},h('span',{class:'field-label',text:'Trigger link'}),url));
     }
-    requestAnimationFrame(()=>{ this.fit();
-      // tell it it's on screen again (it checks the lights only while it is)
-      try{ this.frame.contentWindow.dispatchEvent(new Event('hb-show')); }catch(e){} });
+  };
+  paintPanel();
+  const err=h('p',{class:'auth-err',role:'alert'});
+  const save=h('button',{class:'btn primary',type:'button',onclick:async()=>{
+    err.textContent='';
+    let mins=autoOff; if(showOther){ mins=Math.round(Number(other.value)); if(!(mins>=1&&mins<=720)){ err.textContent='Turn them off after 1 to 720 minutes.'; other.focus(); return; } }
+    save.disabled=true; save.textContent='Saving…';
+    try{
+      const res=await lightsCall({action:'routine_save',id:r?r.id:undefined,name:name.value,icon:ic,does,only:[...chosen].filter(id=>lights.some(l=>l.id===id)),autoOff:does==='lights'?mins:0,url:url.value.trim(),recapture:recap});
+      LT.data=res; closeSheet(); toast(isNew?`Added ${name.value.trim()}`:'Saved'); await afterLightsChange(); go('lights');
+    }catch(e){ err.textContent=e.message; save.disabled=false; save.textContent='Save routine'; }
+  }},'Save routine');
+  const del=r?armedBtn('Delete',async()=>{ try{ LT.data=await lightsCall({action:'routine_del',id:r.id}); closeSheet(); toast(`Deleted ${r.name}`); await afterLightsChange(); go('lights'); }catch(e){ toast(e.message); } }):null;
+  shell(isNew?'New routine':'Routine',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('label',{class:'field',for:'rt-name'},h('span',{class:'field-label',text:'Name'}),name),
+    h('div',{class:'field'},h('span',{class:'field-label',text:'Icon'}),icons),
+    h('div',{class:'field'},h('span',{class:'field-label',text:'What it does'}),seg),
+    panel,err),
+    h('div',{class:'sheet-foot'},del||h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Cancel'),save));
+  if(isNew) setTimeout(()=>name.focus(),60);
+}
+V.lights={
+  root:null, iv:0,
+  mount(root){ this.root=h('div',{class:'lt'}); root.append(this.root); this.paint(); this.load();
+    clearInterval(this.iv); this.iv=setInterval(()=>{ if(S.tab==='lights'&&!document.hidden&&!document.querySelector('.sheet')) this.load(); },25000); },
+  hide(){ clearInterval(this.iv); drop3d(); },
+  view3d(d){
+    if(!LT.h3dHost) LT.h3dHost=h('div',{class:'h3d'});
+    const host=LT.h3dHost;
+    host.querySelectorAll('.h3d-tools,.h3d-hint,.h3d-size').forEach(x=>x.remove());
+    const tools=h('div',{class:'h3d-tools'});
+    if(LT.editing){
+      tools.append(h('button',{class:'btn small',type:'button',onclick:()=>openFloorPlan()},'Floor plan'),
+        armedBtn('Start over',()=>{ LT.h3d&&LT.h3d.reset(); LT.planImg=null; lightsCall({action:'plan_save',image:null}).catch(()=>{}); toast('Layout reset'); this.paint(); }),
+        h('button',{class:'btn small primary',type:'button',onclick:()=>{ LT.editing=false; LT.h3d&&LT.h3d.setEditing(false); this.paint(); }},'Done'));
+      host.append(tools,h('div',{class:'h3d-hint'},
+        h('button',{class:'btn small',type:'button',style:'pointer-events:auto;flex:none',onclick:()=>openRoomSheet()},icon('plus'),'Add room'),
+        h('span',{text:'Drag rooms and lights into place, and a corner to resize. Tap a room\'s name to rename it.'})));
+      if(LT.h3d&&LT.h3d.hasPlan){
+        const r=h('input',{type:'range',min:'3',max:'30',step:'0.1','aria-label':'Floor plan picture size'});
+        r.value=String(LT.h3d.planWidth()||10);
+        r.oninput=()=>LT.h3d&&LT.h3d.planWidth(+r.value);
+        r.onchange=()=>LT.h3d&&LT.h3d.savePlanSize();
+        host.append(h('label',{class:'h3d-size'},h('span',{text:'Plan size'}),r));
+      }
+    } else {
+      if(LT.room!=null) tools.append(h('button',{class:'btn small',type:'button',onclick:()=>{ LT.room=null; LT.h3d&&LT.h3d.frame(); this.paint(); }},'All rooms'));
+      else tools.append(h('button',{class:'btn small',type:'button',onclick:()=>LT.h3d&&LT.h3d.frame()},'Fit'));
+      tools.append(h('button',{class:'btn small',type:'button',onclick:()=>{ LT.editing=true; LT.room=null; LT.h3d&&(LT.h3d.setEditing(true),LT.h3d.frame()); this.paint(); }},'Edit layout'));
+      host.append(tools);
+    }
+    if(LT.h3d){ LT.h3d.update(d); return host; }
+    if(LT.h3dLoading) return host;
+    LT.h3dLoading=true;
+    const msg=h('div',{class:'h3d-msg',text:'Building your home…'}); host.prepend(msg);
+    import('./home3d.js').then(m=>{
+      LT.h3dLoading=false; msg.remove();
+      if(LT.view!=='3d'||S.tab!=='lights'||LT.h3dHost!==host) return;
+      const canvasHost=h('div',{style:'position:absolute;inset:0'}); host.prepend(canvasHost);
+      LT.h3d=m.mount3d(canvasHost,{data:LT.data,layout:(LT.data&&LT.data.layout)||null,capture:!!window.HB_CAPTURE,
+        toggle:id=>{ const l=((LT.data&&LT.data.lights)||[]).find(x=>x.id===id); if(l) this.act({action:'set',id,on:!l.is_on},()=>{ l.is_on=!l.is_on; }); },
+        onRoom:r=>{ LT.room=r; LT.h3d&&LT.h3d.focus(r); this.paint(); },
+        onEditRoom:r=>openRoomSheet(r),
+        onEditLight:(id,moved)=>openLightSpot(id,moved),
+        save:layout=>saveLayout(layout)});
+      LT.h3d.setEditing(LT.editing);
+      if(window.HB_CAPTURE) window.__h3d=LT.h3d;
+      if(LT.h3d.hasPlan) loadPlanImage();
+      if(LT.editing) this.paint();
+    }).catch(e=>{ LT.h3dLoading=false; console.warn(e); msg.textContent="The 3D view can't run on this device. The list still works."; });
+    return host;
   },
-  hide(){ $('lightsHost').hidden=true; },
-  fit(){
-    const f=this.frame; if(!f||$('lightsHost').hidden) return;
-    const top=f.getBoundingClientRect().top+window.scrollY, bar=$('tabs').parentElement.getBoundingClientRect().height;
-    document.documentElement.style.setProperty('--lights-top',Math.round(top)+'px');
-    document.documentElement.style.setProperty('--lights-bottom',Math.round(bar+8)+'px');
+  update(){},
+  async load(force){ try{ LT.data=await lightsCall({action:force?'refresh':'list'}); LT.err=''; }catch(e){ LT.err=e.message; } if(S.tab==='lights') this.paint(); },
+  async act(body,optimistic){
+    if(optimistic){ optimistic(); this.paint(); }
+    try{ const d=await lightsCall(body); if(d&&d.lights) LT.data=d; if(d&&d.errors&&d.errors.length) toast(d.errors[0]); }
+    catch(e){ toast(e.message); this.load(); return; }
+    this.paint();
   },
-  update(){}
+  paint(){
+    const R=this.root; if(!R) return; const d=LT.data;
+    const none=HOME&&!HOME.lights_mode&&(!d||(!(d.lights||[]).length&&!(d.buttons||[]).length&&!(d.routines||[]).length));
+    if(none){
+      R.replaceChildren(section('Connect your lights',h('div',{style:'display:flex;flex-direction:column;gap:10px'},
+        h('p',{class:'hint',style:'margin:0 2px',text:'Pick your brand. It takes a couple of minutes, once. Then control them here and with Siri ("Update Homebase, turn off the lights").'}),
+        ...lightChoices([]))));
+      return;
+    }
+    if(!d){ R.replaceChildren(h('div',{class:'card'},h('div',{class:'empty'},h('strong',{text:LT.err?'Lights didn\'t load':'Loading your lights…'}),LT.err||''))); return; }
+    const lights=d.lights||[], buttons=d.buttons||[];
+    if(!lights.length&&!buttons.length&&!(d.routines||[]).length){
+      R.replaceChildren(section('Connect your lights',h('div',{style:'display:flex;flex-direction:column;gap:10px'},...lightChoices(d.providers||[]))));
+      return;
+    }
+    const rooms=[]; const seen=new Set();
+    [...lights,...buttons].forEach(x=>{ const r=x.room||''; if(!seen.has(r)){ seen.add(r); rooms.push(r); } });
+    rooms.sort((a,b)=>(a==='')-(b===''));
+    const out=[];
+    if(LT.err) out.push(h('div',{class:'banner',role:'status'},icon('alert'),h('span',{text:LT.err})));
+    let show=rooms;
+    if(lights.length){
+      out.push(h('div',{class:'lt-viewbar'},h('div',{class:'seg',role:'group','aria-label':'Lights view'},
+        [['list','List'],['3d','3D home']].map(([k,l])=>h('button',{type:'button','aria-pressed':String(LT.view===k),onclick:()=>{
+          LT.view=k; try{ localStorage.setItem(LSP+'lt-view',k); }catch(e){} if(k!=='3d'){ drop3d(); LT.room=null; } this.paint(); }},l)))));
+    }
+    { const rt=routinesSection(d); if(rt) out.push(rt); }
+    if(lights.length){
+      if(LT.view==='3d'){
+        out.push(this.view3d(d));
+        if(LT.room!=null&&rooms.includes(LT.room)) show=[LT.room]; else LT.room=null;
+        out.push(h('div',{style:'height:6px'}));
+      }
+    } else if(LT.h3d) drop3d();
+    for(const room of show){
+      const ls=lights.filter(l=>(l.room||'')===room), bs=buttons.filter(b=>(b.room||'')===room);
+      const anyOn=ls.some(l=>l.is_on);
+      const action=ls.length>1?h('button',{class:'btn small',type:'button',onclick:()=>this.act({action:'room',room,on:!anyOn},()=>ls.forEach(l=>{l.is_on=!anyOn;}))},anyOn?'All off':'All on'):null;
+      const card=h('div',{class:'card'});
+      ls.forEach(l=>card.append(lightRow(l)));
+      if(bs.length) card.append(h('div',{class:'lt-buttons'},bs.map(b=>h('button',{class:'btn small',type:'button',onclick:async ev=>{ const el=ev.currentTarget; el.disabled=true;
+        try{ await lightsCall({action:'button_run',id:b.id}); toast(`Started: ${b.name}`); }catch(e){ toast(e.message); } el.disabled=false; },
+        oncontextmenu:ev=>{ev.preventDefault();openLightEdit(b,true);}},icon('spark'),b.name))));
+      out.push(section(room||(rooms.length>1?'Other lights':'Lights'),card,action));
+    }
+    const names=(d.providers||[]).map(p=>PROVIDER_NAMES[p]||p);
+    out.push(h('div',{class:'btn-row',style:'justify-content:center;margin-top:16px;flex-wrap:wrap'},
+      h('button',{class:'btn small',type:'button',onclick:()=>openLightsConnect()},icon('plus'),'Add lights'),
+      h('button',{class:'btn small',type:'button',onclick:async ev=>{ ev.currentTarget.disabled=true; await this.load(true); toast('Lights checked'); }},'Check again')),
+      h('p',{class:'hint',style:'text-align:center;margin:8px 0 0',text:(names.length?`Connected: ${names.join(', ')}. `:'')+'Tap a name to rename it or move it to a room.'}));
+    R.replaceChildren(...out);
+  }
 };
+function lightRow(l){
+  const V_=V.lights;
+  const sub=!l.reachable?'Not responding':l.is_on?`On · ${l.brightness}%`:'Off';
+  const sw=h('input',{type:'checkbox',class:'switch','aria-label':`${l.name} on or off`});
+  sw.checked=!!l.is_on; sw.disabled=!l.reachable&&!l.is_on&&false;
+  sw.addEventListener('change',()=>V_.act({action:'set',id:l.id,on:sw.checked},()=>{l.is_on=sw.checked;}));
+  const row=h('div',{class:'arow lt-row'+(l.is_on?'':' off')},
+    h('button',{class:'lt-name',type:'button',onclick:()=>openLightEdit(l,false)},
+      h('span',{class:'lt-dot'+(l.is_on?' on':'')}),h('span',{class:'at'},h('b',{text:l.name}),h('span',{text:sub}))),sw);
+  const box=h('div',{class:'lt-item'},row);
+  if(l.is_on){
+    const range=h('input',{type:'range',min:'1',max:'100',value:String(l.brightness||100),class:'lt-range','aria-label':`${l.name} brightness`});
+    range.addEventListener('change',()=>V_.act({action:'set',id:l.id,brightness:Number(range.value)},()=>{l.brightness=Number(range.value);}));
+    const extra=h('div',{class:'lt-extra'},range);
+    const swatches=l.caps&&l.caps.color?LIGHT_COLORS:l.caps&&l.caps.white?LIGHT_WHITES:[];
+    const same=(a,b)=>{ const x=kOfShade(a), y=kOfShade(b); return x||y?!!(x&&y&&Math.abs(x-y)<=150):String(a||'').toLowerCase()===String(b||'').toLowerCase(); };
+    if(swatches.length) extra.append(h('div',{class:'lt-colors'},swatches.map(([c,n])=>{ const b=h('button',{type:'button',class:'lt-sw'+(same(l.color,c)?' on':''),'aria-label':`${l.name}: ${n}`,title:n,
+      onclick:()=>V_.act({action:'set',id:l.id,color:c},()=>{l.color=c;})}); b.style.background=shadeCss(c); return b; })));
+    box.append(extra);
+  }
+  return box;
+}
+function openLightEdit(x,isButton){
+  const rooms=[...new Set(((LT.data&&LT.data.lights)||[]).concat((LT.data&&LT.data.buttons)||[]).map(y=>y.room).filter(Boolean))];
+  const name=h('input',{type:'text',id:'lt-name',value:x.name||'',autocomplete:'off'});
+  const room=h('input',{type:'text',id:'lt-room',value:x.room||'',autocomplete:'off',list:'lt-rooms',placeholder:'e.g. Bedroom'});
+  const dl=h('datalist',{id:'lt-rooms'},rooms.map(r=>h('option',{value:r})));
+  const save=h('button',{class:'btn primary',type:'button',onclick:async()=>{ save.disabled=true;
+    try{ LT.data=await lightsCall({action:'edit',id:x.id,name:name.value,room:room.value}); closeSheet(); V.lights.paint(); }catch(e){ toast(e.message); save.disabled=false; } }},'Save');
+  const del=isButton?armedBtn('Delete',async()=>{ try{ LT.data=await lightsCall({action:'button_del',id:x.id}); closeSheet(); await afterLightsChange(); go('lights'); }catch(e){ toast(e.message); } }):null;
+  shell(isButton?'Alexa button':'Light',h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('label',{class:'field',for:'lt-name'},h('span',{class:'field-label',text:'Name'}),name),
+    h('label',{class:'field',for:'lt-room'},h('span',{class:'field-label',text:'Room'}),room,h('span',{class:'hint',text:'Lights in the same room are grouped, and Siri understands "turn off the bedroom lights".'})),dl,
+    isButton?h('p',{class:'hint',style:'margin:0',text:'To change the link, delete this button and add it again.'}):null),
+    h('div',{class:'sheet-foot'},del,save));
+}
+const LIGHT_STEPS={
+  govee:['In the Govee Home app, tap Profile (bottom right), then the ⚙ gear (top right).','Tap "Apply for API Key". Fill in your name and a reason, like "Home app", and submit.','The key arrives by email within a few minutes. Copy it and paste it below.'],
+  lifx:['In a web browser, sign in at cloud.lifx.com with your LIFX account.','Tap your email (top right), then "Personal access tokens", then "Generate new token". Name it Homebase.','Copy the token right away (LIFX shows it only once) and paste it below.'],
+  alexa:['Works with any light Alexa controls (Kasa, Wyze, Sengled, Hue, Ring, Meross and more). One tile starts one Alexa routine, like "Bedroom on".','Open virtualsmarthome.xyz/url_routine_trigger in a browser, sign in with your Amazon account and create a trigger. Name it like the tile, for example "Bedroom on".','Copy the trigger\'s link and paste it below.','In the Alexa app, enable the "URL Routine Trigger" skill and let Alexa find devices. Then make a routine: When this happens → Smart Home → your trigger (it shows as a doorbell). Add the action, like turning the bedroom lights on. Save.'],
+};
+function lightChoices(provs){
+  const opt=(k,title,sub)=>h('button',{class:'choice',type:'button',onclick:()=>{closeSheet(); if(k==='alexa') openRoutine(null,'alexa'); else openLightsConnect(k);}},h('span',{class:'lead event'},icon('bulb')),h('span',null,h('b',{text:title}),h('span',{text:sub})));
+  return [
+    opt('govee',provs.includes('govee')?'Govee (connected: update key)':'Govee','Paste the free API key from the Govee Home app'),
+    opt('lifx',provs.includes('lifx')?'LIFX (connected: update token)':'LIFX','Paste a token from cloud.lifx.com'),
+    opt('hue',provs.includes('hue')?'Philips Hue (connected: sign in again)':'Philips Hue','Sign in with your Hue account'),
+    opt('alexa','Any light Alexa controls','Kasa, Wyze, Sengled, Ring and more: add a routine tile that starts an Alexa routine')];
+}
+function openLightsConnect(which){
+  const provs=(LT.data&&LT.data.providers)||[];
+  const steps=t=>h('ol',{class:'steps'},t.map(x=>h('li',{text:x})));
+  const back=h('button',{class:'btn ghost',type:'button',onclick:()=>{closeSheet(); if(HOME&&HOME.lights_mode) openLightsConnect();}},'Back');
+  const done=async(d,msg)=>{ LT.data=d; closeSheet(); toast(msg); await afterLightsChange(); go('lights'); };
+  if(which==='govee'||which==='lifx'){
+    const key=h('input',{type:'password',id:'lt-key',autocomplete:'off',autocapitalize:'off',spellcheck:'false',placeholder:which==='govee'?'Govee API key':'LIFX token'});
+    const err=h('p',{class:'auth-err',role:'alert'});
+    const go_=h('button',{class:'btn primary',type:'button',onclick:async()=>{ err.textContent=''; go_.disabled=true; go_.textContent='Checking…';
+      try{ const d=await lightsCall({action:'connect',provider:which,key:key.value.trim()}); await done(d,`${PROVIDER_NAMES[which]} connected: ${d.found} light${d.found===1?'':'s'} found`); }
+      catch(e){ err.textContent=e.message; go_.disabled=false; go_.textContent='Connect'; } }},'Connect');
+    shell(`Connect ${PROVIDER_NAMES[which]}`,h('div',{style:'display:flex;flex-direction:column;gap:12px'},steps(LIGHT_STEPS[which]),
+      h('label',{class:'field',for:'lt-key'},h('span',{class:'field-label',text:which==='govee'?'API key':'Token'}),key),err,
+      h('p',{class:'hint',style:'margin:0',text:'The key is kept locked in your home\'s vault. Only Homebase\'s lights service can read it, never the app or other homes.'})),
+      h('div',{class:'sheet-foot'},back,go_));
+    setTimeout(()=>key.focus(),60); return;
+  }
+  if(which==='hue'){
+    const err=h('p',{class:'auth-err',role:'alert'});
+    const go_=h('button',{class:'btn primary',type:'button',onclick:async()=>{ err.textContent=''; go_.disabled=true; go_.textContent='Opening Hue…';
+      try{ const d=await lightsCall({action:'hue_start'}); if(!provs.includes('hue')) try{ localStorage.setItem(LSP+'hue-pending',String(Date.now())); }catch(e){} location.href=d.url; }
+      catch(e){ err.textContent=e.message; go_.disabled=false; go_.textContent='Sign in to Hue'; } }},'Sign in to Hue');
+    shell('Connect Philips Hue',h('div',{style:'display:flex;flex-direction:column;gap:12px'},steps(['Your Hue Bridge should already be set up in the Hue app, signed in to your Hue account.','Tap "Sign in to Hue", sign in with that account and tap Allow (or Yes) to let Homebase control your lights.','Hue sends you back here and your lights show up, grouped by the rooms you made in the Hue app. If it opens in a browser instead, close it and come back to Homebase.']),err,
+      h('p',{class:'hint',style:'margin:0',text:'Homebase never sees your Hue password. The sign-in is kept locked in your home\'s vault, and you can disconnect any time.'})),
+      h('div',{class:'sheet-foot'},back,go_));
+    return;
+  }
+  if(which==='alexa'){
+    const name=h('input',{type:'text',id:'lt-bname',autocomplete:'off',placeholder:'e.g. Bedroom on'});
+    const room=h('input',{type:'text',id:'lt-broom',autocomplete:'off',placeholder:'e.g. Bedroom (optional)'});
+    const url=h('input',{type:'url',id:'lt-url',autocomplete:'off',autocapitalize:'off',spellcheck:'false',placeholder:'https://www.virtualsmarthome.xyz/…'});
+    const err=h('p',{class:'auth-err',role:'alert'});
+    const add=h('button',{class:'btn primary',type:'button',onclick:async()=>{ err.textContent=''; add.disabled=true;
+      try{ const d=await lightsCall({action:'button_add',name:name.value,room:room.value,url:url.value}); await done(d,`Added "${name.value.trim()}"`); }
+      catch(e){ err.textContent=e.message; add.disabled=false; } }},'Add button');
+    shell('Alexa routine button',h('div',{style:'display:flex;flex-direction:column;gap:12px'},steps(LIGHT_STEPS.alexa),
+      h('label',{class:'field',for:'lt-bname'},h('span',{class:'field-label',text:'Button name'}),name),
+      h('label',{class:'field',for:'lt-broom'},h('span',{class:'field-label',text:'Room'}),room),
+      h('label',{class:'field',for:'lt-url'},h('span',{class:'field-label',text:'Trigger link'}),url),err,
+      h('p',{class:'hint',style:'margin:0',text:'Tip: say "Update Homebase, Bedroom on" to Siri to press it.'})),
+      h('div',{class:'sheet-foot'},back,add));
+    return;
+  }
+  const managed=provs.map(p=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:PROVIDER_NAMES[p]||p}),h('span',{text:'Connected'})),
+    armedBtn('Disconnect',async()=>{ try{ const d=await lightsCall({action:'disconnect',provider:p}); LT.data=d; closeSheet(); toast(`${PROVIDER_NAMES[p]} disconnected`); await afterLightsChange(); go('lights'); }catch(e){ toast(e.message); } })));
+  shell('Connect lights',h('div',{style:'display:flex;flex-direction:column;gap:10px'},
+    ...lightChoices(provs),
+    managed.length?h('div',{class:'card'},managed):null),
+    h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+}
 
 /* ---------- shell rendering ---------- */
 const TABS=[['today','Today','home'],['calendar','Calendar','cal'],['lists','Lists','list'],['bills','Bills','bill'],['lights','Lights','bulb'],['us','Us','heart']];
-function renderTabs(){ $('tabs').replaceChildren(...TABS.map(([k,l,ic])=>h('button',{class:'tab'+(k==='us'?' us':''),'aria-current':S.tab===k?'page':null,onclick:()=>go(k)},h('span',{class:'tab-ic'},icon(ic)),l))); }
+function renderTabs(){ $('tabs').replaceChildren(...TABS.filter(([k])=>tabOn(k)).map(([k,l,ic])=>[k,k==='us'&&SOLO()?'Me':l,ic]).map(([k,l,ic])=>h('button',{class:'tab'+(k==='us'?' us':''),'aria-current':S.tab===k?'page':null,onclick:()=>go(k)},h('span',{class:'tab-ic'},icon(ic)),l))); }
 function renderBanner(){
   const w=$('bannerWrap'); w.replaceChildren(); let msg='';
   if(window.homebase&&window.homebase.isOffline()) msg="You're offline. Showing your last saved copy; changes need a connection.";
@@ -2702,14 +3584,19 @@ function renderBanner(){
 }
 function renderFaces(){
   const ids=[...new Set([S.me,...S.members.map(m=>m.id)].filter(Boolean))].slice(0,4);
-  $('faces').replaceChildren(...ids.filter(id=>S.profiles[id]).map(id=>{const img=h('img',{alt:id===S.me?'You':firstName(id),title:id===S.me?'You':firstName(id)});img.src=S.profiles[id].avatarUrl;return img;}));
+  const faces=ids.filter(id=>S.profiles[id]).map(id=>{ const p=S.profiles[id];
+    if(p.avatarUrl){ const img=h('img',{alt:'',title:id===S.me?'You':firstName(id)}); img.src=p.avatarUrl; return img; }
+    const i=h('span',{class:'face-i',text:(firstName(id)[0]||'?').toUpperCase()}); i.style.background=p.color||'#0E7469'; return i; });
+  if(!faces.length&&HOME) (HOME.members||[]).slice(0,4).forEach(m=>{ const i=h('span',{class:'face-i',text:(m.name||'?')[0].toUpperCase()}); i.style.background=m.color||'#0E7469'; faces.push(i); });
+  $('faces').replaceChildren(...faces);
 }
 function go(tab){
-  if(!V[tab]) tab='today';
-  S.tab=tab; const main=$('main'); main.replaceChildren(); document.body.classList.toggle('tab-lights',tab==='lights');
+  if(!V[tab]||!tabOn(tab)) tab='today';
+  S.tab=tab; const main=$('main'); main.replaceChildren(); 
   if(tab!=='lights') V.lights.hide();
   V[tab].mount(main);
   renderTabs(); update(); window.scrollTo(0,0);
+  setTimeout(()=>{ if(S.tab===tab) maybeTip(tab); },700);
   if(location.hash.slice(1)!==tab){ try{ location.hash=tab; }catch(e){} }
 }
 let raf=0;
@@ -2737,9 +3624,13 @@ async function refreshProfiles(){
 async function boot(){
   $('brandMark').append(icon('home'));
   $('themeBtn').append(icon('palette')); $('themeBtn').addEventListener('click',openTheme);
+  $('faces').addEventListener('click',openHome);
   $('alertBtn').append(icon('bell')); $('alertBtn').addEventListener('click',openAlerts);
   $('searchBtn').append(icon('search')); $('searchBtn').addEventListener('click',openSearch);
   $('fab').append(icon('plus')); $('fab').addEventListener('click',fabAction);
+  const hueBack=new URLSearchParams(location.search).get('hue');
+  if(hueBack){ try{ localStorage.removeItem(LSP+'hue-pending'); history.replaceState(null,'',location.pathname+location.search.replace(/[?&]hue=[^&]*/,'').replace(/^&/,'?')+'#lights'); }catch(e){}
+    setTimeout(()=>toast({ok:'Philips Hue connected',cancelled:'Hue sign-in was cancelled',expired:'That Hue sign-in took too long. Try again.',nobridge:"Signed in, but Hue couldn't find a bridge on that account",bad:"Couldn't finish connecting Hue. Try again."}[hueBack]||"Couldn't finish connecting Hue. Try again."),400); }
   const initial=location.hash.slice(1);
   S.tab=V[initial]?initial:'today';
   go(S.tab);
@@ -2747,6 +3638,7 @@ async function boot(){
   window.addEventListener('hashchange',()=>{const t=location.hash.slice(1); if(V[t]&&t!==S.tab) go(t);});
 
   [db,user,sample]=await Promise.all([use('db'),use('user'),use('sample')]);
+  if(window.homebase&&window.homebase.home) applyHome(window.homebase.home.current());
   if(!db){ S.status='nodb'; S.canWrite=false; go(S.tab); return; }
   S.me=user?await user.id():null;
   const cw=user?await user.can('data.write'):null; S.canWrite=cw!==false;
@@ -2762,8 +3654,8 @@ async function boot(){
     schedule();
   },err=>{ clearTimeout(timer); if(err&&err.code==='revoked') S.canWrite=false; S.status='error'; schedule(); });
   watch('events','events'); watch('tasks','tasks'); watch('bills','bills'); watch('ideas','ideas'); watch('notes','notes'); watch('members','members'); watch('checkins','checkins');
-  db.collection('mallie').where('date','>=',addDays(today(),-7)).onSnapshot(snap=>{S.pet=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
-  db.doc('petprofile/mallie').onSnapshot(d=>{S.petPhoto=d.exists?safePhoto(d.data()):null;schedule();},()=>{});
+  if(HAS_PET) db.collection('mallie').where('date','>=',addDays(today(),-7)).onSnapshot(snap=>{S.pet=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
+  db.collection('petprofile').onSnapshot(snap=>{ S.petPhotos={}; snap.docs.forEach(d=>{ const ph=safePhoto(d.data()); if(ph) S.petPhotos[d.id]=ph; }); schedule(); },()=>{});
   db.doc('grocerystats/all').onSnapshot(d=>{S.gstatsExists=d.exists; S.gstats=d.exists?d.data():null; schedule();},()=>{});
   if(S.me) db.doc('uiprefs/'+S.me).onSnapshot(d=>{S.uiprefs=d.exists?d.data():null; schedule();},()=>{});
   if(S.me){
@@ -2784,7 +3676,7 @@ async function boot(){
   loadWeather();
   // refresh relative dates when the app comes back after midnight
   let day=today();
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; loadWeather(); if(today()!==day){ day=today(); runAutopay(); go(S.tab); } });
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; loadWeather(); checkHueReturn(); if(today()!==day){ day=today(); runAutopay(); go(S.tab); } });
 }
 boot();
 })();
