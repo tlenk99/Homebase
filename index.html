@@ -221,6 +221,7 @@ button{cursor:pointer}
 .h3d-dot.offline{border-style:dashed;opacity:.6}
 .h3d-handle{display:none;width:22px;height:22px;border-radius:7px;background:var(--accent);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:auto;cursor:nwse-resize;touch-action:none}
 .h3d-editing .h3d-handle{display:block}
+.h3d-room.nolights{display:none}.h3d-editing .h3d-room.nolights{display:flex}
 .h3d-editing .h3d-dot{width:22px;height:22px;cursor:grab;border-color:var(--accent)}
 .h3d-editing .h3d-room{cursor:grab;border-color:color-mix(in srgb,var(--accent) 70%,#fff)}
 .join-code{font:800 30px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-align:center;padding:14px;border-radius:14px;background:var(--accent-soft);color:var(--ink);user-select:all}
@@ -2046,6 +2047,10 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-07c',date:'December 7, 2026',title:'Easier 3D home',items:[
+    ['home','Move furniture: in Edit layout, drag the bed, nightstands or anything else. Tap a piece to turn it or put it back.'],
+    ['sliders','Two fingers always turn and zoom the 3D home now, and never drag a room by mistake. Move a room by its name tag.'],
+    ['bulb','Cleaner 3D view: rooms without lights only show their names in Edit layout.']]},
   {v:'2026-12-07b',date:'December 7, 2026',title:'A cleaner look',items:[['home','A cleaner Today screen: the greeting card shows simple lines instead of boxes, and section names like Notes and For you are easier to read.']]},
   {v:'2026-12-07',date:'December 7, 2026',title:'New this week',items:[
     ['bulb','White shades for lights: warm white, neutral white and daylight, on lights that can do them. Pick one on a light, or save it in a routine.'],
@@ -3154,6 +3159,15 @@ function openLightSpot(id,moved){
   shell(l.name,h('p',{class:'hint',style:'margin:0',text:moved?`Drag ${l.name} to move it, or put it back where it started in ${l.room||'its room'}.`:`Drag ${l.name} to where it really is in the room.`}),
     h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Close'),reset));
 }
+/* Furniture: drag it in Edit layout; tap it to turn it or put it back. */
+function openItemSpot(room,id,moved){
+  if(!LT.h3d) return;
+  const name=LT.h3d.itemName(room,id), nice=name.charAt(0).toUpperCase()+name.slice(1);
+  const turn=h('button',{class:'btn',type:'button',onclick:()=>{ LT.h3d&&LT.h3d.turnItem(room,id); }},'Turn');
+  const reset=h('button',{class:'btn primary',type:'button',style:'flex:1',disabled:!moved,onclick:()=>{ if(LT.h3d&&LT.h3d.resetItem(room,id)) toast('Back in its spot'); closeSheet(); }},'Reset spot');
+  shell(nice,h('p',{class:'hint',style:'margin:0',text:`Drag the ${name} to move it in ${room}. Turn spins it a quarter turn.`}),
+    h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Close'),turn,reset));
+}
 /* Rooms by hand: add one (a bathroom or hall with no lights), rename one, or delete one that has no lights. */
 function openRoomSheet(name){
   if(!LT.h3d) return;
@@ -3377,7 +3391,7 @@ V.lights={
         h('button',{class:'btn small primary',type:'button',onclick:()=>{ LT.editing=false; LT.h3d&&LT.h3d.setEditing(false); this.paint(); }},'Done'));
       host.append(tools,h('div',{class:'h3d-hint'},
         h('button',{class:'btn small',type:'button',style:'pointer-events:auto;flex:none',onclick:()=>openRoomSheet()},icon('plus'),'Add room'),
-        h('span',{text:'Drag rooms and lights into place, and a corner to resize. Tap a room\'s name to rename it.'})));
+        h('span',{text:'Drag a room by its name, a corner to resize, and lights or furniture to move them. Two fingers turn and zoom.'})));
       if(LT.h3d&&LT.h3d.hasPlan){
         const r=h('input',{type:'range',min:'3',max:'30',step:'0.1','aria-label':'Floor plan picture size'});
         r.value=String(LT.h3d.planWidth()||10);
@@ -3404,6 +3418,7 @@ V.lights={
         onRoom:r=>{ LT.room=r; LT.h3d&&LT.h3d.focus(r); this.paint(); },
         onEditRoom:r=>openRoomSheet(r),
         onEditLight:(id,moved)=>openLightSpot(id,moved),
+        onEditItem:(room,id,moved)=>openItemSpot(room,id,moved),
         save:layout=>saveLayout(layout)});
       LT.h3d.setEditing(LT.editing);
       if(window.HB_CAPTURE) window.__h3d=LT.h3d;

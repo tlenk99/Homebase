@@ -309,13 +309,14 @@ export function mount3d(host, opts) {
 
   // ---------- the home ----------
   let data = opts.data || { lights: [] };
-  let layout = { v: 1, rooms: {}, lights: {} };
+  let layout = { v: 1, rooms: {}, lights: {}, items: {} };
   const roomsGroup = new THREE.Group();
   const wallGroup = new THREE.Group();
   scene.add(roomsGroup, wallGroup);
   const R = new Map();      // room name -> { name, kind, rect, group, floor, items, spots, label, handle }
   const F = new Map();      // light id -> fixture
   let hits = [];
+  let itemObjs = [];        // furniture meshes, to pick up and move in Edit layout
 
   const roomNameOf = (l) => l.room || OTHER;
   function roomNames() {
@@ -343,6 +344,7 @@ export function mount3d(host, opts) {
       }
     } else if (!known.length) Object.assign(rooms, auto);
     layout = { v: 1, rooms, lights: raw && raw.lights && typeof raw.lights === 'object' ? { ...raw.lights } : {},
+      items: raw && raw.items && typeof raw.items === 'object' ? JSON.parse(JSON.stringify(raw.items)) : {},
       plan: raw && raw.plan && Number.isFinite(raw.plan.w) ? { ...raw.plan } : null };
   }
 
@@ -367,6 +369,7 @@ export function mount3d(host, opts) {
   }
 
   function buildRoom(name) {
+    itemObjs = itemObjs.filter((o) => o.userData.item && o.userData.item.room !== name);
     const old = R.get(name);
     if (old) { disposeTree(old.group); roomsGroup.remove(old.group); }
     const rect = layout.rooms[name];
@@ -374,6 +377,19 @@ export function mount3d(host, opts) {
     const group = new THREE.Group();
     group.position.set(rect.x, 0, rect.z);
     const { items, spots } = furnish(kind, rect.w, rect.d);
+    // furniture people moved or turned (Edit layout): { room: { "bed-1": { x, z, rot } } }
+    const moved = (layout.items && layout.items[name]) || {};
+    items.forEach((it, i) => {
+      it.id = `${it.type}-${i}`;
+      const m = moved[it.id];
+      if (m && Number.isFinite(m.x) && Number.isFinite(m.z)) {
+        const was = { x: it.x, z: it.z };
+        it.x = clamp(m.x, 0.05, rect.w - 0.05); it.z = clamp(m.z, 0.05, rect.d - 0.05);
+        if (Number.isFinite(m.rot)) it.rot = ((m.rot % 360) + 360) % 360;
+        // a lamp spot on a nightstand moves with it
+        for (const sp of spots.lamp) if (Math.abs(sp.x - was.x) < 0.01 && Math.abs(sp.z - was.z) < 0.01) { sp.x = it.x; sp.z = it.z; }
+      }
+    });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(rect.w, rect.d), floorMats[floorFor(kind)]);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(rect.w / 2, 0.001, rect.d / 2);
@@ -386,13 +402,14 @@ export function mount3d(host, opts) {
       let lift = it.lift || 0;
       obj.position.set(it.x, lift, it.z);
       obj.rotation.y = THREE.MathUtils.degToRad(-it.rot);
+      if (it.type !== 'rug') { obj.traverse((o) => { o.userData.item = { room: name, id: it.id }; }); itemObjs.push(obj); }
       group.add(obj);
     }
     const room = { name, kind, rect, group, floor, items, spots };
     // the room's name, on the floor near its front edge
     const el = document.createElement('button');
     el.type = 'button';
-    el.className = 'h3d-room';
+    el.className = 'h3d-room' + (roomNames().includes(name) || name === OTHER ? '' : ' nolights');   // no lights: name only while editing
     el.innerHTML = '<span class="dot"></span>';
     el.append(name);
     el.addEventListener('pointerdown', (e) => {
@@ -687,6 +704,7 @@ export function mount3d(host, opts) {
     const levels = new Map([...F].map(([id, fx]) => [id, { level: fx.level, color: fx.color.clone() }]));
     F.clear();
     for (const name of [...R.keys()]) if (!layout.rooms[name]) { disposeTree(R.get(name).group); roomsGroup.remove(R.get(name).group); R.delete(name); }
+    itemObjs = itemObjs.filter((o) => o.userData.item && layout.rooms[o.userData.item.room]);
     for (const name of Object.keys(layout.rooms)) buildRoom(name);
     buildWalls();
     const place = placeAll();
@@ -807,6 +825,7 @@ export function mount3d(host, opts) {
     return ray.ray.intersectPlane(floorPlane, p) ? p : null;
   }
   function begin(e, d) {
+    if (fingers.size > 1) return;      // two fingers turn and zoom the view, never drag
     drag = { ...d, start: groundAt(e), sx: e.clientX, sy: e.clientY };
     moved = false;
     controls.enabled = false;
@@ -828,15 +847,44 @@ export function mount3d(host, opts) {
     const r = layout.rooms[name];
     begin(e, { type: 'size', name, w0: r.w, d0: r.d });
   }
+  // Touches on the home: one finger on a light or a piece of furniture moves it (Edit layout); anything else,
+  // and every two-finger touch, turns, pans and zooms the view. Rooms move by their name tag, so a stray finger
+  // on the floor never drags a whole room.
+  const fingers = new Set();
+  const dropFinger = (e) => fingers.delete(e.pointerId);
+  window.addEventListener('pointerup', dropFinger, true);
+  window.addEventListener('pointercancel', dropFinger, true);
+  // a second finger anywhere (also on a room's name or a light) stops a drag, so pinching never moves things
+  const onFinger = (e) => { if (e.pointerType === 'mouse') return; fingers.add(e.pointerId); if (fingers.size > 1) cancelDrag(); };
+  window.addEventListener('pointerdown', onFinger, true);
+  function cancelDrag() {
+    if (!drag) return;
+    const d = drag, r = d.name && layout.rooms[d.name];
+    if (r && d.type === 'room') { r.x = d.x0; r.z = d.z0; }
+    if (r && d.type === 'size') { r.w = d.w0; r.d = d.d0; }
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+    drag = null; moved = false;
+    controls.enabled = true;
+    rebuild();         // puts back whatever was half moved
+  }
   canvas.addEventListener('pointerdown', (e) => {
+    if (fingers.size > 1) return;
     if (!editing) return;
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const h = ray.intersectObjects(hits, false)[0];
     if (h) return startDragLight(e, h.object.userData.lightId);
-    const f = ray.intersectObjects([...R.values()].map((x) => x.floor), false)[0];
-    if (f) { const name = f.object.userData.room; const rr = layout.rooms[name]; e.preventDefault(); begin(e, { type: 'room', name, x0: rr.x, z0: rr.z }); }
+    const f = ray.intersectObjects(itemObjs, true)[0];
+    if (f && f.object.userData.item) {
+      const { room: name, id } = f.object.userData.item;
+      const room = R.get(name), it = room && room.items.find((x) => x.id === id);
+      if (!it) return;
+      e.stopPropagation(); e.preventDefault();
+      begin(e, { type: 'item', room: name, id, x0: it.x, z0: it.z });
+    }
   }, { capture: true });
 
   // snap a moving room's edges to its neighbours' edges
@@ -872,6 +920,13 @@ export function mount3d(host, opts) {
       room.floor.scale.set(r.w / room.rect.w, r.d / room.rect.d, 1);
       room.floor.position.set(r.w / 2, 0.001, r.d / 2);
       queueWalls();
+    } else if (drag.type === 'item') {
+      const room = R.get(drag.room), it = room && room.items.find((x) => x.id === drag.id);
+      const obj = it && itemObjs.find((o) => o.userData.item && o.userData.item.room === drag.room && o.userData.item.id === drag.id);
+      if (obj) {
+        const x = clamp(drag.x0 + dx, 0.05, room.rect.w - 0.05), z = clamp(drag.z0 + dz, 0.05, room.rect.d - 0.05);
+        obj.position.x = x; obj.position.z = z; drag.x = x; drag.z = z;
+      }
     } else if (drag.type === 'light') {
       const fx = F.get(drag.id);
       const room = R.get(drag.room);
@@ -888,6 +943,11 @@ export function mount3d(host, opts) {
     drag = null;
     if (d && !moved && d.label) { opts.onEditRoom?.(d.name); return; }
     if (d && !moved && d.type === 'light') { opts.onEditLight?.(d.id, !!layout.lights[d.id]); return; }
+    if (d && !moved && d.type === 'item') { opts.onEditItem?.(d.room, d.id, !!(layout.items[d.room] && layout.items[d.room][d.id])); return; }
+    if (d && moved && d.type === 'item' && Number.isFinite(d.x)) {
+      const it = R.get(d.room)?.items.find((x) => x.id === d.id);
+      layout.items[d.room] = { ...(layout.items[d.room] || {}), [d.id]: { x: +d.x.toFixed(2), z: +d.z.toFixed(2), rot: it ? it.rot : 0 } };
+    }
     if (!d || !moved) return;
     if (d.type === 'light' && Number.isFinite(d.x)) layout.lights[d.id] = { room: d.room, x: +d.x.toFixed(2), z: +d.z.toFixed(2) };
     if (d.type === 'size') {
@@ -980,7 +1040,7 @@ export function mount3d(host, opts) {
       const c = res.crop;
       const plan = c ? { w: res.width / (c.r - c.l), d: res.depth / (c.b - c.t) } : { w: res.width, d: res.depth };
       plan.x = ox - (c ? c.l * plan.w : 0); plan.z = oz - (c ? c.t * plan.d : 0);
-      setLayout({ v: 1, rooms, lights: {}, plan });
+      setLayout({ v: 1, rooms, lights: {}, items: {}, plan });
       rebuild();
       placePlan();
       frame(true);
@@ -1044,6 +1104,20 @@ export function mount3d(host, opts) {
       return true;
     },
     roomHasLights(name) { return roomNames().includes(name); },
+    /** Turns a piece of furniture a quarter turn, or puts it back where it started. */
+    turnItem(room, id) {
+      const it = R.get(room)?.items.find((x) => x.id === id); if (!it) return false;
+      const cur = (layout.items[room] && layout.items[room][id]) || { x: it.x, z: it.z };
+      layout.items[room] = { ...(layout.items[room] || {}), [id]: { x: cur.x, z: cur.z, rot: (it.rot + 90) % 360 } };
+      rebuild(); opts.save?.(JSON.parse(JSON.stringify(layout))); return true;
+    },
+    resetItem(room, id) {
+      if (!layout.items[room] || !layout.items[room][id]) return false;
+      delete layout.items[room][id];
+      if (!Object.keys(layout.items[room]).length) delete layout.items[room];
+      rebuild(); opts.save?.(JSON.parse(JSON.stringify(layout))); return true;
+    },
+    itemName(room, id) { const it = R.get(room)?.items.find((x) => x.id === id); return it ? it.type.replace(/-/g, ' ') : 'This'; },
     /** Puts a light back where it started in its room (undoes dragging it). */
     resetLight(id) {
       if (!layout.lights || !layout.lights[id]) return false;
@@ -1054,7 +1128,7 @@ export function mount3d(host, opts) {
     },
     hasRoom(name) { return !!layout.rooms[name]; },
     reset() {
-      layout = { v: 1, rooms: autoRooms(roomNames()), lights: {}, plan: null };
+      layout = { v: 1, rooms: autoRooms(roomNames()), lights: {}, items: {}, plan: null };
       setPlanImage(null);
       rebuild();
       frame(true);
@@ -1083,6 +1157,9 @@ export function mount3d(host, opts) {
     },
     destroy() {
       alive = false;
+      window.removeEventListener('pointerdown', onFinger, true);
+      window.removeEventListener('pointerup', dropFinger, true);
+      window.removeEventListener('pointercancel', dropFinger, true);
       cancelAnimationFrame(raf);
       ro.disconnect();
       mo.disconnect();
