@@ -3,19 +3,12 @@
 A shared home app for two: calendar and work schedules, to-dos and repeating chores, groceries, bills, notes, a dog log for Mallie, date nights and memories, and the apartment's lights. Installs to the iPhone Home Screen and sends push alerts.
 
 ## How it's built
-- **App:** plain HTML/JS in `index.html`, hosted on GitHub Pages. `platform.js` connects it to Supabase.
-- **Data and sign-in:** Supabase (free plan). Only emails on the invite list can join the household; row-level security keeps everything private to the two of you.
-- **Lights:** the Lights tab is `lights/`: a 3D model of the apartment with scenes, routines and a card per light. It talks to the `supabase/functions/lights` function, which switches the Govee lights through Govee's cloud, so it works from anywhere with no PC on. A job every minute reads the lights and runs each routine's "turn off after N minutes" (it also starts when Alexa sets the lights like the routine). The Govee API key is the Supabase secret `GOVEE_API_KEY`; the lights' device ids are only in the database.
-- **Alerts:** `supabase/functions/notify` sends Web Push alerts. A database trigger calls it for new notes, tasks and date nights; a 15-minute scheduled job handles reminders (8 AM summary, Mallie at 10 AM and 7 PM, bills due tomorrow, date night, Monday check-in).
+Since 2026-12-07 this app runs **the same code as the friends app** ([Homebase-friends](https://github.com/tlenk99/Homebase-friends)), so both get every feature and update. Only `config.js` is this app's own: its Supabase project, and `ownApp: true` (one home, no sign-up, feedback or host tools, its own storage names on the shared github.io address).
 
-## Setup
-1. Create a Supabase project, then run `supabase/setup.sh` with `PROJECT_REF`, `APP_URL` and `INVITES` set. It creates the database, invite list, alert keys and function, and writes `config.js`.
-2. Turn on GitHub Pages for this repository (deploy from the `main` branch, root folder).
-3. On each iPhone: open the site in Safari, create an account, Share → Add to Home Screen, open it from the icon and tap the bell to turn on alerts.
-
-### Lights
-1. Govee Home app → Profile → ⚙ Settings → **Apply for API Key** (it arrives by email). Supabase → Edge Functions → **Secrets** → add `GOVEE_API_KEY` with it.
-2. Run the lights part of `supabase/schema.sql` and deploy the function: `./deploy-functions.sh lights`.
-3. The lights themselves (names, rooms, Govee device ids), scenes, routines and layout are put in the database once, from the PC app (`tools/export-homebase.js` there). The shared page files in `lights/` are copied from the PC app with its `tools/sync-homebase.js`; `lights/api.js`, `lights/index.html` and `lights/homebase.css` belong to Homebase.
+- **Updating:** make the change in Homebase-friends, then run `tools/sync-own-app.sh ../homebase` there, commit and push both repos, and redeploy this project's edge functions with `PROJECT_REF=ibofyuvpcjibjozmndns supabase/deploy-functions.sh`.
+- **Data and sign-in:** Supabase (free plan); row-level security keeps everything private to this home.
+- **Lights:** the Lights tab, through the `lights` function (Govee, LIFX, Philips Hue, Alexa routine buttons, routines with timers, the 3D home with floor plan and rooms). Keys are kept in the database vault.
+- **Alerts:** `supabase/functions/notify` sends Web Push alerts (keys are this project's function secrets).
+- **The move (2026-12-07):** `supabase/move-to-shared-code.sql` moved the lights, routines and a starting 3D layout from the old light tables (kept as a backup) into the shared ones. The old lights page and functions are in git history before that date.
 
 `config.js` holds only public values. The alert signing key and cron secret stay in Supabase secrets and are never committed.

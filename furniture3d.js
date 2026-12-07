@@ -1,8 +1,8 @@
-// Furniture: a catalog of piece types, each drawn from simple shapes, plus the starting layout.
+// Furniture for the 3D home view (home3d.js): a catalog of piece types, each drawn from simple shapes.
 //
 // A piece in the layout:
 //   { id, type, x, y, rot, w, d, h, lift?, color?, name? }
-//   x, y   centre on the floor plan (drawing pixels, like floorplan.js)
+//   x, y   centre in the room (metres from its back-left corner; home3d.js places it)
 //   rot    degrees, clockwise on the plan. 0 = the front faces down the plan (south),
 //          90 = faces west (left), 180 = faces north (up), 270 = faces east (right).
 //   w      width across the front, d depth front to back, h height (all in metres)
@@ -504,86 +504,4 @@ export function footprint(item) {
   const type = CATALOG[item.type] || CATALOG.box;
   const w = item.w ?? type.w;
   return { w, d: type.round ? w : item.d ?? type.d, h: item.h ?? type.h };
-}
-
-// ---------------------------------------------------------------------------
-// the starting layout, traced from the floor plan
-// ---------------------------------------------------------------------------
-const P = (id, type, x, y, rot, w, d, h, extra = {}) => ({ id, type, x, y, rot, w, d, h, ...extra });
-
-export function defaultItems() {
-  return [
-    // Living room
-    P('living-rug', 'rug', 1050, 640, 0, 2.03, 2.24, 0.012, { color: '#b8a58f' }),
-    P('living-tv-stand', 'tv-stand', 881, 640, 270, 1.63, 0.39, 0.5, { color: DARK }),
-    P('living-tv', 'tv', 880, 640, 270, 1.26, 0.06, 0.76, { color: '#0d0f12' }),
-    P('living-sofa', 'sofa', 1210, 640, 90, 2.34, 0.81, 0.86, { color: '#5f6f86' }),
-    P('living-coffee-table', 'coffee-table', 1045, 640, 90, 0.91, 0.71, 0.42, { color: WOOD }),
-    P('dining-table', 'dining-table', 1055, 892.5, 0, 1.42, 0.86, 0.76, { color: '#9c7b5b' }),
-
-    // Kitchen
-    P('kitchen-pantry', 'tall-cabinet', 864.5, 1074, 270, 0.33, 0.66, 2.1, { color: CABINET, name: 'Pantry' }),
-    P('kitchen-counter-1', 'counter', 864.5, 1131, 270, 0.79, 0.66, 0.95, { color: CABINET }),
-    P('kitchen-sink', 'sink-counter', 864.5, 1220, 270, 1.02, 0.66, 0.95, { color: CABINET }),
-    P('kitchen-counter-2', 'counter', 864.5, 1296, 270, 0.53, 0.66, 0.95, { color: CABINET }),
-    P('kitchen-counter-3', 'counter', 888.5, 1365.5, 180, 1.15, 0.82, 0.95, { color: CABINET }),
-    P('kitchen-range', 'range', 981.5, 1365.5, 180, 0.74, 0.82, 0.95, { color: '#cfd3d7' }),
-    P('kitchen-counter-4', 'counter', 1041.5, 1365.5, 180, 0.48, 0.82, 0.95, { color: CABINET }),
-    P('kitchen-fridge', 'fridge', 1117, 1362, 180, 0.98, 0.89, 1.8, { color: '#c4c8cd' }),
-    P('kitchen-island', 'island', 1076.5, 1145, 180, 1.66, 1.12, 0.95, { color: '#7d8a96' }),
-    P('kitchen-stool-1', 'stool', 1030, 1072, 0, 0.34, 0.34, 0.65, { color: CHAIR }),
-    P('kitchen-stool-2', 'stool', 1076, 1072, 0, 0.34, 0.34, 0.65, { color: CHAIR }),
-    P('kitchen-stool-3', 'stool', 1122, 1072, 0, 0.34, 0.34, 0.65, { color: CHAIR }),
-    P('kitchen-uppers-1', 'upper-cabinets', 847, 1207, 270, 2.34, 0.3, 0.7, { color: CABINET, lift: 1.45 }),
-    P('kitchen-uppers-2', 'upper-cabinets', 981, 1390.5, 180, 1.71, 0.31, 0.7, { color: CABINET, lift: 1.45 }),
-
-    // Laundry
-    P('laundry-washer', 'washer', 770, 1098, 90, 0.65, 0.65, 0.92, { color: WHITE }),
-    P('laundry-dryer', 'dryer', 770, 1172, 90, 0.65, 0.65, 0.92, { color: WHITE }),
-
-    // Bedroom 2
-    P('bedroom2-bed', 'bed', 690, 583.5, 0, ft(5), 2.06, 0.6, { color: '#8ea6c2' }),
-    P('bedroom2-nightstand-1', 'nightstand', 592.5, 505.5, 0, 0.42, 0.36, 0.55, { color: WOOD }),
-    P('bedroom2-nightstand-2', 'nightstand', 787.5, 505.5, 0, 0.42, 0.36, 0.55, { color: WOOD }),
-    P('bedroom2-dresser', 'dresser', 832, 630, 90, 1.42, 0.4, 0.8, { color: WOOD }),
-    P('bedroom2-closet', 'closet', 745, 912, 180, 2.13, 0.55, 1.85, { color: '#d8d2c8' }),
-
-    // Primary bedroom
-    P('primary-bed', 'bed', 1520, 730, 90, ft(6, 4), 2.04, 0.6, { color: '#b07f6a' }),
-    P('primary-nightstand-1', 'nightstand', 1600, 609, 90, 0.45, 0.4, 0.55, { color: WOOD }),
-    P('primary-nightstand-2', 'nightstand', 1600, 851, 90, 0.45, 0.4, 0.55, { color: WOOD }),
-    P('primary-dresser', 'dresser', 1283, 720, 270, 1.63, 0.45, 0.8, { color: WOOD }),
-    P('primary-tv', 'tv', 1278, 720, 270, 1.02, 0.05, 0.62, { color: '#0d0f12' }),
-    P('primary-closet-1', 'closet', 1288, 1027.5, 270, 1.88, 0.55, 1.85, { color: '#d8d2c8' }),
-    P('primary-closet-2', 'closet', 1376.5, 957.5, 0, 1.23, 0.55, 1.85, { color: '#d8d2c8' }),
-
-    // Primary bath
-    P('primary-vanity', 'vanity', 1592, 1080, 90, 2.34, 0.56, 0.86, { color: PORCELAIN }),
-    P('primary-linen', 'tall-cabinet', 1576.5, 947.5, 0, 0.64, 0.35, 2.0, { color: PORCELAIN, name: 'Linen cabinet' }),
-    P('primary-toilet', 'toilet', 1586, 1240, 90, 0.45, 0.7, 0.76, { color: WHITE }),
-    P('primary-shower', 'shower', 1396, 1211.5, 0, 0.89, 1.55, 0.03, { color: '#9fb2bf' }),
-    P('water-heater', 'water-heater', 1305, 1190, 0, 0.54, 0.54, 1.5, { color: '#c9ccd1' }),
-
-    // Bedroom 2 bath (upper left)
-    P('bath2-tub', 'tub', 269, 798.5, 270, 1.57, 0.87, 0.55, { color: WHITE }),
-    P('bath2-toilet', 'toilet', 370, 844, 180, 0.45, 0.7, 0.76, { color: WHITE }),
-    P('bath2-vanity', 'vanity', 463, 850, 180, 1.08, 0.57, 0.86, { color: PORCELAIN }),
-
-    // Hall bath (lower left)
-    P('hall-bath-tub', 'tub', 269, 969, 270, 1.56, 0.87, 0.55, { color: WHITE }),
-    P('hall-bath-toilet', 'toilet', 370, 924, 0, 0.45, 0.7, 0.76, { color: WHITE }),
-    P('hall-bath-vanity', 'vanity', 463, 918.5, 0, 1.08, 0.54, 0.86, { color: PORCELAIN }),
-
-    // Bedroom 3
-    P('bedroom3-bed', 'bed', 425, 1301, 180, ft(5), 2.06, 0.6, { color: '#7f9c86' }),
-    P('bedroom3-nightstand', 'nightstand', 522.5, 1384, 180, 0.42, 0.36, 0.55, { color: WOOD }),
-    P('bedroom3-desk', 'desk', 301, 1116, 270, 1.1, 0.51, 0.76, { color: '#a7896b' }),
-    P('bedroom3-chair', 'chair', 353.5, 1115, 90, 0.45, 0.45, 0.9, { color: CHAIR }),
-    P('bedroom3-closet', 'closet', 730, 1375, 180, 1.73, 0.55, 1.85, { color: '#d8d2c8' }),
-
-    // Balcony
-    P('balcony-chair-1', 'armchair', 1395, 440, 180, 0.62, 0.62, 0.75, { color: '#4a4f55' }),
-    P('balcony-chair-2', 'armchair', 1505, 440, 180, 0.62, 0.62, 0.75, { color: '#4a4f55' }),
-    P('balcony-table', 'round-table', 1450, 478, 0, 0.44, 0.44, 0.5, { color: '#6b7178' }),
-  ];
 }

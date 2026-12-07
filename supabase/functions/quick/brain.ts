@@ -4,7 +4,9 @@
  * Intents: pet, note, like, grocery, got (grocery bought), done, paid, idea, ask, undo, help, add, unknown.
  */
 export type Person = { id: string; first: string; me?: boolean };
-export type Ctx = { today: string; people: Person[]; parseQuick: (text: string, ctx: unknown) => any; grocerySection?: (name: string) => string };
+/** pet: this home's pet. Leave it out for the original home (Mallie the dog); null means no pet. */
+export type Pet = { name: string; kind: string };
+export type Ctx = { today: string; people: Person[]; parseQuick: (text: string, ctx: unknown) => any; grocerySection?: (name: string) => string; pet?: Pet | null };
 export type Intent =
   | { kind: "pet"; walk: boolean; fed: boolean; pee?: boolean; poop?: boolean; by?: string }
   | { kind: "note"; text: string }
@@ -33,6 +35,16 @@ const WDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday",
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Siri often hears "Mallie" as one of these.
 const DOG = "dog|doggy|doggo|doggie|pup|puppy|pupper|mallie|mally|malley|mallee|molly|mollie|mali|marley|mattie|maddie|the girl|her|she";
+const PET_WORDS = "dog|doggy|doggo|doggie|pup|puppy|pupper|the girl|the boy|her|she|him";
+/** Words that mean the pet in this home, or null when it has none. */
+function petWords(ctx: Ctx): string | null {
+  const p = ctx.pet;
+  if (p === null) return null;
+  if (!p || /^(mallie|mally|malley|mallee|molly|mollie)$/i.test(p.name)) return DOG;
+  const name = p.name ? "|" + esc(p.name.toLowerCase().trim()) : "";
+  const kind = p.kind === "cat" ? "|cat|kitty|kitten|kitty cat" : p.kind === "dog" ? "" : "|pet";
+  return PET_WORDS + kind + name;
+}
 const PARTNER_WORDS = "my wife|my husband|my partner|my girlfriend|my boyfriend|my fiance|my fiancee|wife|husband|babe|baby|hon|honey|her|him";
 
 function whoRe(ctx: Ctx) {
@@ -102,7 +114,9 @@ const splitItems = (s: string) => s.split(/\s*(?:,|\band\b|\bplus\b|&|\n)\s*/i).
 
 // ---------- the dog ----------
 function petIntent(t: string, ctx: Ctx): Intent | null {
-  const dog = new RegExp(`\\b(${DOG})\\b`).test(t);
+  const PW = petWords(ctx);
+  if (!PW) return null;
+  const dog = new RegExp(`\\b(${PW})\\b`).test(t);
   const words = t.split(" ").length;
   const future = /\b(tomorrow|tonight at|later|at \d|\d\s*(am|pm)|next|every|remind|need to|needs to|should|gotta|has to|have to|will)\b/.test(t);
   const pastWalk = /\b(walked|walkies|took (?:her|him|the dog|the pup|\w+) (?:out|outside|for a walk|on a walk)|went (?:on a walk|for a walk|out|outside)|let (?:her|the dog|\w+) out)\b/.test(t);
@@ -130,7 +144,8 @@ function petIntent(t: string, ctx: Ctx): Intent | null {
 // ---------- questions ----------
 const ASK_START = /^(?:what|what's|whats|what is|what are|when|when's|whens|when is|where|who|who's|how|is|are|has|have|had|did|does|was|were|any|anything|tell me|show me|read me|read|give me|list|check if|check whether|remind me what|do (?:i|we|you|they|she|he|\w+) (?:have|need|work|owe|got)|am i|are we)\b/;
 function askIntent(t: string, o: string, ctx: Ctx): Intent | null {
-  const dogSaid = new RegExp(`\\b(${DOG})\\b`).test(t);
+  const PW = petWords(ctx);
+  const dogSaid = !!PW && new RegExp(`\\b(${PW})\\b`).test(t);
   const isQ = /\?\s*$/.test(o) || (ASK_START.test(t) && !/^(?:have to|has to|had to)\b/.test(t) && !(/^did (?:the|my|our)\b/.test(t) && !dogSaid) && !/^(?:read|list)\s+(?!me\b|out\b|the\b|my\b|our\b|what)/.test(t));
   if (!isQ) return null;
   const T = ctx.today;
@@ -151,7 +166,7 @@ function askIntent(t: string, o: string, ctx: Ctx): Intent | null {
     /\b(ideas?|idea jar)\b/.test(t) ? "ideas" :
     /\bdate( night)?s?\b/.test(t) && !/\b(up ?date)\b/.test(t) ? "date" :
     /\b(birthday|birthdays|bday|anniversary|anniversaries|big days?)\b/.test(t) ? "big" :
-    new RegExp(`\\b(${DOG}|walk|walked|walks|fed|feed|eat|ate|pee|peed|poop|pooped)\\b`).test(t) && !/\b(she|her)\b.*\b(work|working|shift)\b/.test(t) ? "pet" :
+    !!PW && new RegExp(`\\b(${PW}|walk|walked|walks|fed|feed|eat|ate|pee|peed|poop|pooped)\\b`).test(t) && !/\b(she|her)\b.*\b(work|working|shift)\b/.test(t) ? "pet" :
     /\b(work|working|works|shift|shifts|off|off work|schedule for work)\b/.test(t) ? "work" :
     /\b(to ?do|to-do|todos|tasks?|chores?|need to do|have to do|left to do|late|overdue)\b/.test(t) ? "todo" :
     "agenda";

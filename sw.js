@@ -1,7 +1,8 @@
 /* Homebase service worker: shows push alerts, opens the app when one is tapped,
    and keeps a copy of the app's files so it opens with no signal. */
-const CACHE = 'homebase-app-v13';
-const SHELL = ['./', './index.html', './platform.js', './config.js', './manifest.webmanifest', './mallie.jpg',
+// Named hbo-… so it never touches the friends Homebase on this same github.io address.
+const CACHE = 'hbo-app-v22';
+const SHELL = ['./', './index.html', './platform.js', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/apple-touch-icon.png', './vendor/supabase.js', './quickparse.js', './schedread.js'];
 
 self.addEventListener('install', e => {
@@ -9,7 +10,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).catch(() => {}).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if ((k.startsWith('hbo-') || k.startsWith('homebase-app-')) && k !== CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
 
@@ -18,7 +19,8 @@ const CACHEABLE = u => u.origin === self.location.origin || u.hostname === 'cdn.
   u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 self.addEventListener('fetch', e => {
   const req = e.request, u = new URL(req.url);
-  if (req.method !== 'GET' || !CACHEABLE(u)) return;
+  // Videos stream in pieces (range requests), which can't be saved; let the browser fetch them directly.
+  if (req.method !== 'GET' || !CACHEABLE(u) || req.headers.has('range') || /\.mp4$/i.test(u.pathname)) return;
   e.respondWith((async () => {
     try {
       // Our own files are checked with the server every time (GitHub Pages lets the browser keep a copy
@@ -29,9 +31,9 @@ self.addEventListener('fetch', e => {
       if (res && (res.ok || res.type === 'opaque')) { const c = await caches.open(CACHE); c.put(req, res.clone()); }
       return res;
     } catch (err) {
-      const hit = await caches.match(req, { ignoreSearch: u.origin === self.location.origin });
+      const hit = await (await caches.open(CACHE)).match(req, { ignoreSearch: u.origin === self.location.origin });
       if (hit) return hit;
-      if (req.mode === 'navigate') { const shell = await caches.match('./index.html'); if (shell) return shell; }
+      if (req.mode === 'navigate') { const shell = await (await caches.open(CACHE)).match('./index.html'); if (shell) return shell; }
       throw err;
     }
   })());
