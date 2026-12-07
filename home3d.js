@@ -207,7 +207,7 @@ export function mount3d(host, opts) {
   host.appendChild(labels.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 120);     // a near limit of 0.5 m keeps depth sharp (the view never gets closer than 3 m)
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
@@ -395,8 +395,9 @@ export function mount3d(host, opts) {
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(rect.w / 2, 0.001, rect.d / 2);
     floor.userData.room = name;
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(rect.w, 0.16, rect.d), slabMat);
-    slab.position.set(rect.w / 2, -0.08, rect.d / 2);
+    // the slab's top sits a little under the floor: 1 mm apart, the two flickered in dark stripes as the view moved
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(rect.w, 0.13, rect.d), slabMat);
+    slab.position.set(rect.w / 2, -0.085, rect.d / 2);
     group.add(floor, slab);
     for (const it of items) {
       const obj = buildItem(it, matFor);
