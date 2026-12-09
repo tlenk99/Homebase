@@ -97,7 +97,7 @@ type Prefs = {
   bills: { on: boolean; time: string }; date: { on: boolean; before: number }; big: { on: boolean; days: number };
   checkin: { on: boolean; time: string }; week: { on: boolean; day: number; time: string }; note: boolean; datePlanned: boolean; assigned: boolean; liked: boolean;
   quiet: { on: boolean; from: string; to: string };
-  done: { on: boolean; mode: string; time: string };
+  done: { on: boolean; mode: string; time: string }; added: boolean;
 };
 const DEFAULTS: Prefs = {
   morning: { on: true, time: "08:00" }, petAm: { on: true, time: "10:00" }, petPm: { on: true, time: "19:00" },
@@ -105,6 +105,7 @@ const DEFAULTS: Prefs = {
   checkin: { on: true, time: "09:00" }, week: { on: true, day: 0, time: "18:00" }, note: true, datePlanned: true, assigned: true, liked: false,
   quiet: { on: true, from: "22:00", to: "06:00" },
   done: { on: false, mode: "each", time: "20:00" },   // starts off: each person turns it on for themselves
+  added: false,   // any new task or chore, not just ones for you; starts off
 };
 function withDefaults(p: any): Prefs {
   const out: any = structuredClone(DEFAULTS);
@@ -217,8 +218,17 @@ async function onDoc(b: Doc) {
     return sendTo(others(d.by).filter((u) => prefOf(prefs, u).note),
       { title: `Note from ${first(by)}`, body: text.length > 160 ? text.slice(0, 157) + "…" : text, url: "./#today", tag: "note" }, ctx);
   }
-  if (b.coll === "tasks" && d.list !== "grocery" && inHome(d.who) && d.who !== d.createdBy && prefOf(prefs, d.who).assigned) {
-    return sendTo([d.who], { title: "New task for you", body: `${first(by)} added: ${d.title}${isDate(d.due) ? ` · due ${fmtDate(d.due)}` : ""}`, url: "./#lists", tag: "task" }, ctx);
+  if (b.coll === "tasks" && d.list !== "grocery" && inHome(d.createdBy)) {
+    // One alert per person: "New task for you" if it's theirs and they want those, else "Jordan added a task" if they asked for every task.
+    const due = isDate(d.due) ? ` · due ${fmtDate(d.due)}` : "";
+    const chore = d.repeat && d.repeat !== "none";
+    let sent = 0;
+    for (const u of others(d.createdBy)) {
+      const p = prefOf(prefs, u);
+      if (u === d.who && p.assigned) sent += await sendTo([u], { title: "New task for you", body: `${first(by)} added: ${d.title}${due}`, url: "./#lists", tag: "task" }, ctx);
+      else if (p.added) sent += await sendTo([u], { title: `${first(by)} added a ${chore ? "chore" : "task"}`, body: `${String(d.title ?? "").slice(0, 120)}${due}`, url: "./#lists", tag: "task" }, ctx);
+    }
+    return sent;
   }
   if (b.coll === "events" && d.kind === "date") {
     return sendTo(others(d.createdBy).filter((u) => prefOf(prefs, u).datePlanned),

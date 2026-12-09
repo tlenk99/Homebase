@@ -415,7 +415,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .wk-col.today{background-color:var(--accent-soft)}
 .wk-ev{position:absolute;border:0;border-radius:6px;padding:3px 3px 3px 4px;font-family:inherit;font-weight:600;font-size:10px;line-height:1.25;text-align:left;overflow:hidden;color:#fff;cursor:pointer;overflow-wrap:normal;word-break:normal;hyphens:auto;-webkit-hyphens:auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px}
 .wk-ev.narrow{align-items:center;padding:3px 1px}
-.wk-who{font-style:normal;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff;flex:0 0 auto;box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.wk-who{font-style:normal;width:15px;height:15px;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff;flex:0 0 auto;box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
 .wk-t{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
 .wk-ev.narrow .wk-t{display:block;writing-mode:vertical-rl;white-space:nowrap;text-overflow:ellipsis;max-height:100%;min-height:0}
 .wk-tm{font-weight:500;font-size:9.5px;opacity:.85}
@@ -424,6 +424,20 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .wk-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:inherit}
 .k-event{background:var(--accent);color:var(--accent-ink)} .k-work{background:var(--work);color:#fff} .k-heart{background:var(--heart);color:#fff}
 .k-bill{background:var(--warn-soft);color:var(--warn)} .k-task{background:var(--surface-2);color:var(--ink)}
+/* Person colors: in homes with more than one person, the calendar colors things by whose they are; things for both are gray. */
+.k-person{background:var(--pc);color:#fff} .k-both{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.pdot{--s:18px;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-grid;place-items:center;font:700 calc(var(--s)*.52)/1 var(--font-body);color:#fff;font-style:normal;object-fit:cover;background:var(--surface-2)}
+.pdots{display:inline-flex;flex:none}.pdots .pdot{box-shadow:0 0 0 1.5px var(--surface)}.pdots .pdot+.pdot{margin-left:calc(var(--s)*-.3)}
+.chip.pchip{padding:2px 9px 2px 2px;background:color-mix(in srgb,var(--pc,var(--muted)) 14%,var(--surface));font-weight:600}
+.chip.pchip.both{padding-left:3px}
+.chip .pdot,.legend .pdot{width:var(--s);height:var(--s);display:inline-grid;border-radius:50%}
+.look-prev{display:flex;align-items:center;gap:14px;background:var(--surface-2);border-radius:16px;padding:14px}
+.look-sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
+.look-sw button{border:0;background:none;padding:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;min-width:0}
+.look-sw i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:16px}
+.look-sw button[aria-pressed=true]{color:var(--ink)}.look-sw button[aria-pressed=true] i{box-shadow:0 0 0 3px var(--surface),0 0 0 5.5px var(--ink)}
+.look-sw button:disabled{cursor:default}.look-sw button:disabled i{opacity:.4}
+.look-sw span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dy{display:flex;flex-direction:column;gap:8px}
 .dy-row{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;align-items:stretch}
 .dy-t{text-align:right;padding-top:10px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -931,9 +945,19 @@ const use=n=>window.claude&&window.claude.use?Promise.resolve(window.claude.use(
 function firstName(id){const n=S.profiles[id]&&S.profiles[id].name;return n?n.split(' ')[0]:'Partner';}
 function partnerFirst(){const p=S.members.find(m=>m.id!==S.me);return p?firstName(p.id):'your partner';}
 function whoName(w){if(!w||w==='both')return 'Both';if(w===S.me)return 'You';return firstName(w);}
-function whoChip(w){if(SOLO())return null;const c=h('span',{class:'chip'});const dot=h('i');
-  if(w&&w!=='both'&&S.profiles[w]) dot.style.background=S.profiles[w].color; else if(w==='both') dot.style.background='var(--heart)';
-  c.append(dot,whoName(w)); return c;}
+/* PERSON COLORS: each person has their own color (picked in Your color and photo), shown as a dot with their initial or photo. */
+const PERSON_COLORS=[['#0E7469','Teal'],['#C93D62','Pink'],['#3F5BD0','Blue'],['#7B4BC4','Purple'],['#B8560F','Orange'],['#3C7D22','Green'],['#8F6700','Gold'],['#475569','Slate']];
+function pColor(id){ const p=S.profiles[id]; return (p&&p.color)||'#7A8A87'; }
+/** One person's dot: their photo if they added one, otherwise their first initial on their color. */
+function pDot(id,size=18,cls=''){ const p=S.profiles[id]||{}, st=`--s:${size}px;background:${pColor(id)}`;
+  if(p.photoUrl){ const i=h('img',{class:'pdot '+cls,alt:'',style:st}); i.src=p.photoUrl; return i; }
+  return h('i',{class:'pdot '+cls,style:st,'aria-hidden':'true',text:(firstName(id)[0]||'?').toUpperCase()}); }
+/** Everyone's dots overlapping, for things that are for both of you. */
+function homePeople(){ return [...new Set([S.me,...S.members.map(m=>m.id)].filter(id=>id&&S.profiles[id]))]; }
+function bothDots(size=18){ return h('span',{class:'pdots','aria-hidden':'true'},homePeople().slice(0,3).map(id=>pDot(id,size))); }
+function whoChip(w){if(SOLO())return null;
+  if(w&&w!=='both'&&S.profiles[w]){ const c=h('span',{class:'chip pchip',style:`--pc:${pColor(w)}`}); c.append(pDot(w,18),whoName(w)); return c; }
+  const c=h('span',{class:'chip pchip both'}); if(w==='both'||!w) c.append(bothDots(18)); c.append(whoName(w)); return c;}
 function whoOpts(){const ids=new Set(S.members.map(m=>m.id)); if(S.me) ids.add(S.me);
   const o=[['both','Both of us']]; for(const id of ids) o.push([id,id===S.me?'Me':firstName(id)]); return o;}
 
@@ -1074,7 +1098,7 @@ function taskRow(t,opts={}){
   }
   if(t.repeat&&t.repeat!=='none') meta.push(h('span',{class:'rep'},icon('repeat'),REPEAT_LABEL[t.repeat]));
   if(t.list!=='grocery'&&t.who) meta.push(whoChip(t.who));
-  if(t.list==='grocery'&&!t.done&&t.createdBy&&t.createdBy!==S.me) meta.push(h('span',{text:`Added by ${whoName(t.createdBy)}`}));
+  if(t.list==='grocery'&&!t.done&&t.createdBy&&t.createdBy!==S.me) meta.push(h('span',{text:'Added by'}),whoChip(t.createdBy));
   const row=h('div',{class:'row'+(t.done?' is-done':'')},
     h('button',{class:'check'+(t.done?' on':''),'aria-label':t.done?`Mark "${t.title}" not done`:`Mark "${t.title}" done`,disabled:!S.canWrite,onclick:()=>toggleTask(t)},icon('check')),
     h('button',{class:'row-main',onclick:()=>openTask(t)},h('span',{class:'row-title',text:t.title}),meta.length?h('span',{class:'row-meta'},meta):null));
@@ -1118,9 +1142,11 @@ function billRow(b,date,opts={}){
     h('span',{class:'amount',text:money(b.amount)}),
     canPay?h('button',{class:'btn small',onclick:e=>payTap(e.currentTarget,b),'aria-label':`Mark ${b.name} paid`},'Pay'):null);
 }
+/** The briefcase on a shift, in that person's color. */
+function workLead(who,ic='brief'){ const l=h('span',{class:'lead work'},icon(ic)); if(!SOLO()&&who&&S.profiles[who]){ l.style.background=`color-mix(in srgb,${pColor(who)} 16%,var(--surface))`; l.style.color=pColor(who); } return l; }
 function workRow(e,d){
   const meta=[whoChip(e.who)]; const tr=timeRange(e); if(tr) meta.push(h('span',{text:tr}));
-  return h('div',{class:'row'},h('span',{class:'lead work'},icon('brief')),
+  return h('div',{class:'row'},workLead(e.who),
     h('button',{class:'row-main',onclick:()=>openWork(e,{},d)},h('span',{class:'row-title',text:e.title||'Work'}),h('span',{class:'row-meta'},meta)));
 }
 function eventRow(e,d){
@@ -1404,6 +1430,10 @@ function calKeep(it){ const f=S.calFilter;
 S.calWho=lsGet(LSP+'calwho','all');
 function calWhoKeep(it){ const w=S.calWho; if(SOLO()||w==='all') return true;
   const who=it.type==='event'?it.e.who:it.type==='task'?it.t.who:it.b&&it.b.who; return !who||who==='both'||who===w; }
+/** Whose a calendar item is: a person's id, or 'both'. */
+function calWhoOf(it){ const w=it.type==='event'?it.e.who:it.type==='task'?it.t.who:it.b&&it.b.who; return w&&w!=='both'&&S.profiles[w]?w:'both'; }
+/** Calendar colors mean people (homes with more than one person): a person's color, or gray for both. Just-me homes keep the kind colors. */
+function calPaint(it){ if(SOLO()) return {cls:'k-'+calKind(it),style:''}; const w=calWhoOf(it); return w==='both'?{cls:'k-both',style:''}:{cls:'k-person',style:`--pc:${pColor(w)};`}; }
 function calKind(it){ return it.type==='event'?(isWork(it.e)?'work':(isBigDay(it.e)||it.e.kind==='date')?'heart':'event'):it.type; }
 function calTitle(it){ if(it.type==='event'){ const t=isWork(it.e)?(it.e.who&&!SOLO()?whoName(it.e.who)+' · ':'')+(it.e.title||'Work'):eventTitle(it.e,it.date); return t; }
   if(it.type==='bill') return it.b.name||it.b.title||'Bill'; return it.t.title||it.t.text||'Task'; }
@@ -1419,6 +1449,12 @@ function calNav(c,days,label){
     h('button',{class:'btn small',type:'button',onclick:()=>{c.sel=T;const t=parse(T);c.y=t.y;c.m=t.m;update();}},'Today'),
     h('button',{class:'icon-btn',type:'button','aria-label':days===7?'Previous week':'Previous day',onclick:()=>calMove(c,-days)},icon('left')),
     h('button',{class:'icon-btn',type:'button','aria-label':days===7?'Next week':'Next day',onclick:()=>calMove(c,days)},icon('right')));
+}
+/** The key under the calendar: each person and "Both" (or the kinds of things, in a just-me home). */
+function calLegend(){
+  if(SOLO()) return h('div',{class:'legend'},[['event','Plans'],['work','Work'],['heart','Us'],['bill','Bills'],['task','Tasks']].map(([k,l])=>h('span',null,h('i',{style:`background:var(--${{event:'accent',work:'work',heart:'heart',bill:'warn',task:'muted'}[k]})`}),l)));
+  const ppl=homePeople();
+  return h('div',{class:'legend'},...ppl.map(id=>h('span',null,pDot(id,16),id===S.me?'You':firstName(id))),ppl.length>1?h('span',null,bothDots(16),'Both of you'):null);
 }
 function calMove(c,n){ c.sel=addDays(c.sel,n); const p=parse(c.sel); c.y=p.y; c.m=p.m; update(); }
 function calSwipe(el,c,days){ let x0=null,y0=0;
@@ -1448,7 +1484,7 @@ function calWeek(c){
     grid.append(h('button',{type:'button',class:'wk-dow'+(d===T?' today':''),'aria-label':`Open ${fmtDate(d,true)}`,onclick:()=>{ c.sel=d; S.calView='day'; lsSet(LSP+'calview','day'); update(); }},h('small',{text:WD[wday(d)][0]}),h('b',{text:p.d}))); }
   grid.append(h('div'));
   for(let i=0;i<7;i++){ const d=addDays(start,i), all=items.filter(it=>it.date===d&&!calTimed(it));
-    const box=h('div',{class:'wk-all'}); all.slice(0,2).forEach(it=>box.append(h('button',{type:'button',class:'wk-pill k-'+calKind(it),title:calTitle(it),onclick:()=>calOpen(it)},calTitle(it))));
+    const box=h('div',{class:'wk-all'}); all.slice(0,2).forEach(it=>{ const pt=calPaint(it); box.append(h('button',{type:'button',class:'wk-pill '+pt.cls,style:pt.style,title:calTitle(it),onclick:()=>calOpen(it)},calTitle(it))); });
     if(all.length>2) box.append(h('button',{type:'button',class:'wk-pill k-task',onclick:()=>{ c.sel=d; S.calView='day'; update(); }},`+${all.length-2} more`));
     grid.append(box); }
   const hrs=h('div',{class:'wk-hours',style:`height:${(h1-h0)*HR}px`});
@@ -1462,16 +1498,16 @@ function calWeek(c){
       const who=e&&e.who&&e.who!=='both'&&!SOLO()?e.who:null;
       const name=who&&isWork(e)?(e.title||'Work'):calTitle(x.it);
       const kids=[];
-      const badge=who&&(!narrow||ht>=70)?h('i',{class:'wk-who',style:`background:${(S.profiles[who]&&S.profiles[who].color)||'#0E7469'}`,text:(firstName(who)[0]||'?').toUpperCase()}):null;
+      const badge=who&&(!narrow||ht>=70)?pDot(who,15,'wk-who'):null, pt=calPaint(x.it);
       if(narrow){ if(badge) kids.push(badge); kids.push(h('span',{class:'wk-t',text:name})); }
       else kids.push(h('span',{class:'wk-t',style:`-webkit-line-clamp:${Math.max(1,Math.floor((ht-6-(ht>=64?13:0))/12.6))}`},badge||'',name));
       if(!narrow&&ht>=64) kids.push(h('span',{class:'wk-tm',text:wkRange(x.st,x.en)}));
-      col.append(h('button',{type:'button',class:'wk-ev k-'+calKind(x.it)+(narrow?' narrow':''),style:`top:${top(x.st)}px;height:${ht}px;left:calc(${x.lane*w}% + 1px);width:calc(${w}% - 2px)`,
+      col.append(h('button',{type:'button',class:'wk-ev '+pt.cls+(narrow?' narrow':''),style:`${pt.style}top:${top(x.st)}px;height:${ht}px;left:calc(${x.lane*w}% + 1px);width:calc(${w}% - 2px)`,
         'aria-label':`${calTitle(x.it)}, ${timeRange(x.it.e)}`,onclick:()=>calOpen(x.it)},kids)); }
     if(d===T&&nowMin>=h0*60&&nowMin<=h1*60) col.append(h('div',{class:'wk-now',style:`top:${top(nowMin)}px`}));
     grid.append(col); }
   calSwipe(grid,c,7);
-  const legend=h('div',{class:'legend'},[['event','Plans'],['work','Work'],['heart','Us'],['bill','Bills'],['task','Tasks']].map(([k,l])=>h('span',null,h('i',{style:`background:var(--${{event:'accent',work:'work',heart:'heart',bill:'warn',task:'muted'}[k]})`}),l)));
+  const legend=calLegend();
   return [calNav(c,7,label),calWhoChips()?h('div',{style:'padding:0 12px 8px'},calWhoChips()):'',grid,legend];
 }
 function calDay(c){
@@ -1487,7 +1523,7 @@ function calDay(c){
     const [hh,mm]=it.e.time.split(':').map(Number);
     const sub=[it.e.end?'Until '+fmtTime(it.e.end)+(it.e.end<=it.e.time?' (next day)':''):'',it.e.who&&it.e.who!=='both'&&!SOLO()&&!isWork(it.e)?whoName(it.e.who):''].filter(Boolean).join(' · ');
     body.append(h('div',{class:'dy-row'},h('div',{class:'dy-t'},`${hh%12||12}:${pad(mm)}`,h('small',{text:hh>=12?'PM':'AM'})),
-      h('button',{type:'button',class:'dy-card',style:`--c:${KC[calKind(it)]}`,onclick:()=>calOpen(it)},h('b',{text:calTitle(it)}),sub?h('span',{text:sub}):null)));
+      h('button',{type:'button',class:'dy-card',style:`--c:${SOLO()?KC[calKind(it)]:calWhoOf(it)==='both'?'var(--muted)':pColor(calWhoOf(it))}`,onclick:()=>calOpen(it)},h('b',{text:calTitle(it)}),sub?h('span',{text:sub}):null)));
   }
   if(!nowShown&&timed.length) body.append(nowLine());
   if(!items.length) body.append(h('div',{class:'empty'},h('strong',{text:'Nothing on this day.'}),S.canWrite?'Tap + to add a plan for this day.':''));
@@ -1544,12 +1580,13 @@ V.calendar={
     for(let i=0;i<cells;i++){
       const d=addDays(start,i), its=byDate[d]||[], p=parse(d);
       const kinds=[...new Set(its.map(it=>it.type==='event'?(isWork(it.e)?'work':(isBigDay(it.e)||it.e.kind==='date')?'heart':'event'):it.type))].slice(0,4);
+      const whose=SOLO()?null:[...new Set(its.map(calWhoOf))].slice(0,4);
       grid.append(h('button',{class:'day'+(p.m!==c.m?' other':'')+(d===T?' today':'')+(d===c.sel?' sel':''),
         'aria-label':`${fmtDate(d,true)}${its.length?', '+its.length+' item'+(its.length>1?'s':''):''}`,
         onclick:()=>{c.sel=d;if(p.m!==c.m){c.y=p.y;c.m=p.m;}update();}},
-        h('span',{class:'num',text:p.d}),h('span',{class:'dots'},kinds.map(k=>h('i',{class:k})))));
+        h('span',{class:'num',text:p.d}),h('span',{class:'dots'},whose?whose.map(w=>h('i',{style:`background:${w==='both'?'var(--muted)':pColor(w)}`})):kinds.map(k=>h('i',{class:k})))));
     }
-    const legend=h('div',{class:'legend'},[['event','Plans'],['work','Work'],['heart','Us'],['bill','Bills'],['task','Tasks']].map(([k,l])=>h('span',null,h('i',{style:`background:var(--${{event:'accent',work:'work',heart:'heart',bill:'warn',task:'muted'}[k]})`}),l)));
+    const legend=calLegend();
     this.card.replaceChildren(head,grid,legend);
     const sel=agenda(c.sel,c.sel).filter(calKeep);
     this.day.replaceChildren(section(fmtDate(c.sel,true),
@@ -1566,17 +1603,17 @@ function workSection(){
   const rec=works.filter(e=>e.repeat&&e.repeat!=='none'&&(!e.until||e.until>=T)).sort((a,b)=>String(a.who).localeCompare(String(b.who)));
   const ones=works.filter(e=>(!e.repeat||e.repeat==='none')&&e.date>=T).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
   const card=h('div',{class:'card'});
-  for(const e of rec) card.append(h('div',{class:'row'},h('span',{class:'lead work'},icon('brief')),
+  for(const e of rec) card.append(h('div',{class:'row'},workLead(e.who),
     h('button',{class:'row-main',onclick:()=>openWork(e)},h('span',{class:'row-title',text:e.title||'Work'}),
       h('span',{class:'row-meta'},whoChip(e.who),h('span',{text:(e.repeat==='biweekly'?'Every other week, ':'')+(e.days&&e.days.length?daysLabel(e.days):REPEAT_LABEL[e.repeat])}),
         h('span',{text:timeRange(e)}),e.until?h('span',{text:'until '+fmtDate(e.until)}):null))));
   const byWho={}; for(const e of ones)(byWho[e.who]=byWho[e.who]||[]).push(e);
-  for(const [w,list] of Object.entries(byWho)) card.append(h('div',{class:'row'},h('span',{class:'lead work'},icon('cal')),
+  for(const [w,list] of Object.entries(byWho)) card.append(h('div',{class:'row'},workLead(w,'cal'),
     h('div',{class:'row-main'},h('span',{class:'row-title',text:`${list.length} upcoming shift${list.length>1?'s':''}`}),
       h('span',{class:'row-meta'},whoChip(w),h('span',{text:'Next: '+fmtDate(list[0].date)+(list[0].time?' at '+fmtTime(list[0].time):'')}))),
     S.canWrite?armedBtn('Clear',async()=>{for(const e of list) await safe(()=>ref('events',e.id).delete()); toast('Shifts cleared');}):null));
   if(!rec.length&&!ones.length) card.append(h('div',{class:'empty'},h('strong',{text:'Add your work schedules.'}),
-    "Set a regular weekly schedule, or import a photo of a posted schedule and Homebase adds the shifts. They show on the calendar in blue, and Homebase points out evenings you're both off."));
+    "Set a regular weekly schedule, or import a photo of a posted schedule and Homebase adds the shifts. They show on the calendar in each person's color, and Homebase points out evenings you're both off."));
   const fh=freeHint(); if(fh) card.append(h('div',{class:'msg',style:'padding-top:12px'},fh));
   const actions=S.canWrite&&db?h('div',{class:'btn-row',style:'margin-top:10px'},
     h('button',{class:'btn small',onclick:()=>openWork()},icon('plus'),'Regular schedule'),
@@ -1867,7 +1904,7 @@ async function likeNote(n,on){ if(!S.me||!S.canWrite) return; await safe(()=>ref
 function noteEl(n){
   const mine=n.by===S.me, likes=n.likes||{}, meIn=!!likes[S.me];
   const likers=Object.keys(likes).filter(k=>likes[k]&&k!==n.by);
-  const meta=[h('span',{text:(mine?'You':whoName(n.by))+' · '+ago(n.at)})];
+  const meta=[h('span',{style:'display:inline-flex;align-items:center;gap:6px'},n.by&&!SOLO()&&S.profiles[n.by]?pDot(n.by,18):null,(mine?'You':whoName(n.by))+' · '+ago(n.at))];
   if(mine){
     meta.push(likers.length?h('span',{class:'liked'},icon('heart',true),`${likers.map(whoName).join(' & ')} liked this`):h('span',{text:'Sent'}));
     if(S.canWrite) meta.push(h('button',{onclick:()=>safe(()=>ref('notes',n.id).delete())},'Delete'));
@@ -2055,6 +2092,12 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-09d',date:'December 9, 2026',title:'Know when tasks get added',items:[
+    ['bell','New task alerts: get an alert whenever the other person adds a task or chore, not just ones for you. It starts off, so turn it on in Alerts if you want it.','','pair']],
+    go:{label:'Show me',fn:()=>openAlerts('added'),pair:true}},
+  {v:'2026-12-09c',date:'December 9, 2026',title:'A color for each person',items:[
+    ['palette','Everyone in your home now has their own color, so you can tell at a glance whose shift, plan or chore it is. The calendar colors things by person; things for both of you are gray.'],
+    ['camera','Pick your color and add a profile photo: tap the faces at the top, then Color & photo. Nobody in a home can have the same color.']]},
   {v:'2026-12-09b',date:'December 9, 2026',title:'Know when chores get done',items:[
     ['bell','Done alerts: get an alert when the other person finishes a task or chore, right away or in one evening wrap-up. It starts off, so turn it on in Alerts if you want it. Your partner turns on their own.','','pair']],
     go:{label:'Show me',fn:()=>openAlerts('done'),pair:true}},
@@ -2113,6 +2156,48 @@ async function maybeShowNews(){
 function openNews(){
   shell("What's new",h('div',{style:'display:flex;flex-direction:column;gap:18px'},...newsFor().map(n=>h('div',null,h('h3',{style:'margin:0 0 8px',text:n.title}),newsBody(n)))));
 }
+/* ---------- Your color and photo: how you show up across Homebase ---------- */
+/** A square profile photo, cropped from the middle, as a small JPEG. */
+async function squarePhoto(file,size=384){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image'));i.src=url;});
+    const s0=Math.min(img.naturalWidth,img.naturalHeight), c=document.createElement('canvas'); c.width=c.height=size;
+    c.getContext('2d').drawImage(img,(img.naturalWidth-s0)/2,(img.naturalHeight-s0)/2,s0,s0,0,0,size,size);
+    return await new Promise(res=>c.toBlob(res,'image/jpeg',.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function openLook(){
+  if(!user||!user.setLook||!S.me){ toast('Sign in to change your color.'); return; }
+  let people=[]; try{ people=await user.people(); }catch(e){}
+  const mine=people.find(m=>m.user_id===S.me)||{}, p=S.profiles[S.me]||{};
+  const taken=new Map(people.filter(m=>m.user_id!==S.me&&m.color).map(m=>[String(m.color).toLowerCase(),m]));
+  let color=(mine.color||p.color||PERSON_COLORS[0][0]), photo, photoUrl=p.photoUrl||null, busy=false;
+  const initial=((p.name||mine.name||'?').trim()[0]||'?').toUpperCase();
+  const big=h('span',{class:'pdot',style:'--s:56px'}), name=h('b',{style:'font-size:17px',text:p.name||mine.name||'You'});
+  const paint=()=>{ big.replaceChildren(); big.style.background=color;
+    if(photoUrl){ const i=h('img',{alt:'',style:'width:100%;height:100%;border-radius:50%;object-fit:cover'}); i.src=photoUrl; big.append(i); } else big.textContent=initial;
+    sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c.toLowerCase()===color.toLowerCase())));
+    rm.hidden=!photoUrl; add.textContent=photoUrl?'Change photo':'Add a photo'; };
+  const sw=h('div',{class:'look-sw',role:'group','aria-label':'Colors'},PERSON_COLORS.map(([c,l])=>{ const t=taken.get(c.toLowerCase()), who=t?((t.name||'').split(' ')[0]||'Someone'):'';
+    const b=h('button',{type:'button','data-c':c,disabled:!!t,'aria-label':t?`${l}, ${who}'s color`:l,onclick:()=>{ color=c; paint(); }},
+      h('i',{style:`background:${c}`,text:t?((who[0]||'?').toUpperCase()):''}),h('span',{text:t?`${who}'s`:l})); return b; }));
+  const file=h('input',{type:'file',accept:'image/*',hidden:true});
+  file.addEventListener('change',async()=>{ const f=file.files&&file.files[0]; if(!f) return;
+    try{ photo=await squarePhoto(f); if(!photo) throw new Error('image'); photoUrl=URL.createObjectURL(photo); paint(); }catch(e){ toast("That picture couldn't be opened. Try another."); } file.value=''; });
+  const add=h('button',{class:'btn small',type:'button',onclick:()=>file.click()},'Add a photo');
+  const rm=h('button',{class:'btn small',type:'button',onclick:()=>{ photo=null; photoUrl=null; paint(); }},'Remove photo');
+  const save=h('button',{class:'btn primary',type:'button',style:'flex:1',onclick:async()=>{ if(busy) return; busy=true; save.disabled=true; save.textContent='Saving…';
+    try{ await user.setLook({color,photo}); profKey=''; await refreshProfiles(); toast('Saved'); closeSheet(); update(); }
+    catch(e){ toast(e&&e.message&&e.code==='already_exists'?e.message:errText(e)); busy=false; save.disabled=false; save.textContent='Save'; } }},'Save');
+  const body=h('div',{style:'display:flex;flex-direction:column;gap:16px'},
+    h('p',{class:'hint',style:'margin:0',text:'This is how you show up for everyone in your home: your shifts and plans on the calendar, your to-dos, walks, feedings, notes and more.'}),
+    h('div',{class:'look-prev'},big,h('div',{style:'display:flex;flex-direction:column;gap:6px;min-width:0'},name,h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},add,rm))),file,
+    h('div',null,h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:0 0 10px',text:'Your color'}),sw),
+    taken.size?h('p',{class:'hint',style:'margin:0;font-size:13px',text:'Colors someone else in your home has are shown as theirs, so nobody looks the same.'}):null);
+  shell('Your color and photo',body,h('div',{class:'sheet-foot'},save));
+  paint();
+}
 /* ---------- Home & account: people, invite code, password resets, pet, host tools ---------- */
 async function openHome(){
   const hb=window.homebase; if(!hb||!hb.home) return;
@@ -2126,8 +2211,9 @@ async function openHome(){
 
   // the home and its people
   const homeName=h('input',{type:'text',id:'home-name',value:info.name||'',autocomplete:'off'});
-  const people=h('div',{style:'display:flex;flex-direction:column;gap:6px'},(info.members||[]).map(m=>{ const dot=h('span',{class:'face-i',style:'margin:0',text:(m.name||'?')[0].toUpperCase()}); dot.style.background=m.color||'#0E7469';
-    return h('div',{style:'display:flex;align-items:center;gap:10px'},dot,h('b',{text:m.name||'Someone'}),m.user_id===me?h('span',{class:'hint',text:'(you)'}):null); }));
+  const people=h('div',{style:'display:flex;flex-direction:column;gap:8px'},(info.members||[]).map(m=>{ const dot=S.profiles[m.user_id]?pDot(m.user_id,30):h('span',{class:'face-i',style:'margin:0',text:(m.name||'?')[0].toUpperCase()}); if(!S.profiles[m.user_id]) dot.style.background=m.color||'#0E7469';
+    return h('div',{style:'display:flex;align-items:center;gap:10px'},dot,h('b',{text:m.name||'Someone'}),m.user_id===me?h('span',{class:'hint',text:'(you)'}):null,
+      m.user_id===me?h('button',{class:'btn small',type:'button',style:'margin-left:auto',onclick:openLook},'Color & photo'):null); }));
   const nameSave=h('button',{class:'btn small',type:'button',onclick:async()=>{ const v=homeName.value.trim(); if(!v) return; nameSave.disabled=true;
     try{ await hb.home.update({name:v}); toast('Saved'); }catch(e){ toast(errText(e)); } nameSave.disabled=false; }},'Save');
   const solo=h('input',{type:'checkbox',class:'switch',id:'home-solo'}); solo.checked=!!info.solo;
@@ -2331,9 +2417,10 @@ function petSection(){
     const r=petRec(T,part,kind), late=petIsLate(part,kind), walk=kind==='walk';
     const name=walk?(r?'Walked':'Walk'):(r?'Fed':'Feed');
     const sub=r?`${fmtTime(localTime(r.at))} · ${whoName(r.by)}`:late?'Overdue':'Not yet';
+    const byDot=r&&r.by&&!SOLO()&&S.profiles[r.by]?pDot(r.by,16):null;
     const main=h('button',{class:'pet-main',type:'button',disabled:!can,'aria-pressed':String(!!r),
       'aria-label':`${PET} ${walk?'walk':'feeding'}, ${PET_PARTS.find(x=>x[0]===part)[1].toLowerCase()}: ${r?'done':'not done'}`,onclick:()=>petToggle(part,kind)},
-      h('span',{class:'pet-ic'},icon(walk?'paw':'bowl')),h('span',null,h('b',{text:name}),h('small',{text:sub})));
+      h('span',{class:'pet-ic'},icon(walk?'paw':'bowl')),h('span',null,h('b',{text:name}),h('small',{style:byDot?'display:flex;align-items:center;gap:5px':null},byDot,sub)));
     const box=h('div',{class:'pet-tile'+(r?' done':late?' late':'')},main);
     if(walk) box.append(h('div',{class:'pet-chips'},[['pee','Pee'],['poop','Poop']].map(([k,l])=>
       h('button',{type:'button',disabled:!can,'aria-pressed':String(!!(r&&r[k])),'aria-label':`${l} on ${PET_PARTS.find(x=>x[0]===part)[1].toLowerCase()} walk`,onclick:()=>petMark(part,k)},l))));
@@ -2425,7 +2512,7 @@ async function refreshPushStatus(){ try{ S.pushStatus=window.homebase?await wind
 /* each person's alert settings, stored at alertprefs/<their id>; the alert service reads the same shape */
 const ALERT_DEFAULTS={morning:{on:true,time:'08:00'},petAm:{on:true,time:'10:00'},petPm:{on:true,time:'19:00'},
   bills:{on:true,time:'18:00'},date:{on:true,before:120},big:{on:true,days:7},checkin:{on:true,time:'09:00'},week:{on:true,day:0,time:'18:00'},
-  note:true,datePlanned:true,assigned:true,liked:false,quiet:{on:true,from:'22:00',to:'06:00'},done:{on:false,mode:'each',time:'20:00'}};
+  note:true,datePlanned:true,assigned:true,liked:false,quiet:{on:true,from:'22:00',to:'06:00'},done:{on:false,mode:'each',time:'20:00'},added:false};
 function mergePrefs(p){ const o=JSON.parse(JSON.stringify(ALERT_DEFAULTS));
   for(const [k,v] of Object.entries(p||{})) if(k in o) o[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...o[k],...v}:v; return o; }
 const TIME_OPTS=[]; for(let m=0;m<1440;m+=15){ const t=`${pad(Math.floor(m/60))}:${pad(m%60)}`; TIME_OPTS.push([t,fmtTime(t)]); }
@@ -2500,6 +2587,7 @@ async function openAlerts(focus){
       (()=>{ const v=prefs.done.mode==='wrap'?'wrap-'+prefs.done.time:'each', x=sel(DONE_OPTS,v,'When to tell you',val=>{ if(val==='each') prefs.done.mode='each'; else { prefs.done.mode='wrap'; prefs.done.time=val.slice(5); } save(); });
         if(!DONE_OPTS.some(o=>o[0]===v)) x.prepend(h('option',{value:v,text:fmtTime(prefs.done.time)+' wrap-up'})), x.value=v;
         const r=row('Finishes a task or chore','Right away, or one alert in the evening','done',x); r.id='alert-done'; return r; })(),
+      (()=>{ const r=row('Adds a task or chore','Any task, not just ones for you','added'); r.id='alert-added'; return r; })(),
       row('Adds something for you','A task or calendar item','assigned'),
       row('Likes your note','','liked')),
     group('Quiet hours',row('Hold alerts overnight','They arrive when quiet hours end','quiet',quietSel)),
@@ -2516,7 +2604,7 @@ async function openAlerts(focus){
     h('p',{class:'hint',style:'margin:0 2px',text:partner?`These are just for you. ${pname}'s settings are separate.`:'These are just for you.'}));
   shell('Alerts',box,h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
   paintStatus();
-  if(focus==='done'){ const r=document.getElementById('alert-done'); if(r) setTimeout(()=>{ r.scrollIntoView({behavior:'smooth',block:'center'}); r.classList.add('flash'); },350); }
+  if(focus){ const r=document.getElementById('alert-'+focus); if(r) setTimeout(()=>{ r.scrollIntoView({behavior:'smooth',block:'center'}); r.classList.add('flash'); },350); }
 }
 /* ---------- weather on the Today summary card (Open-Meteo: free, no account) ---------- */
 function wxSummary(w){
@@ -3763,7 +3851,7 @@ async function refreshProfiles(){
     ...S.bills.flatMap(b=>(b.history||[]).map(p=>p.by)),...S.checkins.map(c=>c.by),...S.notes.flatMap(n=>Object.keys(n.likes||{}))].filter(x=>x&&x!=='both'&&x!=='autopay'))];
   if(!ids.length) return;
   const ps=await user.profiles(ids);
-  const key=ids.map(i=>i+':'+(ps[i]&&ps[i].name||'')+':'+(ps[i]&&ps[i].avatarUrl||'').length).join('|');
+  const key=ids.map(i=>i+':'+(ps[i]&&ps[i].name||'')+':'+(ps[i]&&ps[i].color||'')+':'+(ps[i]&&ps[i].photoUrl||'')).join('|');
   if(key!==profKey){ profKey=key; S.profiles=ps; schedule(); }
 }
 
