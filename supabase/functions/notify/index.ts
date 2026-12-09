@@ -1,6 +1,7 @@
 // Homebase alerts. Runs in Supabase's cloud as an Edge Function.
 //  - type "doc":  called by a database trigger the moment a note, task or event is added
 //  - type "tick": called every 15 minutes by pg_cron for timed reminders
+//  - type "done": called by a database trigger when someone ticks off a task or chore
 //  - type "test": called by the app when someone taps "Send a test alert"
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
@@ -96,12 +97,14 @@ type Prefs = {
   bills: { on: boolean; time: string }; date: { on: boolean; before: number }; big: { on: boolean; days: number };
   checkin: { on: boolean; time: string }; week: { on: boolean; day: number; time: string }; note: boolean; datePlanned: boolean; assigned: boolean; liked: boolean;
   quiet: { on: boolean; from: string; to: string };
+  done: { on: boolean; mode: string; time: string };
 };
 const DEFAULTS: Prefs = {
   morning: { on: true, time: "08:00" }, petAm: { on: true, time: "10:00" }, petPm: { on: true, time: "19:00" },
   bills: { on: true, time: "18:00" }, date: { on: true, before: 120 }, big: { on: true, days: 7 },
   checkin: { on: true, time: "09:00" }, week: { on: true, day: 0, time: "18:00" }, note: true, datePlanned: true, assigned: true, liked: false,
   quiet: { on: true, from: "22:00", to: "06:00" },
+  done: { on: false, mode: "each", time: "20:00" },   // starts off: each person turns it on for themselves
 };
 function withDefaults(p: any): Prefs {
   const out: any = structuredClone(DEFAULTS);
@@ -226,6 +229,39 @@ async function onDoc(b: Doc) {
   }
   return 0;
 }
+/** Who finished a task and when: a one-time task is ticked (done/doneBy), a repeating one moves on (lastDoneAt/lastDoneBy). */
+function finished(d: Doc, old?: Doc): { by: string; at: string } | null {
+  if (d.done === true && d.doneBy && d.doneAt && (!old || old.done !== true)) return { by: d.doneBy, at: d.doneAt };
+  if (d.lastDoneBy && d.lastDoneAt && (!old || old.lastDoneAt !== d.lastDoneAt)) return { by: d.lastDoneBy, at: d.lastDoneAt };
+  return null;
+}
+/** "Jordan finished a chore ✓": waits 10 seconds so tapping Undo stops it, then tells the others who asked for it. */
+async function onDone(b: Doc) {
+  const d = b.data ?? {};
+  if (d.list === "grocery") return 0;
+  const f = finished(d, b.old ?? {});
+  if (!f) return 0;
+  await new Promise((r) => setTimeout(r, 10_000));
+  const { data: now } = await admin.from("docs").select("data").eq("household", b.household).eq("path", b.path).maybeSingle();
+  const cur = (now?.data ?? null) as Doc | null;
+  const still = cur && (cur.done === true ? cur.doneAt === f.at && cur.doneBy === f.by : cur.lastDoneAt === f.at && cur.lastDoneBy === f.by);
+  if (!still) return 0;   // undone, or done again by someone else
+  const { data: hh } = await admin.from("households").select("solo,features").eq("id", b.household).maybeSingle();
+  if (hh?.solo || (Array.isArray(hh?.features) && hh.features.includes("lists"))) return 0;
+  const { ms, prefs, min } = await householdContext(b.household);
+  const by = ms.find((m) => m.user_id === f.by);
+  if (!by) return 0;
+  const to = ms.map((m) => m.user_id).filter((u) => u !== f.by && prefOf(prefs, u).done.on && prefOf(prefs, u).done.mode !== "wrap");
+  if (!to.length) return 0;
+  const chore = cur.repeat && cur.repeat !== "none";
+  const title = String(cur.title ?? "A task").slice(0, 120);
+  return sendTo(to, { title: `${first(by)} finished a ${chore ? "chore" : "task"} ✓`,
+    body: chore && isDate(cur.due) ? `${title} · next one ${fmtDate(cur.due)}` : title, url: "./#lists", tag: `done-${b.path}` }, { prefs, min });
+}
+const localDate = (iso: string, tz: string) => {
+  const t = Date.parse(iso); if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+};
 async function onLike(b: Doc) {
   const d = b.data ?? {}, before = b.old_likes ?? {}, after = d.likes ?? {};
   const likers = Object.keys(after).filter((k) => after[k] && !before[k] && k !== d.by);
@@ -416,6 +452,23 @@ async function tick() {
             sent += await deliver(u, { title: `${e.title} is ${when}`, body: "Time to plan something. Your gift ideas are in Homebase.", url: "./#us", tag: `big-${e.id}` });
           }
         }
+        // Done wrap-up: one alert at this person's time with what the others finished today
+        if (p.done.on && p.done.mode === "wrap" && !hh.solo && at(p.done.time)) {
+          const byWho = new Map<string, Set<string>>();
+          for (const t of tasks) {
+            if (t.list === "grocery") continue;
+            for (const f of [t.done === true && t.doneBy ? { by: t.doneBy, at: t.doneAt } : null, t.lastDoneBy ? { by: t.lastDoneBy, at: t.lastDoneAt } : null]) {
+              if (!f || f.by === u || !ms.some((x) => x.user_id === f.by) || localDate(String(f.at ?? ""), tz) !== T) continue;
+              if (!byWho.has(f.by)) byWho.set(f.by, new Set()); byWho.get(f.by)!.add(String(t.title ?? "A task"));
+            }
+          }
+          for (const [who, set] of byWho) {
+            const list = [...set];
+            if (!(await once(key(`donewrap:${u}:${who}`)))) continue;
+            const body = list.slice(0, 8).join(", ") + (list.length > 8 ? ` +${list.length - 8} more` : "");
+            sent += await sendTo([u], { title: `${first(ms.find((x) => x.user_id === who))}'s day: ${list.length} thing${list.length > 1 ? "s" : ""} done`, body, url: "./#lists", tag: `donewrap-${who}` }, ctx);
+          }
+        }
         // Quiet hours just ended: send what was held, oldest first
         if (!inQuiet(p, min)) {
           const { data: held } = await admin.from("held_alerts").select("id,payload").eq("user_id", u).order("id").limit(10);
@@ -454,6 +507,7 @@ Deno.serve(async (req) => {
     if (!CRON_SECRET || req.headers.get("x-cron-secret") !== CRON_SECRET) return reply({ error: "forbidden" }, 403);
     if (body.type === "doc") return reply({ sent: await onDoc(body) });
     if (body.type === "like") return reply({ sent: await onLike(body) });
+    if (body.type === "done") return reply({ sent: await onDone(body) });
     if (body.type === "tick") return reply({ sent: await tick() });
     return reply({ error: "unknown type" }, 400);
   } catch (e) {

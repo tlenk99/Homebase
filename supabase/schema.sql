@@ -302,6 +302,31 @@ drop trigger if exists docs_like on public.docs;
 create trigger docs_like after update on public.docs
   for each row when (new.coll = 'notes') execute function public.notify_like();
 
+-- "Jordan finished a chore": fire when a task is ticked off (one-time) or moves on (repeating). Groceries never alert.
+-- The notify function waits 10 seconds and checks again, so tapping Undo stops the alert.
+create or replace function public.notify_done() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare u text; s text;
+begin
+  if coalesce(new.data ->> 'list', '') <> 'grocery' and (
+       (new.data ->> 'done' = 'true' and coalesce(old.data ->> 'done', 'false') <> 'true')
+    or (new.data ->> 'lastDoneAt' is not null and (new.data ->> 'lastDoneAt') is distinct from (old.data ->> 'lastDoneAt'))) then
+    select decrypted_secret into u from vault.decrypted_secrets where name = 'notify_url';
+    select decrypted_secret into s from vault.decrypted_secrets where name = 'cron_secret';
+    if u is not null then
+      perform net.http_post(url := u, timeout_milliseconds := 30000,
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', s),
+        body := jsonb_build_object('type', 'done', 'household', new.household, 'path', new.path, 'data', new.data,
+                                   'old', jsonb_build_object('done', old.data -> 'done', 'lastDoneAt', old.data -> 'lastDoneAt')));
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists docs_done on public.docs;
+create trigger docs_done after update on public.docs
+  for each row when (new.coll = 'tasks') execute function public.notify_done();
+revoke execute on function public.notify_done() from public, anon, authenticated;
+
 -- ---------- weather location ----------
 alter table public.households add column if not exists lat double precision;
 alter table public.households add column if not exists lon double precision;

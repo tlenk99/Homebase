@@ -650,7 +650,10 @@ input[type=file]{font-size:14px;max-width:100%}
 .at b{font-weight:500}
 .at span{font-size:13px;color:var(--muted)}
 .arow.off .at b{color:var(--muted)}
-.rt{display:flex;align-items:center;gap:8px;flex:none}
+.art{display:flex;align-items:center;gap:8px;flex:none}
+.arow.flash{animation:aflash 2.4s ease-out}
+@keyframes aflash{0%,40%{background:var(--accent-soft)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.arow.flash{animation:none;background:var(--accent-soft)}}
 select.tsel{width:auto;min-height:36px;padding:6px 28px 6px 10px;font-size:15px;font-weight:600;background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;font-variant-numeric:tabular-nums}
 select.tsel:disabled{opacity:.45}
 .astatus{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);color:var(--accent);font-weight:600}
@@ -2052,6 +2055,9 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-09b',date:'December 9, 2026',title:'Know when chores get done',items:[
+    ['bell','Done alerts: get an alert when the other person finishes a task or chore, right away or in one evening wrap-up. It starts off, so turn it on in Alerts if you want it. Your partner turns on their own.','','pair']],
+    go:{label:'Show me',fn:()=>openAlerts('done'),pair:true}},
   {v:'2026-12-09',date:'December 9, 2026',title:'NFC tags',items:[
     ['spark','NFC tags: stick a tag by the leash, the food bin or your nightstand. Tap your iPhone on it and Homebase logs the walk or feeding, or runs a light routine, without opening the app. Set it up in Alerts, iPhone extras, NFC tags.']]},
   {v:'2026-12-07d',date:'December 7, 2026',title:'Setting up your 3D home',items:[
@@ -2086,7 +2092,7 @@ const NEWS=[
     ['spark','Help & setup: a short how-to video, a Get started list and tips, all in Home & account.']]},
 ];
 const newsFor=()=>{ const me=OWN_APP?'own':'friends';
-  return NEWS.filter(n=>!n.app||n.app===me).map(n=>({...n,items:n.items.filter(x=>!x[2]||x[2]===me)})).filter(n=>n.items.length); };
+  return NEWS.filter(n=>!n.app||n.app===me).map(n=>({...n,items:n.items.filter(x=>(!x[2]||x[2]===me)&&!(x[3]==='pair'&&SOLO()))})).filter(n=>n.items.length); };
 function newsBody(n){ return h('div',{style:'display:flex;flex-direction:column;gap:12px'},
   h('p',{class:'hint',style:'margin:0',text:n.date}),
   ...n.items.map(([ic,t])=>h('div',{class:'row',style:'padding:0;align-items:flex-start;gap:12px'},h('span',{class:'lead event'},icon(ic)),(()=>{ const i=t.indexOf(': '); return h('span',{style:'flex:1;font-size:15px;line-height:1.45'},i>0?h('b',{style:'display:block;font-size:16px',text:t.slice(0,i)}):null,i>0?t[i+2].toUpperCase()+t.slice(i+3):t); })()))); }
@@ -2098,7 +2104,10 @@ async function maybeShowNews(){
   const gate=document.getElementById('auth');
   if(document.querySelector('.sheet,.tip')||(gate&&!gate.hidden)||document.hidden) { setTimeout(maybeShowNews,4000); return; }
   const done=()=>{ try{ localStorage.setItem(LSP+'seen-news',latest.v); }catch(e){} closeSheet(); };
-  shell("What's new",newsBody(latest),h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',style:'flex:1',onclick:done},'Got it')));
+  const show=latest.go&&!(latest.go.pair&&SOLO())&&window.homebase?latest.go:null;
+  shell("What's new",newsBody(latest),h('div',{class:'sheet-foot'},
+    show?h('button',{class:'btn',type:'button',style:'flex:1',onclick:()=>{ done(); setTimeout(show.fn,250); }},show.label):null,
+    h('button',{class:'btn primary',type:'button',style:'flex:1',onclick:done},'Got it')));
   try{ localStorage.setItem(LSP+'seen-news',latest.v); }catch(e){}
 }
 function openNews(){
@@ -2416,7 +2425,7 @@ async function refreshPushStatus(){ try{ S.pushStatus=window.homebase?await wind
 /* each person's alert settings, stored at alertprefs/<their id>; the alert service reads the same shape */
 const ALERT_DEFAULTS={morning:{on:true,time:'08:00'},petAm:{on:true,time:'10:00'},petPm:{on:true,time:'19:00'},
   bills:{on:true,time:'18:00'},date:{on:true,before:120},big:{on:true,days:7},checkin:{on:true,time:'09:00'},week:{on:true,day:0,time:'18:00'},
-  note:true,datePlanned:true,assigned:true,liked:false,quiet:{on:true,from:'22:00',to:'06:00'}};
+  note:true,datePlanned:true,assigned:true,liked:false,quiet:{on:true,from:'22:00',to:'06:00'},done:{on:false,mode:'each',time:'20:00'}};
 function mergePrefs(p){ const o=JSON.parse(JSON.stringify(ALERT_DEFAULTS));
   for(const [k,v] of Object.entries(p||{})) if(k in o) o[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...o[k],...v}:v; return o; }
 const TIME_OPTS=[]; for(let m=0;m<1440;m+=15){ const t=`${pad(Math.floor(m/60))}:${pad(m%60)}`; TIME_OPTS.push([t,fmtTime(t)]); }
@@ -2424,8 +2433,9 @@ const BEFORE_OPTS=[[60,'1 hr before'],[120,'2 hrs before'],[180,'3 hrs before'],
 const BIG_OPTS=[[1,'1 day before'],[3,'3 days before'],[7,'1 week before'],[14,'2 weeks before']];
 const CHECKIN_OPTS=['07:00','08:00','09:00','10:00','12:00','17:00','19:00'].map(t=>[t,'Mon '+fmtTime(t)]);
 const WEEK_OPTS=[[0,'16:00'],[0,'17:00'],[0,'18:00'],[0,'19:00'],[0,'20:00'],[6,'09:00'],[1,'07:00']].map(([d,t])=>[d+'-'+t,WD[d]+' '+fmtTime(t)]);
+const DONE_OPTS=[['each','Each one'],...['18:00','19:00','20:00','21:00','22:00'].map(t=>['wrap-'+t,fmtTime(t).replace(':00','')+' wrap-up'])];
 const QUIET_OPTS=[['21:00-06:00','9 PM – 6 AM'],['22:00-06:00','10 PM – 6 AM'],['22:00-07:00','10 PM – 7 AM'],['23:00-06:00','11 PM – 6 AM'],['23:00-07:00','11 PM – 7 AM'],['00:00-07:00','12 AM – 7 AM']];
-async function openAlerts(){
+async function openAlerts(focus){
   const hb=window.homebase; if(!hb) return;
   const ref=S.me&&db?db.doc('alertprefs/'+S.me):null;
   let prefs=mergePrefs({});
@@ -2441,7 +2451,7 @@ async function openAlerts(){
   const row=(title,sub,key,picker)=>{
     const cur=prefs[key], on=typeof cur==='object'?cur.on:cur;
     const r=h('div',{class:'arow'+(on?'':' off')},h('div',{class:'at'},h('b',{text:title}),sub?h('span',{text:sub}):null));
-    const right=h('div',{class:'rt'});
+    const right=h('div',{class:'art'});
     if(picker){ picker.disabled=!on; right.append(picker); }
     right.append(sw(on,title,v=>{ if(typeof prefs[key]==='object') prefs[key].on=v; else prefs[key]=v; r.classList.toggle('off',!v); if(picker) picker.disabled=!v; save(); }));
     r.append(right); return r;
@@ -2487,6 +2497,9 @@ async function openAlerts(){
     SOLO()?'':group(`Right away, when ${pname}…`,
       row('Leaves you a note','','note'),
       row('Plans a date night','','datePlanned'),
+      (()=>{ const v=prefs.done.mode==='wrap'?'wrap-'+prefs.done.time:'each', x=sel(DONE_OPTS,v,'When to tell you',val=>{ if(val==='each') prefs.done.mode='each'; else { prefs.done.mode='wrap'; prefs.done.time=val.slice(5); } save(); });
+        if(!DONE_OPTS.some(o=>o[0]===v)) x.prepend(h('option',{value:v,text:fmtTime(prefs.done.time)+' wrap-up'})), x.value=v;
+        const r=row('Finishes a task or chore','Right away, or one alert in the evening','done',x); r.id='alert-done'; return r; })(),
       row('Adds something for you','A task or calendar item','assigned'),
       row('Likes your note','','liked')),
     group('Quiet hours',row('Hold alerts overnight','They arrive when quiet hours end','quiet',quietSel)),
@@ -2503,6 +2516,7 @@ async function openAlerts(){
     h('p',{class:'hint',style:'margin:0 2px',text:partner?`These are just for you. ${pname}'s settings are separate.`:'These are just for you.'}));
   shell('Alerts',box,h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
   paintStatus();
+  if(focus==='done'){ const r=document.getElementById('alert-done'); if(r) setTimeout(()=>{ r.scrollIntoView({behavior:'smooth',block:'center'}); r.classList.add('flash'); },350); }
 }
 /* ---------- weather on the Today summary card (Open-Meteo: free, no account) ---------- */
 function wxSummary(w){
