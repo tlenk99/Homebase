@@ -657,9 +657,11 @@ begin
   if c.code is null then return null; end if;
   select count(*) into n from public.members where household = c.household;
   if n >= 6 then raise exception 'That home is full.' using errcode = 'P0001'; end if;
+  -- the first color from the person palette that nobody in this home has yet (each person picks their own later)
   insert into public.members (user_id, household, name, color)
   values (auth.uid(), c.household, left(trim(coalesce(p_name, '')), 40),
-          (array['#C93D62', '#4A5BB0', '#9A5A14', '#2C9C89', '#B7791F'])[1 + (n - 1) % 5]);
+          coalesce((select x from unnest(array['#C93D62', '#3F5BD0', '#7B4BC4', '#B8560F', '#3C7D22', '#8F6700', '#475569', '#0E7469']) with ordinality as t(x, i)
+                    where not exists (select 1 from public.members m where m.household = c.household and lower(m.color) = lower(x)) order by i limit 1), '#475569'));
   update public.join_codes set used_by = auth.uid(), used_at = now() where code = c.code;
   delete from public.join_attempts where user_id = auth.uid();
   return c.household;
@@ -1050,3 +1052,25 @@ alter table public.households drop constraint if exists households_pets_ok;
 alter table public.households add constraint households_pets_ok
   check (jsonb_typeof(pets) = 'array' and jsonb_array_length(pets) <= 5 and length(pets::text) <= 2000);
 grant update (pets) on public.households to authenticated;
+
+-- ---------- a color and photo for each person (2026-12-09) ----------
+-- Each person picks their own color (no two people in a home share one) and can add a profile photo.
+-- The photo is a file in the private photos bucket, in the home's own folder: <home>/people/<person>-<time>.jpg
+alter table public.members add column if not exists photo text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'members_color_hex') then
+    alter table public.members add constraint members_color_hex check (color ~ '^#[0-9A-Fa-f]{6}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'members_photo_path') then
+    alter table public.members add constraint members_photo_path
+      check (photo is null or photo ~ ('^' || household::text || '/people/' || user_id::text || '-[0-9]{1,15}\.jpg$'));
+  end if;
+end $$;
+-- two people in one home with the same color: the newer one gets the first free color
+update public.members m set color = coalesce((select x from unnest(array['#C93D62', '#3F5BD0', '#7B4BC4', '#B8560F', '#3C7D22', '#8F6700', '#475569', '#0E7469']) with ordinality as t(x, i)
+    where not exists (select 1 from public.members o where o.household = m.household and lower(o.color) = lower(x)) order by i limit 1), m.color)
+  where exists (select 1 from public.members o where o.household = m.household and lower(o.color) = lower(m.color)
+                and (o.created_at, o.user_id) < (m.created_at, m.user_id));
+create unique index if not exists members_color_unique on public.members (household, lower(color));
+revoke update on public.members from authenticated;
+grant update (name, color, photo) on public.members to authenticated;

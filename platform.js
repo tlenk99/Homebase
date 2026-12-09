@@ -394,7 +394,7 @@ async function findMember() {
   for (let i = 0; i < delays.length; i++) {
     if (delays[i]) await wait(delays[i]);
     if (i === 1) showConnecting();
-    const { data, error } = await sb.from('members').select('user_id,household,name,color').eq('user_id', session.user.id).maybeSingle();
+    const { data, error } = await memberRows(q => q.eq('user_id', session.user.id).maybeSingle(), ',household');
     if (data) { try { localStorage.setItem(MEMBER_KEY, JSON.stringify(data)); } catch (e) { /* fine */ } return data; }
     if (!error) return 'not-member';
     if (isAuthError(error)) {
@@ -693,10 +693,17 @@ const db = Object.freeze({ doc: p => new DocRef(p), collection: p => new Collect
 let membersAt = 0, membersList = [];
 async function loadMembers() {
   if (Date.now() - membersAt < 60000) return membersList;
-  const { data } = await sb.from('members').select('user_id,name,color').eq('household', household);
+  const { data } = await memberRows(q => q.eq('household', household));
   if (data) { membersList = data; membersAt = Date.now(); }
   return membersList;
 }
+/** members rows with the photo column, or without it on a database that doesn't have it yet. */
+async function memberRows(filter, extra = '') {
+  const r = await filter(sb.from('members').select('user_id,name,color,photo' + extra));
+  return r.error && /photo/.test(r.error.message || '') ? filter(sb.from('members').select('user_id,name,color' + extra)) : r;
+}
+/** A short-lived private link to someone's profile photo (photos live in the home's own private folder). */
+async function photoLink(path) { if (!path) return null; try { return await photos.url(path); } catch (e) { return null; } }
 function avatar(name, color) {
   const ini = (name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${color}"/><text x="32" y="41" font-family="system-ui,sans-serif" font-size="26" font-weight="600" fill="#fff" text-anchor="middle">${ini.replace(/[<&"]/g, '')}</text></svg>`;
@@ -712,7 +719,8 @@ const user = Object.freeze({
   async me() {
     await ready;
     const color = /^#[0-9a-fA-F]{6}$/.test(member.color) ? member.color : '#0E7469';
-    return { id: session.user.id, name: member.name || '', avatarUrl: avatar(member.name, color), color, email: session.user.email || null, isOwner: false, canEdit: true };
+    const photoUrl = await photoLink(member.photo);
+    return { id: session.user.id, name: member.name || '', avatarUrl: photoUrl || avatar(member.name, color), photoUrl, color, email: session.user.email || null, isOwner: false, canEdit: true };
   },
   async avatarUrl() { const m = await this.me(); return m.avatarUrl; },
   async profiles(ids) {
@@ -721,9 +729,28 @@ const user = Object.freeze({
     for (const id of [...new Set([].concat(ids || []))]) {
       const m = list.find(x => x.user_id === id);
       const color = m && /^#[0-9a-fA-F]{6}$/.test(m.color) ? m.color : '#7A8A87';
-      out[id] = { id, name: (m && m.name) || '', avatarUrl: avatar(m && m.name, color), color, email: null, isMe: id === session.user.id, guest: false, roles: null };
+      const photoUrl = m && m.photo ? await photoLink(m.photo) : null;
+      out[id] = { id, name: (m && m.name) || '', avatarUrl: photoUrl || avatar(m && m.name, color), photoUrl, photo: (m && m.photo) || null, color, email: null, isMe: id === session.user.id, guest: false, roles: null };
     }
     return out;
+  },
+  /** Everyone in this home, with their color and photo path. */
+  async people() { await ready; membersAt = 0; return loadMembers(); },
+  /** Change my own color and/or profile photo. A photo is a JPEG blob; photo: null removes it. */
+  async setLook({ color, photo }) {
+    await ready;
+    const row = {}, old = member.photo || (membersList.find(x => x.user_id === session.user.id) || {}).photo || null;
+    if (color != null) { if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw { code: 'invalid_argument', message: 'Pick one of the colors.' }; row.color = color; }
+    if (photo instanceof Blob) row.photo = await photos.upload(`people/${session.user.id}-${Date.now()}.jpg`, photo);
+    else if (photo === null) row.photo = null;
+    if (!Object.keys(row).length) return;
+    const { error } = await sb.from('members').update(row).eq('user_id', session.user.id);
+    if (error) {
+      if (row.photo) photos.remove(row.photo).catch(() => {});
+      throw /duplicate|unique/i.test(error.message || '') ? { code: 'already_exists', message: 'Someone else in your home has that color. Pick another.' } : toErr(error);
+    }
+    Object.assign(member, row); membersAt = 0;
+    if ('photo' in row && old && old !== row.photo) photos.remove(old).catch(() => {});
   },
   async search() { return []; },
 });
@@ -903,7 +930,7 @@ const home = {
   async info() {
     const [h, ms, host] = await Promise.all([
       sb.from('households').select('id,name,has_pet,pet_name,pet_kind,pets,lights_mode,solo,features').eq('id', household).maybeSingle(),
-      sb.from('members').select('user_id,name,color').eq('household', household),
+      memberRows(q => q.eq('household', household)),
       sb.rpc('is_site_admin')]);
     if (!h.data) return homeInfo;
     homeInfo = { ...h.data, members: ms.data || [], isHost: host.data === true, me: session.user.id, email: session.user.email };
