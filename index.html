@@ -2052,6 +2052,8 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-09',date:'December 9, 2026',title:'NFC tags',items:[
+    ['spark','NFC tags: stick a tag by the leash, the food bin or your nightstand. Tap your iPhone on it and Homebase logs the walk or feeding, or runs a light routine, without opening the app. Set it up in Alerts, iPhone extras, NFC tags.']]},
   {v:'2026-12-07d',date:'December 7, 2026',title:'Setting up your 3D home',items:[
     ['home','Edit layout now fills the screen and shows your home flat from above, like a floor plan. One finger slides, two fingers zoom, and nothing spins.'],
     ['sliders','Outside Edit layout, one finger tilts and turns the home, and it no longer drops to floor level.'],
@@ -2490,7 +2492,8 @@ async function openAlerts(){
     group('Quiet hours',row('Hold alerts overnight','They arrive when quiet hours end','quiet',quietSel)),
     group('iPhone extras',
       btnRow('iPhone Calendar','Plans, shifts, bills and tasks in Apple Calendar','Set up',openCalendarSync),
-      btnRow('Siri & shortcuts','"Hey Siri, Update Homebase"','Set up',openShortcuts)),
+      btnRow('Siri & shortcuts','"Hey Siri, Update Homebase"','Set up',openShortcuts),
+      btnRow('NFC tags','Tap your phone on a sticker to log things','Set up',openNfcTags)),
     h('div',{class:'card'},
       h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:'Send a test alert'})),h('button',{class:'btn small',type:'button',onclick:async()=>{
         if(S.pushStatus!=='on'){ toast('Turn on alerts first'); return; }
@@ -2617,11 +2620,85 @@ async function openShortcuts(){
       'Back Tap: Settings → Accessibility → Touch → Back Tap → Double Tap, then pick a shortcut. Tap the back of your phone twice to log a walk.',
       'Action Button (iPhone 15 Pro and newer): Settings → Action Button → Shortcut.',
       'Lock Screen or Control Center: add a Shortcut control, then pick one.',
-      'NFC sticker by the leash: Shortcuts → Automation → + → NFC, scan the tag, choose Run Immediately, and pick a shortcut.']),
-      h('p',{class:'hint',style:'margin:8px 0 0;font-size:14px',text:'For these, make one-tap shortcuts with the links below: Get Contents of URL with the link, then Show Result.'})),
+      'NFC stickers: tap your phone on a tag by the leash or food bin. See NFC tags below.']),
+      h('p',{class:'hint',style:'margin:8px 0 0;font-size:14px',text:'For these, make one-tap shortcuts with the links below: Get Contents of URL with the link, then Show Result.'}),
+      h('div',{class:'btn-row',style:'margin-top:10px'},h('button',{class:'btn small',type:'button',onclick:openNfcTags},'Set up NFC tags'))),
     !HAS_PET?null:h('div',{class:'card'},items.map(([title,url])=>h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:`${PET}: ${title.toLowerCase()}`})),
       h('button',{class:'btn small',type:'button',onclick:()=>copyText(url,'Link')},'Copy link')))),
     h('p',{class:'hint',style:'margin:0',text:'These links are private to you. Anyone who has one can log things in your Homebase, so don\'t share them. If one gets out, make new links in iPhone Calendar setup.'})),
+    h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+}
+/* ---------- NFC tags: tap the iPhone on a sticker to run a private quick link through a Shortcuts automation.
+   Safari can't read NFC, so nothing is written on the tag: each person's own automation matches the tag and calls
+   their own link. "Ready" marks and home-made tags are kept on this phone only. ---------- */
+const nfcStore=()=>{ let x={}; try{ x=JSON.parse(lsGet(LSP+'nfc','{}'))||{}; }catch(e){} if(!x.ready||typeof x.ready!=='object') x.ready={}; if(!Array.isArray(x.own)) x.own=[]; return x; };
+const nfcSave=x=>lsSet(LSP+'nfc',JSON.stringify(x));
+function nfcIdeas(L){
+  const say=t=>L.quick+'&do=say&text='+encodeURIComponent(t), out=[];
+  if(featOn('pet')){
+    const pets=PETS.length?PETS.map(p=>({name:p.name,dog:(p.kind||'dog')==='dog'})):[{name:PET,dog:PET_DOG}];
+    const one=pets.length===1;
+    pets.forEach((p,i)=>{
+      if(p.dog) out.push({k:'walk'+i,ic:'paw',where:one?'By the leash':`By ${p.name}'s leash`,what:`Log ${p.name}'s walk`,res:'Walked, morning or evening by the time of day',name:one?'Leash tag':`${p.name} leash tag`,url:one?L.quick+'&do=walk':say(`walked ${p.name}`)});
+      out.push({k:'fed'+i,ic:'bowl',where:one?'Food bin':`${p.name}'s food bin`,what:`Log ${p.name} fed`,res:'Fed, morning or evening by the time of day',name:one?'Food tag':`${p.name} food tag`,url:one?L.quick+'&do=fed':say(`fed ${p.name}`)});
+    });
+  }
+  const rs=featOn('lights')&&LT.data&&Array.isArray(LT.data.routines)?LT.data.routines.slice().sort((a,b)=>(a.sort||0)-(b.sort||0)):[];
+  if(rs[0]&&rs[0].name) out.push({k:'routine',ic:rs[0].icon&&ICONS[rs[0].icon]?rs[0].icon:'moon',where:'Nightstand',what:`Run ${rs[0].name}`,res:'Runs the light routine',name:`${rs[0].name} tag`,url:say(rs[0].name)});
+  const trash=featOn('lists')&&S.tasks.find(t=>t.list!=='grocery'&&/trash|garbage|bins?\b/i.test(t.title||''));
+  if(trash) out.push({k:'trash',ic:'trash',where:'Trash can',what:`Mark "${trash.title}" done`,res:'Checks it off for today',name:'Trash tag',url:say(`mark ${trash.title} done`)});
+  out.push({k:'door',ic:'door',where:'Front door',what:"Hear today's plan",res:"Reads out what's on today",name:'Door tag',url:say("what's on today?")});
+  if(featOn('groceries')) out.push({k:'fridge',ic:'list',where:'Fridge',what:'Hear the grocery list',res:"Reads out what's on the list",name:'Fridge tag',url:say("what's on the grocery list?")});
+  return out;
+}
+async function openNfcTags(){
+  const hb=window.homebase; if(!hb) return;
+  let L; try{ L=await hb.links.get(); }catch(e){ toast("Couldn't load your shortcut links. Try again."); return; }
+  if(featOn('lights')&&lightsOn()&&!LT.data){ try{ LT.data=await lightsCall({action:'list'}); }catch(e){} }
+  const st=nfcStore(), say=t=>L.quick+'&do=say&text='+encodeURIComponent(t);
+  const own=st.own.map(t=>({k:'own:'+t,ic:'spark',where:'Your own tag',what:t,res:'Same as saying it to "Update Homebase"',name:'Homebase tag',url:say(t),own:true}));
+  const lead=ic=>h('span',{class:'lead event'},icon(ic));
+  const tagRow=(x,i)=>h('div',{class:'arow',style:i?'':'border-top:0'},lead(x.ic),
+    h('div',{class:'at'},h('b',{text:x.what}),h('span',{text:x.where})),
+    st.ready[x.k]?h('span',{class:'pill',text:'✓ Ready'}):null,
+    h('button',{class:'btn small',type:'button',onclick:()=>openNfcTag(x,L)},st.ready[x.k]?'Edit':'Set up'));
+  const inp=h('input',{type:'text',maxlength:'120',placeholder:'Like: add coffee to groceries','aria-label':'What the tag should do',style:'width:100%'});
+  const mine=()=>{ const t=inp.value.trim(); if(!t){ toast('Type what the tag should do'); inp.focus(); return; }
+    openNfcTag({k:'own:'+t,ic:'spark',where:'Your own tag',what:t,res:'Same as saying it to "Update Homebase"',name:'Homebase tag',url:say(t),own:true},L); };
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); mine(); } });
+  const ideas=nfcIdeas(L);
+  shell('NFC tags',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('p',{style:'margin:0',text:'Stick a tag where it happens. Tap the top of your iPhone on it and Homebase logs it, no opening the app. Any NFC sticker works.'}),
+    own.length?h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:0 2px -8px',text:'Your tags'}):null,
+    own.length?h('div',{class:'card'},own.map(tagRow)):null,
+    h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:0 2px -8px',text:'Tag ideas'}),
+    h('div',{class:'card'},ideas.map(tagRow)),
+    h('div',{class:'card',style:'padding:14px;display:flex;flex-direction:column;gap:8px'},
+      h('b',{text:'Make your own'}),
+      h('p',{class:'hint',style:'margin:0;font-size:14px',text:'Type what the tag should do, the way you’d say it to "Update Homebase".'}),
+      inp,h('div',{class:'btn-row'},h('button',{class:'btn primary small',type:'button',onclick:mine},'Set up this tag'))),
+    h('p',{class:'hint',style:'margin:0',text:'Nothing is written on the tag, so a guest tapping it does nothing. Each of you sets up your own phone, so Homebase knows who did it. Don’t put your link on a tag with a tag-writing app: anyone could use it.'})),
+    h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
+}
+function openNfcTag(x,L){
+  const st=nfcStore(), ready=!!st.ready[x.k];
+  const num=(n,title,body,extra)=>h('div',{class:'card',style:'padding:14px;display:flex;gap:12px'},
+    h('span',{style:'flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px',text:String(n)}),
+    h('div',{style:'flex:1;display:flex;flex-direction:column;gap:6px'},h('b',{text:title}),h('p',{class:'hint',style:'margin:0;font-size:14px',text:body}),extra||null));
+  const mark=on=>{ const s=nfcStore(); if(on){ s.ready[x.k]=1; if(x.own&&!s.own.includes(x.what)) s.own.push(x.what); } else { delete s.ready[x.k]; if(x.own) s.own=s.own.filter(t=>t!==x.what); }
+    nfcSave(s); toast(on?'Tag ready':x.own?'Tag removed':'Marked not set up'); openNfcTags(); };
+  shell(x.where,h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('div',{class:'card',style:'padding:14px;display:flex;align-items:center;gap:12px'},
+      h('span',{class:'lead event',style:'width:44px;height:44px;border-radius:14px'},icon(x.ic)),
+      h('div',{class:'at'},h('b',{style:'font-size:17px',text:x.what}),h('span',{text:x.res}))),
+    num(1,'Copy your link','It’s private to you, so the log shows your name.',
+      h('div',{class:'btn-row'},h('button',{class:'btn primary small',type:'button',onclick:()=>copyText(x.url,'Link')},'Copy link'),
+        h('a',{class:'btn small',href:'shortcuts://',style:'text-decoration:none;color:inherit'},'Open Shortcuts'))),
+    num(2,'Make the shortcut',`In Shortcuts tap +, add "Get Contents of URL" and paste the link, then add "Show Result". Name it ${x.name}.`),
+    num(3,'Connect the tag',`Shortcuts → Automation → + → NFC → Scan, and hold the top of your iPhone to the tag. Pick Run Immediately, then choose ${x.name}.`),
+    h('p',{class:'hint',style:'margin:0 2px',text:'The first time, tap Always Allow when iPhone asks to connect.'}),
+    h('div',{class:'btn-row'},ready?h('button',{class:'btn',type:'button',style:'flex:1',onclick:()=>mark(false)},x.own?'Remove this tag':'Mark not set up')
+      :h('button',{class:'btn primary',type:'button',style:'flex:1',onclick:()=>mark(true)},'Done, it’s set up'))),
     h('div',{style:'height:calc(12px + env(safe-area-inset-bottom,0px))'}));
 }
 /* ---------- groceries: store sections and "usuals" ---------- */
