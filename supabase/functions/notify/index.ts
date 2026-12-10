@@ -298,7 +298,7 @@ async function weatherLine(lat: number, lon: number, tz: string): Promise<{ text
     if (wet.length) text += `, rain likely ${hr(wet[0])}${wet.length > 1 ? `–${hr(wet[wet.length - 1] + 1)}` : ""}`;
     else if (hi >= 90) text += ", hot one";
     else if (hi <= 32) text += ", freezing";
-    return { text, rainyEvening: wet.some((h) => h >= 21 && h <= 22) };   // Mallie's evening walk is usually 9-10 PM
+    return { text, rainyEvening: wet.some((h) => h >= 21 && h <= 22) };   // the evening walk is usually 9-10 PM
   } catch (e) { console.error("weather", e); return null; }
 }
 
@@ -402,7 +402,7 @@ async function tick() {
           if (big) parts.push(`${big.title} today 🎉`);
           sent += await deliver(u, { title: `Good morning, ${first(m)}`, body: parts.length ? parts.join(" · ") : "Nothing due today. Enjoy it.", url: "./#today", tag: "morning" });
         }
-        // Mallie, at this person's morning and evening times, only if something is missing
+        // The pet, at this person's morning and evening times, only if something is missing
         // Every pet in one alert: the first pet's log is mallie/<date>, another pet's mallie/<pet id>~<date>.
         const PETS = !PET ? [] : [{ id: "", name: PET, dog: DOG },
           ...(Array.isArray(hh.pets) ? hh.pets : []).filter((x: any) => x && x.id && x.name).map((x: any) => ({ id: String(x.id), name: String(x.name), dog: (x.kind || "dog") === "dog" }))];

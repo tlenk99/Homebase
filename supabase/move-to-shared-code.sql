@@ -8,8 +8,8 @@
 begin;
 update public.site_settings set allow_new_homes = false;
 insert into public.fl_sync (household, providers, layout)
-select h.id, '{govee}', null /* the apartment layout is not kept in this public repo */::jsonb from public.households h
-on conflict (household) do update set providers = excluded.providers, layout = excluded.layout;
+select h.id, '{govee}', null /* the apartment's 3D layout was copied in at go-live (2026-12-07) and lives only in the database; it is not kept in this public repo */::jsonb from public.households h
+on conflict (household) do update set providers = excluded.providers, layout = coalesce(excluded.layout, public.fl_sync.layout);
 
 insert into public.fl_lights (household, id, provider, sku, device, name, room, caps, is_on, brightness, color, reachable, sort)
 select l.household, 'govee:' || l.device, 'govee', l.sku, l.device, l.name,

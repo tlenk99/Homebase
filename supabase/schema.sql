@@ -281,7 +281,7 @@ alter table public.held_alerts enable row level security;
 grant all on public.held_alerts to service_role;
 grant usage, select on sequence public.held_alerts_id_seq to service_role;
 
--- "Kayla liked your note": fire when a note's likes change.
+-- "Jordan liked your note": fire when a note's likes change.
 create or replace function public.notify_like() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare u text; s text;

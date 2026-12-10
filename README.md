@@ -1,6 +1,6 @@
 # Homebase
 
-A shared home app for two: calendar and work schedules, to-dos and repeating chores, groceries, bills, notes, a dog log for Mallie, date nights and memories, and the apartment's lights. Installs to the iPhone Home Screen and sends push alerts.
+A shared home app for two: calendar and work schedules, to-dos and repeating chores, groceries, bills, notes, a dog log, date nights and memories, and the apartment's lights. Installs to the iPhone Home Screen and sends push alerts.
 
 ## How it's built
 Since 2026-12-07 this app runs **the same code as the friends app** ([Homebase-friends](https://github.com/tlenk99/Homebase-friends)), so both get every feature and update. Only `config.js` is this app's own: its Supabase project, and `ownApp: true` (one home, no sign-up, feedback or host tools, its own storage names on the shared github.io address).

@@ -615,7 +615,7 @@ input[type=file]{font-size:14px;max-width:100%}
 .sw{display:flex;gap:4px;flex:none}
 .sw i{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.08)}
 
-/* Mallie */
+/* Pet */
 .pet{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pet-col{display:flex;flex-direction:column;gap:8px;min-width:0}
 .pet-head{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted);padding:2px 2px 0}
@@ -645,7 +645,7 @@ input[type=file]{font-size:14px;max-width:100%}
 .pet-hist td{border-top:1px solid var(--line);padding:9px 2px;text-align:center;white-space:nowrap}
 .pet-hist .no{color:var(--muted);opacity:.6}
 
-/* Mallie header */
+/* Pet header */
 .pet-top{display:flex;align-items:center;gap:12px;padding:14px 14px 2px}
 .pet-av-btn{border:0;padding:0;background:none;border-radius:50%;flex:none}
 .pet-av{width:60px;height:60px;border-radius:50%;object-fit:cover;display:block;border:3px solid var(--dog-soft);background:var(--surface-2);flex:none}
@@ -2372,13 +2372,13 @@ function petPhotoSrc(id){ const k=id==null?S.petSel:id, ph=(S.petPhotos||{})[k||
 const PET_PARTS=[['am','Morning'],['pm','Evening']];
 const petDay=d=>S.pet.find(x=>x.id===petKey(d))||null;
 const petRec=(d,part,kind)=>{ const x=petDay(d); const r=x&&x[part]&&x[part][kind]; return r&&r.at?r:null; };
-/** Mallie's day runs until 4 AM, so a late-night walk counts toward the evening before. */
+/** The pet's day runs until 4 AM, so a late-night walk counts toward the evening before. */
 const PET_DAY_END=4;
 function petToday(){ return new Date().getHours()<PET_DAY_END?addDays(today(),-1):today(); }
 function petNowPart(){ const hr=new Date().getHours(); return hr<PET_DAY_END||hr>=14?'pm':'am'; }
 /** Overdue if morning items are missing after 10am, evening items after 7pm (not after midnight: you're probably on the walk). */
 function petIsLate(part,kind){ const hr=new Date().getHours(); if(hr<PET_DAY_END||petRec(petToday(),part,kind)) return false; return part==='am'?hr>=10:hr>=19; }
-/** A time on a Mallie day: evening times before 4 AM belong to the next calendar day. */
+/** A time on a pet day: evening times before 4 AM belong to the next calendar day. */
 function petIso(day,part,time){ const d=part==='pm'&&time<`0${PET_DAY_END}:00`?addDays(day,1):day; return new Date(`${d}T${time}:00`).toISOString(); }
 function petMissing(){ const miss=[];
   for(const [part,lab] of PET_PARTS) for(const [kind,word] of (PET_DOG?[['walk','walk'],['fed','feeding']]:[['fed','feeding']])) if(petIsLate(part,kind)) miss.push(`${lab.toLowerCase()} ${word}`);
@@ -2618,7 +2618,7 @@ function wxSummary(w){
   const icon=code>=95?'storm':(code>=71&&code<=77)||code===85||code===86?'snow':code>=51?'rain':code===3||code===45||code===48?'cloud':code===2?'partly':'sun';
   let text=`${now!=null?now+'° now · ':''}high ${hi}°, low ${lo}°`;
   if(wet.length) text+=` · rain likely ${hr(wet[0])}${wet.length>1?`–${hr(wet[wet.length-1]+1)}`:''}`;
-  return {text,icon,rainyEvening:wet.some(h=>h>=21&&h<=22)};   // Mallie's evening walk is usually 9-10 PM
+  return {text,icon,rainyEvening:wet.some(h=>h>=21&&h<=22)};   // the evening walk is usually 9-10 PM
 }
 async function loadWeather(force){
   const hb=window.homebase; if(!hb||!hb.weather) return;
@@ -2699,15 +2699,15 @@ async function openShortcuts(){
       h('p',{class:'hint',style:'margin:8px 0 0;font-size:14px',text:'If Siri offers to open Homebase in Safari instead, Siri is matching the Home Screen app, not your shortcut. Check the shortcut is named exactly Update Homebase. If it still happens, rename the shortcut to House update and say "Hey Siri, House update".'})),
     h('div',{class:'card',style:'padding:14px'},h('b',{text:'Things you can say'}),
       h('p',{class:'hint',style:'margin:4px 0 8px;font-size:14px',text:'Say it your own way. These are just examples.'}),
-      ...[[PET,!HAS_PET?[]:PET_DOG?['Dog walked','Dog peed and pooped','Walked her, peed but no poop','Fed the dog','Kayla walked her']:[`Fed ${PET}`,`Kayla fed ${PET}`]],
-        ['Notes',['Send Kayla a note saying hi','Tell Kayla I\'m on my way','Leave a note, dinner\'s in the fridge','Like her note']],
+      ...[[PET,!HAS_PET?[]:PET_DOG?['Dog walked','Dog peed and pooped','Walked her, peed but no poop','Fed the dog','Jordan walked her']:[`Fed ${PET}`,`Jordan fed ${PET}`]],
+        ['Notes',['Send Jordan a note saying hi','Tell Jordan I\'m on my way','Leave a note, dinner\'s in the fridge','Like her note']],
         ['Groceries',['Add milk and eggs','We\'re out of paper towels','Got the bread and coffee']],
-        ['To-dos and calendar',['Remind me to call the vet tomorrow','Remind Kayla to pick up the dry cleaning','Dentist Friday at 2','Date night Saturday at 7','Mark laundry done','I took out the trash']],
+        ['To-dos and calendar',['Remind me to call the vet tomorrow','Remind Jordan to pick up the dry cleaning','Dentist Friday at 2','Date night Saturday at 7','Mark laundry done','I took out the trash']],
         ['Bills and ideas',['Paid the water bill','Internet bill $70 on the 15th monthly','Date idea: sushi and bowling']],
         ['Ask anything',['What\'s on today?','What do I have tomorrow?',...(HAS_PET?[`Has ${PET} been fed?`]:[]),'What\'s on the grocery list?','What bills are due?','When do I work next?','Any new notes?','Is it going to rain?']],
-        ['Lights',!lightsOn()?[]:HOME&&HOME.lights_mode!=='3d'?['Turn off the lights','Bedroom lights to 40%','Turn on the living room','Are the lights on?']:['Nightlights','Turn off the lights','Light bars to 40%','Turn on Kayla\'s night stand','Turn off nightlights','Are the lights on?']],
+        ['Lights',!lightsOn()?[]:HOME&&HOME.lights_mode!=='3d'?['Turn off the lights','Bedroom lights to 40%','Turn on the living room','Are the lights on?']:['Nightlights','Turn off the lights','Light bars to 40%','Turn on Jordan\'s night stand','Turn off nightlights','Are the lights on?']],
         ['Oops',['Undo']]].filter(([,xs])=>xs.length).map(([head,xs])=>h('div',{style:'margin-top:8px'},h('div',{class:'hint',style:'font-size:12px;text-transform:uppercase;letter-spacing:.04em',text:head}),
-          h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:4px'},xs.map(x=>h('span',{class:'pill',text:`"${x.replace(/Kayla/g,partnerFirst())}"`})))))),
+          h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:4px'},xs.map(x=>h('span',{class:'pill',text:`"${x.replace(/Jordan/g,partnerFirst())}"`})))))),
     h('div',{class:'card',style:'padding:14px'},
       h('b',{text:'"Hey Siri, Nightlights" in one go'}),
       h('p',{class:'hint',style:'margin:6px 0 0;font-size:14px',text:'"Update Homebase" runs any light routine when you say its name. For your most used one, a shortcut named after it skips the question.'}),
@@ -2967,7 +2967,7 @@ Reply with only a JSON object with these keys:
 Rules: a bill is a payment (has an amount or a company to pay); its date is the next due date on or after today. Groceries are things to buy; list each in "items". An event is a plan or appointment on a date; date nights use kind "date"; birthdays and anniversaries repeat yearly. Work shifts are type "work": "time" is the start and "end" the end; a regular schedule ("I work Mon-Fri 9-5") lists "days" with repeat "weekly" (or "biweekly"), and a single shift has a date and repeat "none". An idea is a date idea with no date. Everything else is a task; recurring chores get a repeat and a start date. Resolve relative dates ("Friday", "the 15th", "next month") to real dates on or after today.
 The two people in this household:
 ${peopleText}
-"who" rule: if the note names one of these people (first name, nickname or initials) or uses "I"/"me"/"my" or a word for the partner, set "who" to that person's key and drop their name from the title, so "Trevor haircut" becomes title "Haircut" for Trevor. For birthdays and anniversaries keep the name in the title ("Trevor's birthday"). Use "both" when the note names both of them, names nobody in the list, or names someone else (keep that other name in the title, as in "Mom's birthday").
+"who" rule: if the note names one of these people (first name, nickname or initials) or uses "I"/"me"/"my" or a word for the partner, set "who" to that person's key and drop their name from the title, so "Alex haircut" becomes title "Haircut" for Alex. For birthdays and anniversaries keep the name in the title ("Alex's birthday"). Use "both" when the note names both of them, names nobody in the list, or names someone else (keep that other name in the title, as in "Mom's birthday").
 Note: ${JSON.stringify(text)}`;
   try{
     const r=await sample.json(prompt,{modelTier:'quick',cache:false});
@@ -3841,7 +3841,7 @@ function update(){
   try{ V[S.tab].update(); }catch(e){ console.error(e); }
   $('fab').hidden=!S.canWrite||S.tab==='lights'; refreshProfiles(); updateBadge();
 }
-/** "Trevor's Homebase": the name of whoever is signed in on this phone. */
+/** "Alex's Homebase": the name of whoever is signed in on this phone. */
 function renderBrand(){ const n=S.me&&S.profiles[S.me]&&S.profiles[S.me].name; const f=n?String(n).trim().split(/\s+/)[0]:'';
   const el=$('brandWho'); if(!el) return; const t=f?`${f}\u2019s`:''; if(el.textContent!==t){ el.textContent=t; el.hidden=!t; } }
 let profKey='';

@@ -22,7 +22,7 @@
   ];
   // Checked in order, so specific phrases ("dog food", "ice cream", "black pepper") win over single words.
   const RULES = [
-    ['pets', 'dog food|cat food|dog treats?|cat treats?|treats|mallie|poop bags?|cat litter|litter|kibble|bully sticks?|chews?|flea|heartworm|puppy pads?'],
+    ['pets', 'dog food|cat food|dog treats?|cat treats?|treats|poop bags?|cat litter|litter|kibble|bully sticks?|chews?|flea|heartworm|puppy pads?'],
     ['baby', 'diapers?|formula|baby wipes|baby food|pacifiers?'],
     ['frozen', 'frozen \\w+|ice cream|popsicles?|ice|frozen pizza|waffles|tater tots|fries'],
     ['snacks', 'tortilla chips|potato chips|chips|crackers?|cookies?|candy|chocolate|popcorn|pretzels?|granola bars?|protein bars?|snacks?|trail mix|gummies'],

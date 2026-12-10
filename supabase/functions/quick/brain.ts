@@ -4,7 +4,7 @@
  * Intents: pet, note, like, grocery, got (grocery bought), done, paid, idea, ask, undo, help, add, unknown.
  */
 export type Person = { id: string; first: string; me?: boolean };
-/** pet: this home's pet. Leave it out for the original home (Mallie the dog); null means no pet. */
+/** pet: this home's pet. Leave it out for the original home (the owner's dog); null means no pet. */
 export type Pet = { name: string; kind: string };
 export type Ctx = { today: string; people: Person[]; parseQuick: (text: string, ctx: unknown) => any; grocerySection?: (name: string) => string; pet?: Pet | null };
 export type Intent =
@@ -33,7 +33,7 @@ const WDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday",
 
 // ---------- words ----------
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-// Siri often hears "Mallie" as one of these.
+// Siri often mishears the original home's dog name as one of these.
 const DOG = "dog|doggy|doggo|doggie|pup|puppy|pupper|mallie|mally|malley|mallee|molly|mollie|mali|marley|mattie|maddie|the girl|her|she";
 const PET_WORDS = "dog|doggy|doggo|doggie|pup|puppy|pupper|the girl|the boy|her|she|him";
 /** Words that mean the pet in this home, or null when it has none. */
@@ -132,9 +132,9 @@ function petIntent(t: string, ctx: Ctx): Intent | null {
   const pee = noPee ? false : peeYes ? true : undefined;
   const poop = noPoop ? false : poopYes ? true : undefined;
   if (!walk && !fed && pee === undefined && poop === undefined) return null;
-  // "walk the dog at 6" or "remind me to feed Mallie" is a to-do, not a log
+  // "walk the dog at 6" or "remind me to feed the dog" is a to-do, not a log
   if (future && !/\b(walked|fed|peed|pooped|ate)\b/.test(t)) return null;
-  // whose walk: "Kayla walked her" logs it for Kayla
+  // whose walk: "Jordan walked her" logs it for Jordan
   let by: string | undefined;
   for (const p of ctx.people) if (p.first && new RegExp(`\\b${esc(p.first.toLowerCase())}\\b`).test(t)) { by = p.id; break; }
   if (!by && /^(?:my wife|my husband|wife|husband|she|he)\s/.test(t) && !dog) by = partnerOf(ctx)?.id;
@@ -204,7 +204,7 @@ export function interpret(raw: string, ctx: Ctx): Intent {
 
   if (/^(?:undo(?: that| it| the last(?: one| thing)?)?|never ?mind|cancel that|take that back|oops|scratch that|delete that|remove that|that was wrong|that's wrong|wrong|go back)$/.test(t)) return { kind: "undo" };
   if (/^(?:thanks|thank you|thank u|thx|ty|cool|awesome|perfect|great|nice|ok|okay)(?: homebase| siri)?$/.test(t)) return { kind: "thanks" };
-  if (/^(?:i love you|love you|i miss you|miss you|good ?night|good ?morning|have a good day|have a great day|xoxo|i'm home|im home|i'm on my way|on my way|omw|leaving now|heading home)(?: babe| baby| honey| hon| kayla)?$/.test(t)) return { kind: "note", text: cap(o) };
+  if (/^(?:i love you|love you|i miss you|miss you|good ?night|good ?morning|have a good day|have a great day|xoxo|i'm home|im home|i'm on my way|on my way|omw|leaving now|heading home)(?: babe| baby| honey| hon)?$/.test(t.replace(new RegExp(`\\s+${W}$`), ""))) return { kind: "note", text: cap(o) };
   if (/^(?:help|what can (?:i|you) (?:say|do|ask)|what do you do|options|commands|how does this work|what can homebase do)$/.test(t)) return { kind: "help" };
 
   // liking a note
@@ -238,7 +238,7 @@ export function interpret(raw: string, ctx: Ctx): Intent {
     t.match(/^(?:the\s+|my\s+|our\s+)?(.+?)\s+(?:is|are|was|were|has been|have been|got|is all|are all)\s+(?:done|finished|completed|complete|taken care of|handled|cleaned|sorted)$/);
   if (m && m[1] && !/^(it|that|this)$/.test(m[1])) return { kind: "done", query: orig(m) };
 
-  // "remind Kayla to ..." / "ask Kayla to ..." becomes a to-do for Kayla
+  // "remind Jordan to ..." / "ask Jordan to ..." becomes a to-do for Jordan
   let s = o;
   m = t.match(new RegExp(`^(?:remind|ask|have|get)\\s+(${W})\\s+to\\s+`));
   if (m) {
