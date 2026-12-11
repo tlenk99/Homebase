@@ -791,7 +791,8 @@ body.tab-lights{padding-bottom:0}
 #picBg{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;display:none}
 body.pic-home #picBg{display:block}
 body.pic-home{background:transparent;padding-bottom:0}
-body.pic-home::before{background:transparent}
+/* iOS 26+ blurs the strip under the status bar unless a full-width fixed bar at the very top has a solid color to copy. This thin bar gives it the picture's top color, and is nearly see-through so the picture still shows. */
+body.pic-home::before{height:max(env(safe-area-inset-top,0px),16px);background:var(--pic-edge,#1B1D45);opacity:.12}
 body.pic-home .top{position:relative;background:transparent;color:#fff}
 body.pic-home .top .brand-who{color:#fff}
 body.pic-home .top .brand-mark{background:rgba(255,255,255,.92);color:#16201E}
@@ -1370,12 +1371,16 @@ const PIC_SKY={morning:['#F4A26B','#7CC6D6','#F2C46B','#3E7FA8'],afternoon:['#3F
 const PIC_BGS=[['sky','Sky'],['teal','Teal',['#16A491','#0E7469','#5FC9B4','#0A4A44']],['sunset','Sunset',['#F08A4B','#C94F35','#9C3F87','#3A1530']],['night','Night',PIC_SKY.night]];
 function picGradient(k){ const c=k==='sky'?PIC_SKY[picPart()]:((PIC_BGS.find(b=>b[0]===k)||[])[2]||PIC_SKY.evening);
   return `radial-gradient(circle at 12% 8%,${c[0]} 0,transparent 58%),radial-gradient(circle at 92% 42%,${c[1]} 0,transparent 55%),radial-gradient(circle at 15% 90%,${c[2]} 0,transparent 60%),linear-gradient(${c[3]},${c[3]})`; }
-let PIC_URL=null;
+let PIC_URL=null, PIC_EDGE=null;   // PIC_EDGE: the photo's color along the top, for the status bar
 function picDB(){ return new Promise((res,rej)=>{ const r=indexedDB.open('homebase-local',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 async function picPhotoGet(){ try{ const d=await picDB(); return await new Promise(res=>{ const q=d.transaction('kv').objectStore('kv').get(LSP+'home-photo'); q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null); }); }catch(e){ return null; } }
 async function picPhotoSet(blob){ const d=await picDB(); await new Promise((res,rej)=>{ const t=d.transaction('kv','readwrite'), st=t.objectStore('kv');
   if(blob) st.put(blob,LSP+'home-photo'); else st.delete(LSP+'home-photo'); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }
-async function picLoadPhoto(){ const b=await picPhotoGet(); if(PIC_URL) URL.revokeObjectURL(PIC_URL); PIC_URL=b?URL.createObjectURL(b):null; picApplyBg(); }
+async function picLoadPhoto(){ const b=await picPhotoGet(); if(PIC_URL) URL.revokeObjectURL(PIC_URL); PIC_URL=b?URL.createObjectURL(b):null; PIC_EDGE=null;
+  if(PIC_URL) try{ const i=new Image(); i.src=PIC_URL; await i.decode(); const c=document.createElement('canvas'); c.width=c.height=1; const g=c.getContext('2d');
+    g.drawImage(i,i.naturalWidth*.25,0,i.naturalWidth*.5,Math.max(1,i.naturalHeight*.05),0,0,1,1); const [r,gg,bb]=g.getImageData(0,0,1,1).data;
+    PIC_EDGE=`rgb(${Math.round(r*.78)},${Math.round(gg*.78)},${Math.round(bb*.78)})`; }catch(e){}
+  picApplyBg(); }
 /** A photo made into a JPEG of at most 2560 pixels (a full iPhone screen, so it isn't stretched), to keep on this phone. */
 async function picShrink(file){ const url=URL.createObjectURL(file);
   try{ const img=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
@@ -1384,7 +1389,9 @@ async function picShrink(file){ const url=URL.createObjectURL(file);
     return await new Promise(res=>c.toBlob(res,'image/jpeg',.85)); } finally{ URL.revokeObjectURL(url); } }
 const PIC_SHADE='linear-gradient(180deg,rgba(0,0,0,.22),rgba(0,0,0,.04) 38%,rgba(0,0,0,.08) 60%,rgba(0,0,0,.42))';
 function picApplyBg(){ let el=document.getElementById('picBg'); if(!el){ el=h('div',{id:'picBg','aria-hidden':'true'}); document.body.prepend(el); }
-  const k=picBgKey(); el.style.backgroundImage=k==='photo'&&PIC_URL?`${PIC_SHADE},url("${PIC_URL}")`:`${PIC_SHADE},${picGradient(k==='photo'?'sky':k)}`; }
+  const k=picBgKey(), photo=k==='photo'&&PIC_URL; el.style.backgroundImage=photo?`${PIC_SHADE},url("${PIC_URL}")`:`${PIC_SHADE},${picGradient(k==='photo'?'sky':k)}`;
+  let edge; if(photo) edge=PIC_EDGE||'#1B1D45'; else { const c=k==='sky'||k==='photo'?PIC_SKY[picPart()]:((PIC_BGS.find(b=>b[0]===k)||[])[2]||PIC_SKY.evening); edge=`color-mix(in srgb,color-mix(in srgb,${c[0]} 35%,${c[3]}) 78%,#000)`; }
+  document.body.style.setProperty('--pic-edge',edge); }
 function picBody(){ const on=S.tab==='today'&&picOn(); document.body.classList.toggle('pic-home',on); if(on){ picApplyBg(); picScroll(); } else document.body.classList.remove('pic-top'); }
 function picScroll(){ document.body.classList.toggle('pic-top',document.body.classList.contains('pic-home')&&window.scrollY<window.innerHeight*.45); }
 addEventListener('scroll',picScroll,{passive:true});
@@ -2459,7 +2466,8 @@ function openFeatures(){
 const NEWS=[
   {v:'2026-12-11c',date:'December 11, 2026',title:'A sharper name at the top',items:[
     'Your name above Homebase is now solid and a little bigger, so it no longer looks soft or blurry, especially at night.',
-    'Heading home from right nearby now shows about 1 min, not 58.']},
+    'Heading home from right nearby now shows about 1 min, not 58.',
+    'On the Picture home, the dark blurry strip under the clock should be gone: newer iPhones now match it to your picture.']},
   {v:'2026-12-11b',date:'December 11, 2026',title:'Who\'s home, chore trades and a new tab bar',items:[
     ['plus','A new tab bar: it floats above the screen with a big + in the middle that adds whatever fits the tab you\'re on. On the Picture home screen it\'s see-through.'],
     ['car','Who\'s home: tap your bubble on the Picture home screen for Home, Heading home or Out. A Shortcut can do it when you leave work, with the drive time from Apple Maps. Nothing tracks where you are.','','pair'],
