@@ -158,7 +158,7 @@ button{cursor:pointer}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px 8px}
 .brand{font-family:var(--font-display);font-weight:700;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
 .brand{min-width:0}.brand-name{display:flex;flex-direction:column;min-width:0;line-height:1.1}.brand-name>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand-who{font-family:var(--font-body,inherit);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+.brand-who{font-family:var(--font-body,inherit);font-size:13px;font-weight:600;color:color-mix(in srgb,var(--ink) 70%,var(--bg));letter-spacing:0}
 .brand-mark{flex:none;width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
 .brand-mark svg{width:16px;height:16px}
 .lt-item{border-top:1px solid var(--line)}
@@ -793,7 +793,7 @@ body.pic-home #picBg{display:block}
 body.pic-home{background:transparent;padding-bottom:0}
 body.pic-home::before{background:transparent}
 body.pic-home .top{position:relative;background:transparent;color:#fff}
-body.pic-home .top .brand-who{color:rgba(255,255,255,.85)}
+body.pic-home .top .brand-who{color:#fff}
 body.pic-home .top .brand-mark{background:rgba(255,255,255,.92);color:#16201E}
 body.pic-home .top .icon-btn{background:rgba(20,10,30,.22);border-color:rgba(255,255,255,.35);color:#fff}
 body.pic-home .faces{color:#fff}
@@ -2457,6 +2457,9 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-11c',date:'December 11, 2026',title:'A sharper name at the top',items:[
+    'Your name above Homebase is now solid and a little bigger, so it no longer looks soft or blurry, especially at night.',
+    'Heading home from right nearby now shows about 1 min, not 58.']},
   {v:'2026-12-11b',date:'December 11, 2026',title:'Who\'s home, chore trades and a new tab bar',items:[
     ['plus','A new tab bar: it floats above the screen with a big + in the middle that adds whatever fits the tab you\'re on. On the Picture home screen it\'s see-through.'],
     ['car','Who\'s home: tap your bubble on the Picture home screen for Home, Heading home or Out. A Shortcut can do it when you leave work, with the drive time from Apple Maps. Nothing tracks where you are.','','pair'],
