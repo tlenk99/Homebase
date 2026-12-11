@@ -270,10 +270,12 @@ Deno.serve(async (req) => {
     return `Checked off ${quote(t.title)}. Next one is ${rel(next!)}.`;
   };
   // Who's home: Home, Heading home (with the drive time a Shortcut got from Apple Maps) or Out. Where someone is is never stored.
-  const minutesOf = (v: unknown) => {   // "15", "15 min", "1 hr 5 min", "900" (seconds) or "0:25"
+  const minutesOf = (v: unknown) => {   // "15", "15 min", "1 hr 5 min", "58 seconds", "900" (seconds) or "0:25"
     const t = String(v ?? "").toLowerCase().trim(); if (!t) return null;
     const hm = /^(\d{1,2}):(\d{2})/.exec(t); if (hm) return Number(hm[1]) * 60 + Number(hm[2]);
     const h = /(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours)\b/.exec(t), m = /(\d+(?:\.\d+)?)\s*(m|min|mins|minute|minutes)\b/.exec(t);
+    const sec = /(\d+(?:\.\d+)?)\s*(s|sec|secs|second|seconds)\b/.exec(t);
+    if (sec && !h && !m) return Math.max(1, Math.round(Number(sec[1]) / 60));   // "58 seconds": already there, call it 1 min
     let n = h || m ? (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0) : Number(t.replace(/[^0-9.]/g, ""));
     if (!isFinite(n) || n <= 0) return null; if (!h && !m && n > 300) n = n / 60;   // a bare big number is seconds
     return Math.min(600, Math.round(n));
