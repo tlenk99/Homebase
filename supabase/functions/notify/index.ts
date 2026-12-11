@@ -235,7 +235,7 @@ async function onDoc(b: Doc) {
   }
   if (b.coll === "presence" && d.state === "heading" && inHome(d.by)) {
     const eta = Number(d.eta) > 0 ? `About ${Math.round(Number(d.eta))} min away` : "On the way";
-    return sendTo(others(d.by).filter((u) => prefOf(prefs, u).heading), { title: `${first(by)} is heading home`, body: eta, url: "./#today", tag: "presence" }, ctx, false);
+    return sendTo(others(d.by).filter((u) => prefOf(prefs, u).heading), { title: `${first(by)} is heading home`, body: eta, url: "./#today", tag: "presence" });   // no ctx: heading home ignores quiet hours (owner, 2026-12-11)
   }
   if (b.coll === "trades" && d.state === "asked" && inHome(d.from) && inHome(d.to) && d.from !== d.to && prefOf(prefs, d.to).trade) {
     const from = ms.find((m) => m.user_id === d.from), note = String(d.note ?? "").slice(0, 80);
