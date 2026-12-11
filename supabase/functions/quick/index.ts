@@ -68,6 +68,7 @@ function localNow(tz: string) {
 // One shortcut for everything ("Hey Siri, Update Homebase", then say anything):
 //   https://<project>.supabase.co/functions/v1/quick?t=<your shortcut token>&do=say&text=<what you said>
 // One-tap buttons and NFC tags: do=walk|fed|pee|poop|grocery|note[&text=...]
+// Who's home: do=home|out, or do=heading[&min=<drive time from Apple Maps' Get Travel Time>]
 // Replies with one plain sentence, which the Shortcuts app shows and Siri reads aloud.
 // The words are read by brain.ts; quickparse.js is the app's own quick add (copied in at deploy).
 import "./quickparse.js";
@@ -268,6 +269,24 @@ Deno.serve(async (req) => {
     await logDone("task", t.title);
     return `Checked off ${quote(t.title)}. Next one is ${rel(next!)}.`;
   };
+  // Who's home: Home, Heading home (with the drive time a Shortcut got from Apple Maps) or Out. Where someone is is never stored.
+  const minutesOf = (v: unknown) => {   // "15", "15 min", "1 hr 5 min", "900" (seconds) or "0:25"
+    const t = String(v ?? "").toLowerCase().trim(); if (!t) return null;
+    const hm = /^(\d{1,2}):(\d{2})/.exec(t); if (hm) return Number(hm[1]) * 60 + Number(hm[2]);
+    const h = /(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours)\b/.exec(t), m = /(\d+(?:\.\d+)?)\s*(m|min|mins|minute|minutes)\b/.exec(t);
+    let n = h || m ? (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0) : Number(t.replace(/[^0-9.]/g, ""));
+    if (!isFinite(n) || n <= 0) return null; if (!h && !m && n > 300) n = n / 60;   // a bare big number is seconds
+    return Math.min(600, Math.round(n));
+  };
+  const setWhere = async (state: string, min?: unknown) => {
+    const eta = state === "heading" ? minutesOf(min) : null;
+    const { data: old } = await admin.from("docs").select("path,data").eq("household", hh).eq("coll", "presence");
+    await w.set(`presence/${newId()}`, { by: me, state, eta, at: now });
+    for (const r of old ?? []) if (r.data?.by === me) await w.del(r.path);
+    const who = partner?.first || "Homebase";
+    return state === "home" ? `Welcome home. ${who} can see you're home.` : state === "out" ? `Got it. ${who} can see you're out for a while.`
+      : `${who} can see you're heading home${eta ? `, about ${eta} minutes away` : ""}.`;
+  };
   const openTodos = async () => (await load()).tasks.filter((x) => x.data.list !== "grocery" && !x.data.done);
   const openGroceries = async () => (await load()).tasks.filter((x) => x.data.list === "grocery" && !x.data.done);
 
@@ -282,11 +301,16 @@ Deno.serve(async (req) => {
       return r ? await finish(r) : say("Say what to add, like milk and eggs.", 400);
     }
     if (what === "note") { const r = await addNote(String(p.text ?? "")); return r ? await finish(r) : say("Say the note you want to leave.", 400); }
+    if (what === "home" || what === "heading" || what === "out") return await finish(await setWhere(what, p.min));
     if (what && what !== "say" && what !== "update") return say("Homebase didn't understand that shortcut.", 400);
 
     // ---------- "Update Homebase": say anything ----------
     const text = String(p.text ?? "").trim();
     if (!text) return say(`What should I do? ${HELP}`);
+    { const t = text.toLowerCase().replace(/[^a-z' ]/g, " ").replace(/\s+/g, " ").trim();
+      if (/^(i'?m |i am )?(heading|headed|on my way|leaving for|going) home( now)?$|^(omw|on my way)$/.test(t)) return await finish(await setWhere("heading"));
+      if (/^(i'?m |i am )?(home|back home|back)( now)?$/.test(t)) return await finish(await setWhere("home"));
+      if (/^(i'?m |i am )?(out|going out|heading out)( for a (while|bit))?$/.test(t)) return await finish(await setWhere("out")); }
     // One word that only starts a sentence ("Send", "Tell", "Dog") means the shortcut cut the rest off:
     // iPhone sends everything after the first space only when the words are URL-encoded.
     if (/^(send|tell|leave|let|text|message|add|put|remind|ask|mark|check|paid|pay|what|what's|whats|when|has|have|did|does|do|is|are|can|could|please|update|the|i|we|my|our|dog|note|date|schedule|we're|got|bought|hey|ok|okay)$/i.test(text) && !/\s/.test(text)

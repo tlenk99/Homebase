@@ -183,7 +183,7 @@ create or replace function public.notify_doc() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare u text; s text;
 begin
-  if new.coll in ('notes', 'tasks', 'events') then
+  if new.coll in ('notes', 'tasks', 'events', 'presence', 'trades') then
     select decrypted_secret into u from vault.decrypted_secrets where name = 'notify_url';
     select decrypted_secret into s from vault.decrypted_secrets where name = 'cron_secret';
     if u is not null then

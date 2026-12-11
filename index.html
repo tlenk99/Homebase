@@ -188,7 +188,14 @@ button{cursor:pointer}
 .rt.edit{outline:2px dashed var(--accent);outline-offset:-4px}
 .rt:disabled{opacity:.6}
 .rt-say{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--accent-soft);font-size:14px}
-.rt-say svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--accent)}
+.rt-say{display:block;background:none;padding:2px 2px 0;color:var(--muted)}.rt-say summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;color:var(--accent);list-style:none}.rt-say summary::-webkit-details-marker{display:none}
+.rt-say svg{width:16px;height:16px;flex:none;color:var(--accent)}.rt-say>span{display:block;margin-top:6px;color:var(--ink)}
+.lt-bright{display:flex;align-items:center;gap:10px}.lt-bright .lt-range{flex:1;min-width:0}
+.lt-cbtn{gap:7px;flex:none}.lt-cdot{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);flex:none}
+.lc-h{display:block;margin:4px 0 10px}.lc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;margin-bottom:16px}
+.lc-sw{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font:600 13px var(--font-body);color:var(--ink);position:relative;cursor:pointer}
+.lc-sw i{width:52px;height:52px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}.lc-sw.on i{border-color:var(--ink)}
+.lc-any{background:conic-gradient(#f33,#fd3,#3e5,#3dd,#36f,#c3f,#f33)}.lc-sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .rt-icons{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
 .rt-icons button{flex:none;width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);display:grid;place-items:center;padding:0}
 .rt-icons button svg{width:22px;height:22px}
@@ -451,6 +458,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .cal-head h2{flex:1;margin:0 0 0 6px;font-family:var(--font-display);font-size:20px;font-weight:700}
 .icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0}
 .icon-btn svg{width:18px;height:18px}
+.icon-btn.off-dot{position:relative}.icon-btn.off-dot::after{content:"";position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:var(--bad);border:2px solid var(--bg)}
+.ag{display:flex;flex-direction:column}
+.ag-top{text-align:center;padding:4px 4px 12px}.ag-top h3{font:700 22px/1.2 var(--font-display);margin:12px 0 4px}.ag-top p{color:var(--muted);margin:0}
+.ag-bell{width:60px;height:60px;border-radius:18px;background:var(--accent-soft);color:var(--accent);display:inline-grid;place-items:center}.ag-bell svg{width:28px;height:28px}
+.ag-step{display:flex;gap:14px;align-items:flex-start;padding:12px 2px;border-top:1px solid var(--line)}
+.ag-step b{display:block;font-size:16px}.ag-step span:not(.ag-n){font-size:14px;color:var(--muted)}
+.ag-n{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;background:var(--surface-2)}.ag-n.on{background:var(--accent);color:var(--accent-ink)}.ag-n svg{width:16px;height:16px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0 6px 10px}
 .cal .dow{font-size:11px;font-weight:600;color:var(--muted);text-align:center;padding:4px 0;letter-spacing:.04em}
 .day{aspect-ratio:1/1.05;max-width:100%;border:0;background:transparent;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 0 0;gap:4px;font-variant-numeric:tabular-nums;font-weight:500}
@@ -510,17 +524,21 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .banner svg{width:18px;height:18px;flex:none;color:var(--warn);margin-top:1px}
 
 /* tab bar */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);
-  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
-.tabbar .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
-.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:11px;font-weight:600;color:var(--muted);border-radius:10px}
+.tabbar{position:fixed;z-index:8;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));
+  max-width:560px;margin:0 auto;border-radius:32px;padding:5px 6px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 10px 30px rgba(10,20,30,.16)}
+.tabbar .in{display:flex;align-items:center}
+.tab{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;font-size:10.5px;font-weight:600;color:var(--muted);border-radius:12px;white-space:nowrap}
 .tab svg{width:22px;height:22px}
+.tab-add{flex:none;width:56px;height:56px;margin:-22px 4px 0;border-radius:50%;border:4px solid var(--bg);background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 45%,transparent);padding:0}
+.tab-add svg{width:26px;height:26px}.tab-add:disabled{opacity:.45;box-shadow:none}
 .tab[aria-current="page"]{color:var(--accent)}
 .tab.us[aria-current="page"]{color:var(--heart)}
 .fab{position:fixed;z-index:7;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(80px + env(safe-area-inset-bottom,0px));
   width:56px;height:56px;border-radius:18px;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 40%,transparent)}
 .fab svg{width:26px;height:26px}
-.fab[hidden]{display:none}
+.fab[hidden],.fab{display:none}   /* the + now sits in the middle of the tab bar (Dec 11) */
 @media (min-width:700px){.fab{right:calc(50% - 320px)}}
 
 /* sheet */
@@ -579,7 +597,7 @@ input[type=file]{font-size:14px;max-width:100%}
 .answer dl{margin:0;display:grid;gap:4px}
 .answer dt{font-size:12px;font-weight:600;color:var(--muted);margin-top:4px}
 .answer dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.tab-ic{display:grid;place-items:center;width:54px;height:30px;border-radius:999px;transition:background .15s}
+.tab-ic{display:grid;place-items:center;width:46px;height:28px;border-radius:999px;transition:background .15s}
 .tab[aria-current="page"] .tab-ic{background:var(--accent-soft)}
 .tab.us[aria-current="page"] .tab-ic{background:var(--heart-soft)}
 
@@ -788,6 +806,9 @@ body.pic-home.pic-top .fab{opacity:0;pointer-events:none}
 .pic-ppl{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
 .pic-pill{display:flex;align-items:center;gap:9px;background:rgba(20,10,30,.28);border-radius:999px;padding:5px 14px 5px 5px;font-size:13px;line-height:1.2;text-shadow:none}
 .pic-pill b{display:block;font-size:14px}
+button.pic-pill{border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pres{display:inline-flex;align-items:center;gap:5px}.pres i{width:8px;height:8px;border-radius:50%;flex:none}
+.pres-home{background:#6EE7B7}.pres-heading{background:#FFD27A}.pres-out{background:rgba(255,255,255,.6)}
 .pic-pill .pdot{border:2px solid #fff}
 .pic-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:auto;padding-top:28px}
 .pic-btn{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;color:#fff;padding:0;text-shadow:none}
@@ -808,6 +829,37 @@ body.pic-home.pic-top .fab{opacity:0;pointer-events:none}
 .pic-rest{background:var(--bg);border-radius:28px 28px 0 0;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px))) 0 calc(-1 * max(16px,env(safe-area-inset-right,0px)));
   padding:16px max(16px,env(safe-area-inset-right,0px)) calc(150px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));min-height:70vh;color:var(--ink)}
 .pic-rest>.pic-grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 6px}
+.wh-opt{display:flex;align-items:center;gap:14px;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:12px 14px;font:600 17px var(--font-body);color:var(--ink);text-align:left}
+.wh-opt.on{border-color:var(--accent)}.wh-ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none}.wh-ic svg{width:21px;height:21px}
+.wh-home{background:var(--accent-soft);color:var(--accent)}.wh-heading{background:var(--warn-soft);color:var(--warn)}.wh-out{background:var(--surface-2);color:var(--muted)}
+.trade-card{margin-top:12px;background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:14px;border-left:5px solid var(--accent);display:flex;flex-direction:column;gap:12px}
+.trade-card.done{flex-direction:row;align-items:center;border-left-color:var(--line)}.trade-card.done .tc-top{flex:1}
+.tc-top{display:flex;gap:12px;align-items:flex-start}.tc-top b{display:block;font-size:15.5px;line-height:1.3}.tc-top span{font-size:13.5px;color:var(--muted)}
+.trade-card .btn-row .btn{flex:1;min-height:42px}
+.wk-card{margin-top:12px;border-radius:22px;background:linear-gradient(160deg,var(--hero-a),var(--hero-b));color:#fff;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}
+.wk-eyebrow{font-size:12.5px;font-weight:600;letter-spacing:.05em;opacity:.85}.wk-title{font:700 26px/1.1 var(--font-display);margin-bottom:2px}
+.wk-box{background:rgba(255,255,255,.13);border-radius:14px;padding:12px 14px}.wk-box>b{font-size:14px}
+.wk-bars{display:grid;grid-template-columns:auto 1fr 22px;gap:8px 10px;align-items:center;font-size:14px;margin-top:8px}.wk-bars>b{text-align:right}
+.wk-track{height:10px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden}.wk-track i{display:block;height:100%;border-radius:5px}
+.wk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;text-align:center}.wk-stats>div{background:rgba(255,255,255,.13);border-radius:14px;padding:10px 6px}
+.wk-stats b{display:block;font:700 20px var(--font-display)}.wk-stats small{opacity:.88;font-size:12.5px}
+.wk-next{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.13);border-radius:14px;padding:10px 12px;font-size:14px;color:#fff;border:0;text-align:left;font-family:inherit}.wk-next svg{width:18px;height:18px;flex:none}
+.wk-hide{align-self:center;background:none;border:0;color:rgba(255,255,255,.85);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:2px}
+/* Picture all the way down: under the picture the cards float on it (no white page), and the tab bar goes see-through.
+   No backdrop blur on the cards: a fixed picture under many blurred cards makes iPhones stutter while scrolling. */
+body.pic-home .pic-rest{background:transparent}
+body.pic-home .pic-rest>.pic-grab{background:rgba(255,255,255,.55)}
+body.pic-home .pic-rest .card,body.pic-home .pic-rest .quick input{background:color-mix(in srgb,var(--surface) 90%,transparent);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+body.pic-home .pic-rest .section-head h2{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.22)}
+body.pic-home .pic-rest .section-head .link{color:#fff;text-decoration:underline;text-underline-offset:3px}
+body.pic-home .pic-rest .quick-note,body.pic-home .pic-rest>.hint,body.pic-home .pic-rest .section>.hint{color:rgba(255,255,255,.88)}
+body.pic-home .pic-rest .btn-row .btn{background:rgba(20,10,30,.28);border-color:rgba(255,255,255,.35);color:#fff}
+body.pic-home .tabbar{background:rgba(18,10,32,.86);border-color:rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.3);-webkit-backdrop-filter:none;backdrop-filter:none;transition:background .25s}
+body.pic-home.pic-top .tabbar{background:rgba(25,15,40,.32)}
+body.pic-home .tab-add{border-color:rgba(255,255,255,.9)}
+body.pic-home .tab{color:rgba(255,255,255,.78)}
+body.pic-home .tab[aria-current="page"],body.pic-home .tab.us[aria-current="page"]{color:#fff}
+body.pic-home .tab[aria-current="page"] .tab-ic{background:rgba(255,255,255,.2)}
 /* the Home screen sheet */
 .hs-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hs-opt{border:2px solid var(--line);border-radius:18px;background:var(--surface);padding:10px;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;gap:8px}
@@ -914,6 +966,9 @@ const ICONS = {
   coffee:'<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
   book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
   music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  car:'<path d="M19 17h2v-4l-2-5H5l-2 5v4h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/>',
+  swap:'<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
+  out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
   door:'<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><path d="M14.5 12h.01"/>',
   power:'<path d="M12 3v8"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/>',
   alexa:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 15.5c1-.8 1.6-2.1 1.6-3.5 0-1.8 1-3.2 2.4-3.2 1.5 0 2.5 1.3 2.5 3v4"/>',
@@ -1369,7 +1424,109 @@ function picStatus(id){ const T=today(), now=nowHM();
     if(e.time&&e.time>now) return `work at ${shortTime(e.time)}`; }
   const n=agenda(T,T,{noWork:true}).filter(it=>it.type==='task'&&(it.t.who===id||it.t.who==='both')).length;
   return n?`${n} to do`:'all done'; }
+/* WHO'S HOME: each person taps Home, Heading home or Out on their pill, or a Shortcut does it when they leave work, with the drive
+   time from Apple Maps. Nothing tracks where anyone is: it only changes when someone taps or their own Shortcut runs. */
+const PRES_TTL={heading:2*36e5,home:18*36e5,out:18*36e5};
+function presOf(id){ const p=(S.presence||[]).filter(x=>x.by===id&&x.at).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))[0];
+  return p&&PRES_TTL[p.state]&&Date.now()-Date.parse(p.at)<PRES_TTL[p.state]?p:null; }
+function presText(p){ if(p.state==='home') return 'Home'; if(p.state==='out') return 'Out for a while';
+  const left=p.eta?Math.round(p.eta-(Date.now()-Date.parse(p.at))/6e4):null; return left>0?`On the way · ${left} min`:'On the way home'; }
+const partnerId=()=>{ const p=S.members.find(m=>m.id!==S.me); return p?p.id:null; };
+async function setPresence(state){
+  const mine=(S.presence||[]).filter(x=>x.by===S.me);
+  const ok=await safe(async()=>{ await col('presence').add({by:S.me,state,eta:null,at:nowIso()}); return true; });
+  if(!ok) return; closeSheet(); mine.forEach(x=>ref('presence',x.id).delete().catch(()=>{}));
+  toast(state==='home'?"You're home":state==='heading'?`${partnerFirst()} will see you're on the way`:'Out for a while'); }
+function openWhere(){
+  const cur=presOf(S.me), opt=(st,ic,t)=>h('button',{type:'button',class:'wh-opt'+(cur&&cur.state===st?' on':''),'aria-pressed':String(!!(cur&&cur.state===st)),onclick:()=>setPresence(st)},h('span',{class:'wh-ic wh-'+st},icon(ic)),t);
+  shell('Where are you?',h('div',{style:'display:flex;flex-direction:column;gap:10px'},
+    h('p',{class:'hint',style:'margin:0 0 4px;font-size:14px',text:`${partnerFirst()} sees this on their home screen. Nothing tracks where you are; it only changes when you tap, or when your own Shortcut runs.`}),
+    opt('home','home',"I'm home"),opt('heading','car','Heading home'),opt('out','out','Out for a while'),
+    h('button',{type:'button',class:'btn',style:'margin-top:6px',onclick:()=>{ closeSheet(); openHeadingShortcut(); }},icon('car'),'Set it automatically when I leave work')));
+}
+/** A Shortcuts automation: when you leave work, Apple Maps' drive time goes to Homebase as "Heading home, about 15 min". */
+async function openHeadingShortcut(){
+  const hb=window.homebase; if(!hb) return;
+  let L; try{ L=await hb.links.get(); }catch(e){ toast("Couldn't load your shortcut link. Try again."); return; }
+  const steps=t=>h('ol',{class:'steps'},t.map(x=>h('li',{text:x})));
+  shell('Heading home, automatically',h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('p',{style:'margin:0',text:`When you leave work, your iPhone asks Apple Maps how long the drive home is and tells Homebase. ${partnerFirst()} sees "Heading home, about 15 min". Only the minutes are sent, never where you are.`}),
+    h('div',{class:'card',style:'padding:14px'},
+      h('div',{class:'btn-row'},h('button',{class:'btn primary small',type:'button',onclick:()=>copyText(L.quick+'&do=heading&min=','Link')},'Copy link'),
+        h('a',{class:'btn small',href:'shortcuts://',style:'text-decoration:none;color:inherit'},'Open Shortcuts')),
+      steps(['Tap Copy link above, then open the Shortcuts app and tap Automation at the bottom.',
+        'Tap +, then Leave. Pick your work address, choose Run Immediately, and tap Next.',
+        'Tap New Blank Automation. Add the action "Get Travel Time". Set it to Driving, from Current Location to your home address.',
+        'Add the action "URL Encode". It picks up Travel Time on its own.',
+        'Add the action "Get Contents of URL". Paste the link, tap at the very end of it (after min=), and pick "URL Encoded Text" from the bar above the keyboard.',
+        'Tap Done. Next time you leave work, Homebase shows you on the way.'])),
+    h('p',{class:'hint',style:'margin:0;font-size:14px',text:'You can also say "Hey Siri, Update Homebase", then "I\'m heading home" or "I\'m home". Where you are is never stored, only Home, Heading home or Out.'})));
+}
+/* CHORE TRADE: ask the other person to take a task or chore, just this once. They get one alert with Sure or Not today. */
+const TRADE_NOTES=["I'm working late","I'll do the dishes",'Owe you one','Not feeling well'];
+function openTrade(t){
+  const to=partnerId(); if(!to) return; let note='';
+  const chips=h('div',{class:'hs-btns'}); const paintChips=()=>chips.replaceChildren(...TRADE_NOTES.map(n=>h('button',{type:'button',class:'hs-chip','aria-pressed':String(note===n),onclick:()=>{ note=note===n?'':n; paintChips(); }},n)));
+  paintChips();
+  const send=h('button',{class:'btn primary',type:'button',onclick:async()=>{ send.disabled=true;
+    const ok=await safe(async()=>{ await col('trades').add({task:t.id,title:String(t.title).slice(0,200),due:t.due||'',from:S.me,to,note,at:nowIso(),state:'asked'}); return true; });
+    if(ok){ closeSheet(); toast(`Asked ${partnerFirst()}`); } else send.disabled=false; }},icon('swap'),`Ask ${partnerFirst()}`);
+  shell(`Ask ${partnerFirst()} to take this?`,h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    h('div',{class:'card'},taskRow({...t},{showDue:true})),
+    h('div',null,h('b',{style:'display:block;margin-bottom:8px',text:'Add a note (optional)'}),chips),
+    h('p',{class:'hint',style:'margin:0;font-size:14px',text:`${partnerFirst()} gets one alert with Sure or Not today. If they say sure, it's theirs, just this once${t.repeat&&t.repeat!=='none'?'; next time it comes back to you':''}.`})),
+    h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Cancel'),send));
+}
+const tradesForMe=()=>(S.trades||[]).filter(x=>x.to===S.me&&x.state==='asked'&&S.tasks.some(t=>t.id===x.task)).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+async function answerTrade(x,yes){
+  if(!S.canWrite||!db) return; const t=S.tasks.find(y=>y.id===x.task);
+  const ok=await safe(async()=>{
+    if(yes&&t){ if(t.repeat&&t.repeat!=='none'){   // a chore: this one turn becomes a one-time task for them, and the chore moves on to its next date
+        const T=today(), base=isDate(t.due)&&t.due>T?t.due:T;
+        await col('tasks').add({title:t.title,list:'todo',who:x.to,due:isDate(t.due)?t.due:T,repeat:'none',done:false,notes:t.notes||'',createdBy:S.me,createdAt:nowIso(),tradeOf:t.id});
+        await ref('tasks',t.id).update({due:nextAfter(t.anchor||t.due||T,t.repeat,base)}); }
+      else await ref('tasks',t.id).update({who:x.to}); }
+    await ref('trades',x.id).update({state:yes?'yes':'no',answeredAt:nowIso()}); return true; });
+  if(ok) toast(yes?`It's yours: ${x.title}`:`Told ${firstName(x.from)}`);
+}
+function tradeCards(){
+  const out=tradesForMe().map(x=>h('div',{class:'trade-card'},
+    h('div',{class:'tc-top'},pDot(x.from,36),h('div',null,h('b',{text:`${firstName(x.from)} asked: can you take "${x.title}"${x.due&&x.due<=today()?' today':''}?`}),
+      h('span',{text:(x.note?`"${x.note}" · `:'')+ago(x.at)}))),
+    S.canWrite?h('div',{class:'btn-row'},h('button',{class:'btn',type:'button',onclick:()=>answerTrade(x,false)},'Not today'),h('button',{class:'btn primary',type:'button',onclick:()=>answerTrade(x,true)},'Sure')):null));
+  for(const x of (S.trades||[]).filter(y=>y.from===S.me&&(y.state==='yes'||y.state==='no')&&!y.seen&&Date.now()-Date.parse(y.answeredAt||y.at)<3*864e5))
+    out.push(h('div',{class:'trade-card done'},h('div',{class:'tc-top'},pDot(x.to,36),h('div',null,h('b',{text:x.state==='yes'?`${firstName(x.to)} said sure: "${x.title}" is theirs.`:`${firstName(x.to)} can't take "${x.title}" today.`}),h('span',{text:ago(x.answeredAt||x.at)}))),
+      h('button',{class:'link',type:'button',onclick:()=>safe(()=>ref('trades',x.id).update({seen:true}))},'OK')));
+  return out;
+}
+/* YOUR WEEK TOGETHER: on Sundays, a card sums up the week from what the app already keeps. Private habits and mood are left out. */
+function weekCard(){
+  const T=today(); if(wday(T)!==0||lsGet(LSP+'wk-hide','')===T) return null;
+  const wk=weekOf(T), people=SOLO()?[S.me]:[...new Set([S.me,...S.members.map(m=>m.id)])].filter(Boolean).slice(0,4);
+  const chores=id=>(S.activity||[]).filter(a=>a.week===wk&&a.kind==='task'&&a.by===id).length;
+  const n=people.map(chores), max=Math.max(1,...n);
+  let walks=0,slots=0; if(HAS_PET&&PET_DOG) for(let i=0;i<7;i++){ const d=addDays(wk,i); if(d>T) break; const m=(S.pet||[]).find(x=>x.date===d&&!x.pet); slots+=2; walks+=['am','pm'].filter(k=>m&&m[k]&&m[k].walk&&m[k].walk.at).length; }
+  const notes=SOLO()?0:(S.notes||[]).filter(x=>x.at&&x.at.slice(0,10)>=wk).length;
+  const dates=SOLO()?0:(S.events||[]).filter(e=>e.kind==='date'&&e.date>=wk&&e.date<=T).length;
+  const next=agenda(addDays(T,1),addDays(T,7),{noWork:true}), big=next.find(it=>it.type==='event'&&isBigDay(it.e));
+  const nb=next.filter(it=>it.type==='bill').length, total=n.reduce((a,b)=>a+b,0);
+  const stats=[HAS_PET&&PET_DOG?[`${walks} of ${slots}`,`walks for ${PET}`]:null,SOLO()?null:[String(notes),notes===1?'note sent':'notes sent'],SOLO()?null:[String(dates),dates===1?'date night':'date nights']].filter(Boolean);
+  const nextBits=[big?`${eventTitle(big.e,big.date)} ${rel(big.date).toLowerCase()==='tomorrow'?'tomorrow':WD[wday(big.date)]}`:null,nb?`${nb} bill${nb>1?'s':''}`:null,!big&&!nb&&next.length?`${next.length} thing${next.length>1?'s':''} on`:null].filter(Boolean);
+  const ya=(S.yearAgo||[])[0];
+  return h('div',{class:'wk-card'},
+    h('div',{class:'wk-eyebrow',text:SOLO()?'SUNDAY · YOUR WEEK':'SUNDAY · YOUR WEEK TOGETHER'}),
+    h('div',{class:'wk-title',text:total>=5||walks>=slots-1&&slots?'A good week.':'Here\'s your week.'}),
+    h('div',{class:'wk-box'},h('b',{text:'Chores done'}),h('div',{class:'wk-bars'},people.map((id,i)=>[h('span',{text:id===S.me?'You':firstName(id)}),
+      (()=>{ const b=h('i'); b.style.width=Math.max(4,n[i]/max*100)+'%'; b.style.background=id===S.me?'#fff':pColor(id); return h('span',{class:'wk-track'},b); })(),h('b',{text:String(n[i])})]).flat())),
+    stats.length?h('div',{class:'wk-stats'},stats.map(([a,b])=>h('div',null,h('b',{text:a}),h('small',{text:b})))):null,
+    nextBits.length?h('div',{class:'wk-next'},icon('cal'),h('span',null,h('b',{text:'Next week: '}),nextBits.join(', '))):null,
+    ya?h('button',{class:'wk-next',type:'button',onclick:()=>go('us')},icon('camera'),h('span',null,h('b',{text:'A year ago: '}),ya.caption||'a memory')):null,
+    h('button',{class:'wk-hide',type:'button',onclick:()=>{ lsSet(LSP+'wk-hide',T); schedule(); }},'Hide until next week'));
+}
 function picNext(){ const T=today(), now=nowHM();
+  const ask=tradesForMe()[0]; if(ask) return {ic:'swap',t:`${firstName(ask.from)} asked: take "${ask.title}"?`,s:ask.note?`"${ask.note}"`:'Just this once',btn:'Sure',fn:()=>answerTrade(ask,true)};
+  const hd=SOLO()?null:S.members.map(m=>m.id).filter(id=>id!==S.me).map(presOf).find(p=>p&&p.state==='heading');
+  if(hd) return {ic:'car',t:`${firstName(hd.by)} is heading home`,s:presText(hd).replace('On the way · ','About '),fn:null};
   const lateB=featOn('bills')?S.bills.filter(b=>isDate(b.due)&&b.due<T):[];
   const lateT=featOn('lists')?S.tasks.filter(t=>t.list!=='grocery'&&!t.done&&isDate(t.due)&&t.due<T):[];
   if(lateB[0]) return {ic:'bill',t:`${lateB[0].name} ${money(lateB[0].amount)}`,s:'Late',late:true,btn:'Open',fn:()=>go('bills')};
@@ -1383,8 +1540,10 @@ function picNext(){ const T=today(), now=nowHM();
 }
 function picPaint(hero){
   const T=today(), part=picPart(), ids=[...new Set([S.me,...(SOLO()?[]:S.members.map(m=>m.id))].filter(Boolean))].slice(0,3);
-  const ppl=ids.map(id=>h('div',{class:'pic-pill'},S.profiles[id]?pDot(id,34):h('span',{class:'face-i',style:'width:34px;height:34px;margin:0',text:'?'}),
-    h('span',null,h('b',{text:id===S.me?'You':firstName(id)}),picStatus(id))));
+  const ppl=ids.map(id=>{ const pr=SOLO()?null:presOf(id), mine=id===S.me&&!SOLO()&&S.canWrite&&db;
+    const st=pr?h('span',{class:'pres'},h('i',{class:'pres-'+pr.state}),presText(pr)):picStatus(id);
+    return h(mine?'button':'div',{class:'pic-pill',...(mine?{type:'button',onclick:openWhere,'aria-label':'Where are you? Tap to change'}:{})},S.profiles[id]?pDot(id,34):h('span',{class:'face-i',style:'width:34px;height:34px;margin:0',text:'?'}),
+      h('span',null,h('b',{text:id===S.me?'You':firstName(id)}),st)); });
   const btns=picBtnIds().map(id=>{ const b=picBtn(id), def=PIC_BTNS.find(x=>x[0]===id);
     return h('button',{type:'button',class:'pic-btn'+(b.due?' due':''),'aria-label':b.label||`${b.big}, ${b.small}`,onclick:b.fn},
       h('span',{class:'ring'},icon(def[2]),b.due&&id!=='calendar'?h('i'):null),h('span',null,b.big,h('small',{text:b.small}))); });
@@ -1402,9 +1561,9 @@ function picPaint(hero){
   picFit(hero); setTimeout(()=>picFit(hero),400);   // again once banners have settled
   picApplyBg();
 }
-/** The picture fills the screen from where it starts down to the tab bar. */
+/** The picture fills the screen from where it starts to the bottom; its buttons stay above the tab bar. */
 function picFit(hero){ if(!hero.isConnected) return; const top=Math.round(hero.getBoundingClientRect().top+window.scrollY), bar=document.querySelector('.tabbar');
-  hero.style.minHeight=`calc(100svh - ${top}px - ${bar?bar.offsetHeight:78}px)`; }
+  hero.style.minHeight=`calc(100svh - ${top}px)`; hero.style.paddingBottom=`${(bar?Math.max(0,window.innerHeight-bar.getBoundingClientRect().top):86)+18}px`; }   // the cards start below the see-through tab bar
 function openHomeScreen(){
   const box=h('div',{style:'display:flex;flex-direction:column;gap:16px'});
   const paint=()=>{
@@ -1441,8 +1600,9 @@ V.today={
   mount(root){
     const L=todayLayout(); this.key=JSON.stringify(L)+picOn(); this.box={}; this.pic=null;
     if(picOn()){ this.pic=h('section',{class:'pic-hero'}); const rest=h('div',{class:'pic-rest'},h('div',{class:'pic-grab'})); root.append(this.pic,rest); root=rest; }   // Picture: the usual sections sit under it
-    this.gs=h('div'); root.append(this.gs);
+    this.gs=h('div'); this.asks=h('div'); this.wk=h('div'); root.append(this.asks,this.gs);
     for(const id of L.order){ if(L.hidden.includes(id)||(this.pic&&id==='summary')) continue; const el=h('div',{'data-sec':id}); this.box[id]=el; root.append(el); }
+    if(this.box.summary) this.box.summary.after(this.wk); else this.gs.after(this.wk);   // the Sunday card sits under the greeting
     const hr=new Date().getHours(); this.greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
     if(this.box.summary){ this.h1=h('h1',{text:this.greet}); this.lines=h('div',{class:'hero-lines'});
       this.box.summary.append(h('div',{class:'hero-card'},h('div',null,this.h1,h('p',{text:fmtDate(today(),true)})),this.lines)); }
@@ -1458,6 +1618,8 @@ V.today={
     const T=today(), B=this.box;
     if(this.pic) picPaint(this.pic);
     if(this.gs) this.gs.replaceChildren(...[getStartedCard()].filter(Boolean));
+    if(this.asks) this.asks.replaceChildren(...tradeCards());
+    if(this.wk) this.wk.replaceChildren(...[weekCard()].filter(Boolean));
     const lateTasks=featOn('lists')?S.tasks.filter(t=>t.list!=='grocery'&&!t.done&&isDate(t.due)&&t.due<T):[];
     const lateBills=featOn('bills')?S.bills.filter(b=>isDate(b.due)&&b.due<T):[];
     const todays=agenda(T,T,{noWork:true});
@@ -1465,6 +1627,7 @@ V.today={
       const myName=S.me&&S.profiles[S.me]&&S.profiles[S.me].name; this.h1.textContent=myName?`${this.greet}, ${myName.split(' ')[0]}`:this.greet;
       const shifts=agenda(T,T).filter(it=>it.type==='event'&&isWork(it.e));
       const lateN=lateTasks.length+lateBills.length, lines=[];
+      if(!SOLO()) for(const m of S.members){ const pr=m.id!==S.me&&presOf(m.id); if(pr&&pr.state==='heading') lines.push(['car',`${firstName(m.id)} is heading home${pr.eta?' · '+presText(pr).replace('On the way · ','about '):''}`,null]); }
       if(S.wx) lines.push([S.wx.icon||'sun',S.wx.text+(S.wx.rainyEvening&&HAS_PET&&PET_DOG?` · rain at ${PET}'s walk time, go early`:''),openWeather]);
       if(shifts.length) lines.push(['brief',shifts.map(it=>`${it.e.who===S.me?'You work':whoName(it.e.who)+' works'} ${timeRange(it.e)}`).join(' · '),()=>go('calendar')]);
       if(lateN) lines.push(['alert',lateN>1?`${lateN} things are late`:lateBills[0]?`${lateBills[0].name} ${money(lateBills[0].amount)} is late`:`${lateTasks[0].title} is late`,null]);
@@ -2294,6 +2457,14 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-11b',date:'December 11, 2026',title:'Who\'s home, chore trades and a new tab bar',items:[
+    ['plus','A new tab bar: it floats above the screen with a big + in the middle that adds whatever fits the tab you\'re on. On the Picture home screen it\'s see-through.'],
+    ['car','Who\'s home: tap your bubble on the Picture home screen for Home, Heading home or Out. A Shortcut can do it when you leave work, with the drive time from Apple Maps. Nothing tracks where you are.','','pair'],
+    ['swap','Chore trade: open a task and tap Ask … to take this. The other person gets one alert with Sure or Not today. For a repeating chore it\'s just this once.','','pair'],
+    ['heart','Your week together: on Sundays, a card on Today shows chores each, walks, notes, what\'s next and a memory from a year ago.'],
+    ['image','The Picture home screen goes all the way down: the cards now sit on your picture instead of a plain white page.'],
+    ['bulb','Tidier Lights: one color button per light, with named whites and colors. The Siri tip folds away.'],
+    ['bell','If alerts are off on your phone, the bell shows a red dot and a short guide helps you turn them on.']]},
   {v:'2026-12-11',date:'December 11, 2026',title:'A sharper Picture home screen',items:[
     ['image','The big word and date at the top of the Picture home screen look crisp now; before, a soft shadow made them look blurry.'],
     ['camera','Background photos are kept at full screen size, so they don\'t look stretched. If you already picked a photo, pick it again to get the sharper version.']]},
@@ -2718,11 +2889,30 @@ function openPetEdit(day,part,kind){
 }
 /* ---------- alerts & account (standalone app) ---------- */
 S.pushStatus=null;
-async function refreshPushStatus(){ try{ S.pushStatus=window.homebase?await window.homebase.push.status():'unsupported'; }catch(e){ S.pushStatus='unsupported'; } schedule(); }
+async function refreshPushStatus(){ try{ S.pushStatus=window.homebase?await window.homebase.push.status():'unsupported'; }catch(e){ S.pushStatus='unsupported'; } schedule();
+  if(S.pushStatus==='off'&&!lsGet(LSP+'alerts-guide','')) setTimeout(()=>{ if(!document.querySelector('.sheet,.tip')) openAlertsGuide(); },1800); }
+/** Shown once on a phone that can get alerts but hasn't turned them on: three steps and one button. */
+function openAlertsGuide(){
+  lsSet(LSP+'alerts-guide','seen');
+  const hb=window.homebase, st=S.pushStatus, note=h('p',{class:'form-err',role:'alert'});
+  const step=(n,t,d,done)=>h('div',{class:'ag-step'},h('span',{class:'ag-n'+(done?' on':'')},done?icon('check'):String(n)),h('div',null,h('b',{text:t}),h('span',{text:d})));
+  const what=[ 'your morning summary', HAS_PET?`${PET}'s reminders`:null, featOn('bills')?'bills due':null, SOLO()?null:'notes' ].filter(Boolean);
+  const body=h('div',{class:'ag'},
+    h('div',{class:'ag-top'},h('span',{class:'ag-bell'},icon('bell')),h('h3',{text:'Alerts are off on this phone'}),
+      h('p',{text:`So you're missing ${what.slice(0,-1).join(', ')}${what.length>1?' and ':''}${what[what.length-1]}.`})),
+    step(1,'Open Homebase from your Home Screen',st==='install'?'In Safari, tap Share, then Add to Home Screen. iPhones only send alerts to apps there.':'Done. Alerts only work from there.',st!=='install'),
+    step(2,'Tap Turn on alerts','Then tap Allow when your phone asks.'),
+    step(3,'Pick what you want','Morning summary, pet, bills, notes. Change it any time in Alerts.'),note);
+  const go=st==='install'?h('button',{class:'btn primary',type:'button',onclick:()=>{ closeSheet(); openAlerts(); }},'Show me how')
+    :h('button',{class:'btn primary',type:'button',onclick:async ev=>{ ev.currentTarget.disabled=true;
+      try{ await hb.push.enable(); closeSheet(); toast('Alerts are on'); await refreshPushStatus(); openAlerts(); }
+      catch(e){ ev.currentTarget.disabled=false; note.textContent=String(e&&e.message)==='blocked'?'Alerts were blocked. Allow them in Settings → Notifications → Homebase.':"Alerts weren't turned on. Try again."; } }},icon('bell'),'Turn on alerts');
+  shell('Turn on alerts',body,h('div',{class:'sheet-foot'},h('button',{class:'btn ghost',type:'button',onclick:closeSheet},'Not now'),go));
+}
 /* each person's alert settings, stored at alertprefs/<their id>; the alert service reads the same shape */
 const ALERT_DEFAULTS={morning:{on:true,time:'08:00'},petAm:{on:true,time:'10:00'},petPm:{on:true,time:'19:00'},
   bills:{on:true,time:'18:00'},date:{on:true,before:120},big:{on:true,days:7},checkin:{on:true,time:'09:00'},week:{on:true,day:0,time:'18:00'},
-  note:true,datePlanned:true,assigned:true,liked:false,quiet:{on:true,from:'22:00',to:'06:00'},done:{on:false,mode:'each',time:'20:00'},added:false};
+  note:true,datePlanned:true,assigned:true,liked:false,quiet:{on:true,from:'22:00',to:'06:00'},done:{on:false,mode:'each',time:'20:00'},added:false,heading:false,trade:true};
 function mergePrefs(p){ const o=JSON.parse(JSON.stringify(ALERT_DEFAULTS));
   for(const [k,v] of Object.entries(p||{})) if(k in o) o[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...o[k],...v}:v; return o; }
 const TIME_OPTS=[]; for(let m=0;m<1440;m+=15){ const t=`${pad(Math.floor(m/60))}:${pad(m%60)}`; TIME_OPTS.push([t,fmtTime(t)]); }
@@ -2799,6 +2989,8 @@ async function openAlerts(focus){
         const r=row('Finishes a task or chore','Right away, or one alert in the evening','done',x); r.id='alert-done'; return r; })(),
       (()=>{ const r=row('Adds a task or chore','Any task, not just ones for you','added'); r.id='alert-added'; return r; })(),
       row('Adds something for you','A task or calendar item','assigned'),
+      row('Is heading home','When they tap Heading home, or their Shortcut does','heading'),
+      row('Asks you to take a chore','One alert with Sure or Not today','trade'),
       row('Likes your note','','liked')),
     group('Quiet hours',row('Hold alerts overnight','They arrive when quiet hours end','quiet',quietSel)),
     group('iPhone extras',
@@ -3311,7 +3503,9 @@ function openTask(t,preset={}){
       {key:'repeat',type:'select',label:'Repeats',options:REPEAT_OPTS,showIf:x=>x.list==='todo'},
       {key:'who',type:'who',label:'Who',showIf:x=>x.list==='todo'},
       {key:'notes',type:'textarea',label:'Notes',showIf:x=>x.list==='todo'}],
-    extra:t&&t.lastDoneAt?h('p',{class:'hint',text:`Last done ${ago(t.lastDoneAt)}${t.lastDoneBy?' by '+(t.lastDoneBy===S.me?'you':whoName(t.lastDoneBy)):''}.`}):null,
+    extra:(()=>{ const kids=[t&&t.lastDoneAt?h('p',{class:'hint',text:`Last done ${ago(t.lastDoneAt)}${t.lastDoneBy?' by '+(t.lastDoneBy===S.me?'you':whoName(t.lastDoneBy)):''}.`}):null,
+      t&&t.list!=='grocery'&&!t.done&&!SOLO()&&S.canWrite&&db&&partnerId()?h('button',{class:'btn',type:'button',style:'width:100%',onclick:()=>{ closeSheet(); openTrade(t); }},icon('swap'),`Ask ${partnerFirst()} to take this`):null].filter(Boolean);
+      return kids.length?h('div',{style:'display:flex;flex-direction:column;gap:10px'},kids):null; })(),
     onSave:async x=>{
       const data={title:x.title.slice(0,200),list:x.list,who:x.who||'both',notes:(x.notes||'').slice(0,2000)};
       if(x.list==='todo'){ data.repeat=x.repeat||'none'; data.due=x.due||''; if(data.repeat!=='none'&&!data.due) data.due=today();
@@ -3664,8 +3858,9 @@ function openFloorPlan(){
 }
 const PROVIDER_NAMES={govee:'Govee',lifx:'LIFX',hue:'Philips Hue'};
 // White shades are kelvin ("2700K"); lights that only do colours get the nearest colour instead.
-const LIGHT_WHITES=[['2700K','Warm white'],['4000K','Neutral white'],['6500K','Daylight']];
-const LIGHT_COLORS=[...LIGHT_WHITES,['#ffffff','White'],['#ff0000','Red'],['#ff7a00','Orange'],['#00c853','Green'],['#0050ff','Blue'],['#8a2be2','Purple'],['#ff4fa3','Pink']];
+const LIGHT_WHITES=[['2200K','Candle'],['2700K','Warm white'],['4000K','Neutral white'],['6500K','Daylight']];
+const LIGHT_COLORS=[...LIGHT_WHITES,['#ff6a2b','Sunset'],['#ff3d7a','Rose'],['#9b5cff','Lavender'],['#00c2a8','Teal'],['#2f6bff','Ocean'],['#2ebd4e','Forest'],['#ffb000','Gold'],['#ff0000','Red']];
+const LIGHT_OLD=[['#ffffff','White'],['#ff7a00','Orange'],['#00c853','Green'],['#0050ff','Blue'],['#8a2be2','Purple'],['#ff4fa3','Pink']];   // names for colors saved before Dec 11
 async function checkHueReturn(){
   let t=0; try{ t=+localStorage.getItem(LSP+'hue-pending')||0; }catch(e){}
   if(!t||Date.now()-t>20*60000) return;
@@ -3684,8 +3879,8 @@ const rtIcon=k=>(RT_ICONS.find(x=>x[0]===k)||RT_ICONS[0])[1];
 const fmtMins=n=>n>=60&&n%60===0?`${n/60} hour${n===60?'':'s'}`:`${n} min`;
 function rtLeft(r){ if(r.action!=='lights'||!r.off_at) return 0; return Math.max(0,Math.ceil((Date.parse(r.off_at)-(Date.now()+(LT.skew||0)))/60000)); }
 const kOfShade=c=>{ const m=/^(\d{4})K$/i.exec(String(c||'')); return m?Number(m[1]):0; };
-const colorName=c=>{ const k=kOfShade(c); if(k) return k<3300?'warm white':k<5000?'neutral white':'daylight';
-  const v=String(c||'').toLowerCase(); if(v==='#ffd9a0') return 'warm white'; const f=LIGHT_COLORS.find(x=>x[0]===v); return f?f[1].toLowerCase():'color'; };
+const colorName=c=>{ const k=kOfShade(c); if(k) return k<2500?'candle':k<3300?'warm white':k<5000?'neutral white':'daylight';
+  const v=String(c||'').toLowerCase(); if(v==='#ffd9a0') return 'warm white'; const f=LIGHT_COLORS.concat(LIGHT_OLD).find(x=>x[0]===v); return f?f[1].toLowerCase():'color'; };
 /** A light colour as CSS: white shades become the colour they look like. */
 function shadeCss(c){ const k=kOfShade(c); if(!k) return c; const t=Math.max(1000,Math.min(40000,k))/100;
   const r=t<=66?255:329.698727446*Math.pow(t-60,-0.1332047592), g=t<=66?99.4708025861*Math.log(t)-161.1195681661:288.1221695283*Math.pow(t-60,-0.0755148492),
@@ -3716,7 +3911,7 @@ function routinesSection(d){
   });
   if(S.canWrite&&rs.length<24&&!LT.rtEdit) grid.append(h('button',{type:'button',class:'rt new',onclick:()=>openRoutine(null)},icon('plus'),h('b',{text:'New'}),h('small',{text:'routine'})));
   const offName=(rs.find(r=>r.action==='lights')||{}).name;
-  const body=h('div',null,grid,rs.length?h('div',{class:'rt-say'},icon('chat'),h('span',null,'Say ',h('b',{text:'"Update Homebase"'}),' to Siri, then ',h('b',{text:`"${rs[0].name}"`}),' to run one',
+  const body=h('div',null,grid,rs.length?h('details',{class:'rt-say'},h('summary',null,icon('chat'),'Works with Siri'),h('span',null,'Say ',h('b',{text:'"Update Homebase"'}),' to Siri, then ',h('b',{text:`"${rs[0].name}"`}),' to run one',
     offName?h('span',null,', or ',h('b',{text:`"turn off ${offName}"`})):null,'.')):
     h('p',{class:'hint',style:'margin:8px 2px 0',text:'Set several lights at once with one tap, or with Siri. Add a timer to turn them off later.'}));
   const act=rs.length&&S.canWrite?h('button',{class:'link',type:'button',onclick:()=>{ LT.rtEdit=!LT.rtEdit; V.lights.paint(); }},LT.rtEdit?'Done':'Edit'):null;
@@ -3925,11 +4120,24 @@ function lightRow(l){
     const extra=h('div',{class:'lt-extra'},range);
     const swatches=l.caps&&l.caps.color?LIGHT_COLORS:l.caps&&l.caps.white?LIGHT_WHITES:[];
     const same=(a,b)=>{ const x=kOfShade(a), y=kOfShade(b); return x||y?!!(x&&y&&Math.abs(x-y)<=150):String(a||'').toLowerCase()===String(b||'').toLowerCase(); };
-    if(swatches.length) extra.append(h('div',{class:'lt-colors'},swatches.map(([c,n])=>{ const b=h('button',{type:'button',class:'lt-sw'+(same(l.color,c)?' on':''),'aria-label':`${l.name}: ${n}`,title:n,
-      onclick:()=>V_.act({action:'set',id:l.id,color:c},()=>{l.color=c;})}); b.style.background=shadeCss(c); return b; })));
+    if(swatches.length){   // one color button; the choices open in a sheet (Dec 11: ten dots on every light was busy)
+      const dot=h('i',{class:'lt-cdot'}); dot.style.background=l.color?shadeCss(l.color):'var(--surface-2)';
+      const nm=l.color?colorName(l.color):'Color'; const cb=h('button',{type:'button',class:'btn small lt-cbtn','aria-label':`${l.name} color: ${nm}`,onclick:()=>openLightColor(l,swatches,same)},dot,nm[0].toUpperCase()+nm.slice(1));
+      extra.replaceChildren(h('div',{class:'lt-bright'},range,cb)); }
     box.append(extra);
   }
   return box;
+}
+/** The color choices for one light: named whites, then colors (and any color, for color lights). */
+function openLightColor(l,swatches,same){
+  const V_=V.lights, pick=c=>{ closeSheet(); V_.act({action:'set',id:l.id,color:c},()=>{l.color=c;}); };
+  const sw=([c,n])=>{ const i=h('i'); i.style.background=shadeCss(c); return h('button',{type:'button',class:'lc-sw'+(same(l.color,c)?' on':''),'aria-pressed':String(same(l.color,c)),onclick:()=>pick(c)},i,n); };
+  const kids=[h('b',{class:'lc-h',text:'Whites'}),h('div',{class:'lc-grid'},swatches.filter(x=>kOfShade(x[0])).map(sw))];
+  const cols=swatches.filter(x=>!kOfShade(x[0]));
+  if(cols.length){ const any=h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(l.color||'')?l.color:'#ff6a2b','aria-label':'Any color'});
+    any.addEventListener('change',()=>pick(any.value.toLowerCase()));
+    const ai=h('i',{class:'lc-any'}); kids.push(h('b',{class:'lc-h',text:'Colors'}),h('div',{class:'lc-grid'},cols.map(sw),h('label',{class:'lc-sw'},ai,'Any',any))); }
+  shell(l.name,h('div',null,kids));
 }
 async function hideLight(x,hide){
   try{ LT.data=await lightsCall({action:'hide',id:x.id,hidden:hide}); closeSheet(); await afterLightsChange(); go('lights');
@@ -4017,7 +4225,13 @@ function openLightsConnect(which){
 
 /* ---------- shell rendering ---------- */
 const TABS=[['today','Today','home'],['calendar','Calendar','cal'],['lists','Lists','list'],['bills','Bills','bill'],['lights','Lights','bulb'],['us','Us','heart']];
-function renderTabs(){ $('tabs').replaceChildren(...TABS.filter(([k])=>tabOn(k)).map(([k,l,ic])=>[k,k==='us'&&SOLO()?'Me':l,ic]).map(([k,l,ic])=>h('button',{class:'tab'+(k==='us'?' us':''),'aria-current':S.tab===k?'page':null,onclick:()=>go(k)},h('span',{class:'tab-ic'},icon(ic)),l))); }
+function renderTabs(){ const tabs=TABS.filter(([k])=>tabOn(k)).map(([k,l,ic])=>[k,k==='us'&&SOLO()?'Me':l,ic]).map(([k,l,ic])=>h('button',{class:'tab'+(k==='us'?' us':''),'aria-current':S.tab===k?'page':null,onclick:()=>go(k)},h('span',{class:'tab-ic'},icon(ic)),l));
+  const add=h('button',{class:'tab-add',type:'button','aria-label':'Add',onclick:addAction},icon('plus')); add.disabled=!S.canWrite;
+  const half=Math.ceil(tabs.length/2); $('tabs').replaceChildren(...tabs.slice(0,half),add,...tabs.slice(half)); }
+/** The + in the middle of the tab bar adds what fits the open tab; on Lights it offers a routine or more lights. */
+function addAction(){ if(S.tab!=='lights') return fabAction();
+  chooser('Add',[S.canWrite?{label:'Routine',desc:'Set several lights with one tap',icon:'bulb',fn:()=>openRoutine(null)}:null,
+    {label:'Lights',desc:'Connect Govee, LIFX, Hue or Alexa',icon:'plus',fn:()=>openLightsConnect()}].filter(Boolean)); }
 function renderBanner(){
   const w=$('bannerWrap'); w.replaceChildren(); let msg='';
   if(window.homebase&&window.homebase.isOffline()) msg="You're offline. Showing your last saved copy; changes need a connection.";
@@ -4049,7 +4263,8 @@ function schedule(){ if(raf) return; raf=requestAnimationFrame(()=>{raf=0;update
 function update(){
   renderBanner(); renderFaces(); renderBrand();
   try{ V[S.tab].update(); }catch(e){ console.error(e); }
-  $('fab').hidden=!S.canWrite||S.tab==='lights'; refreshProfiles(); updateBadge();
+  $('fab').hidden=true; const add=document.querySelector('.tab-add'); if(add) add.disabled=!S.canWrite; refreshProfiles(); updateBadge();
+  $('alertBtn').classList.toggle('off-dot',S.pushStatus==='off'||S.pushStatus==='install');   // a red dot while alerts are off on this phone
 }
 /** "Alex's Homebase": the name of whoever is signed in on this phone. */
 function renderBrand(){ const n=S.me&&S.profiles[S.me]&&S.profiles[S.me].name; const f=n?String(n).trim().split(/\s+/)[0]:'';
@@ -4099,7 +4314,7 @@ async function boot(){
       if(key==='bills') runAutopay(); }
     schedule();
   },err=>{ clearTimeout(timer); if(err&&err.code==='revoked') S.canWrite=false; S.status='error'; schedule(); });
-  watch('events','events'); watch('tasks','tasks'); watch('bills','bills'); watch('ideas','ideas'); watch('notes','notes'); watch('members','members'); watch('checkins','checkins');
+  watch('events','events'); watch('tasks','tasks'); watch('bills','bills'); watch('ideas','ideas'); watch('notes','notes'); watch('members','members'); watch('checkins','checkins'); watch('presence','presence'); watch('trades','trades');
   if(HAS_PET) db.collection('mallie').where('date','>=',addDays(today(),-7)).onSnapshot(snap=>{S.pet=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();},()=>{});
   db.collection('petprofile').onSnapshot(snap=>{ S.petPhotos={}; snap.docs.forEach(d=>{ const ph=safePhoto(d.data()); if(ph) S.petPhotos[d.id]=ph; }); schedule(); },()=>{});
   db.doc('grocerystats/all').onSnapshot(d=>{S.gstatsExists=d.exists; S.gstats=d.exists?d.data():null; schedule();},()=>{});
@@ -4114,6 +4329,8 @@ async function boot(){
     const ya=addDays(T0,-365);
     db.collection('memories').where('date','>=',addDays(ya,-2)).where('date','<=',addDays(ya,2)).limit(3).get()
       .then(snap=>{S.yearAgo=snap.docs.map(d=>({id:d.id,...d.data()}));schedule();}).catch(()=>{});
+    if(S.canWrite) setTimeout(()=>{ const old=Date.now()-30*864e5;   // asks older than a month go away
+      (S.trades||[]).filter(x=>x.from===S.me&&Date.parse(x.at)<old).forEach(x=>ref('trades',x.id).delete().catch(()=>{})); },8000);
     if(S.canWrite) db.collection('activity').where('week','<',weekOf(addDays(T0,-56))).limit(50).get()
       .then(snap=>snap.docs.forEach(d=>db.doc('activity/'+d.id).delete().catch(()=>{}))).catch(()=>{});
     if(S.canWrite){ try{ const m=db.doc('members/'+S.me); const g=await m.get(); if(!g.exists) await m.set({joinedAt:nowIso()}); }catch(e){} }

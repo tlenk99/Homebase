@@ -97,7 +97,7 @@ type Prefs = {
   bills: { on: boolean; time: string }; date: { on: boolean; before: number }; big: { on: boolean; days: number };
   checkin: { on: boolean; time: string }; week: { on: boolean; day: number; time: string }; note: boolean; datePlanned: boolean; assigned: boolean; liked: boolean;
   quiet: { on: boolean; from: string; to: string };
-  done: { on: boolean; mode: string; time: string }; added: boolean;
+  done: { on: boolean; mode: string; time: string }; added: boolean; heading: boolean; trade: boolean;
 };
 const DEFAULTS: Prefs = {
   morning: { on: true, time: "08:00" }, petAm: { on: true, time: "10:00" }, petPm: { on: true, time: "19:00" },
@@ -106,6 +106,8 @@ const DEFAULTS: Prefs = {
   quiet: { on: true, from: "22:00", to: "06:00" },
   done: { on: false, mode: "each", time: "20:00" },   // starts off: each person turns it on for themselves
   added: false,   // any new task or chore, not just ones for you; starts off
+  heading: false,   // the other person is heading home; starts off
+  trade: true,   // "can you take this?" asks are a direct question, so they start on
 };
 function withDefaults(p: any): Prefs {
   const out: any = structuredClone(DEFAULTS);
@@ -229,6 +231,14 @@ async function onDoc(b: Doc) {
       else if (p.added) sent += await sendTo([u], { title: `${first(by)} added a ${chore ? "chore" : "task"}`, body: `${String(d.title ?? "").slice(0, 120)}${due}`, url: "./#lists", tag: "task" }, ctx);
     }
     return sent;
+  }
+  if (b.coll === "presence" && d.state === "heading" && inHome(d.by)) {
+    const eta = Number(d.eta) > 0 ? `About ${Math.round(Number(d.eta))} min away` : "On the way";
+    return sendTo(others(d.by).filter((u) => prefOf(prefs, u).heading), { title: `${first(by)} is heading home`, body: eta, url: "./#today", tag: "presence" }, ctx);
+  }
+  if (b.coll === "trades" && d.state === "asked" && inHome(d.from) && inHome(d.to) && d.from !== d.to && prefOf(prefs, d.to).trade) {
+    const from = ms.find((m) => m.user_id === d.from), note = String(d.note ?? "").slice(0, 80);
+    return sendTo([d.to], { title: `${first(from)} asked: can you take this?`, body: `${String(d.title ?? "").slice(0, 120)}${note ? ` · "${note}"` : ""}`, url: "./#today", tag: "trade" }, ctx);
   }
   if (b.coll === "events" && d.kind === "date") {
     return sendTo(others(d.createdBy).filter((u) => prefOf(prefs, u).datePlanned),
