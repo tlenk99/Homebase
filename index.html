@@ -2467,6 +2467,9 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-11d',date:'December 11, 2026',title:'Alerts always come right away',items:[
+    'Quiet hours are gone. Alerts are no longer held overnight: everything arrives the moment it happens, so nothing important waits until morning.',
+    'You can still turn off any alert you don\'t want in Alerts.']},
   {v:'2026-12-11c',date:'December 11, 2026',title:'A sharper name at the top',items:[
     'Your name above Homebase is now solid and a little bigger, so it no longer looks soft or blurry, especially at night.',
     'Heading home from right nearby now shows about 1 min, not 58.',
@@ -2926,7 +2929,7 @@ function openAlertsGuide(){
 /* each person's alert settings, stored at alertprefs/<their id>; the alert service reads the same shape */
 const ALERT_DEFAULTS={morning:{on:true,time:'08:00'},petAm:{on:true,time:'10:00'},petPm:{on:true,time:'19:00'},
   bills:{on:true,time:'18:00'},date:{on:true,before:120},big:{on:true,days:7},checkin:{on:true,time:'09:00'},week:{on:true,day:0,time:'18:00'},
-  note:true,datePlanned:true,assigned:true,liked:false,quiet:{on:true,from:'22:00',to:'06:00'},done:{on:false,mode:'each',time:'20:00'},added:false,heading:false,trade:true};
+  note:true,datePlanned:true,assigned:true,liked:false,done:{on:false,mode:'each',time:'20:00'},added:false,heading:false,trade:true};
 function mergePrefs(p){ const o=JSON.parse(JSON.stringify(ALERT_DEFAULTS));
   for(const [k,v] of Object.entries(p||{})) if(k in o) o[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...o[k],...v}:v; return o; }
 const TIME_OPTS=[]; for(let m=0;m<1440;m+=15){ const t=`${pad(Math.floor(m/60))}:${pad(m%60)}`; TIME_OPTS.push([t,fmtTime(t)]); }
@@ -2935,7 +2938,6 @@ const BIG_OPTS=[[1,'1 day before'],[3,'3 days before'],[7,'1 week before'],[14,'
 const CHECKIN_OPTS=['07:00','08:00','09:00','10:00','12:00','17:00','19:00'].map(t=>[t,'Mon '+fmtTime(t)]);
 const WEEK_OPTS=[[0,'16:00'],[0,'17:00'],[0,'18:00'],[0,'19:00'],[0,'20:00'],[6,'09:00'],[1,'07:00']].map(([d,t])=>[d+'-'+t,WD[d]+' '+fmtTime(t)]);
 const DONE_OPTS=[['each','Each one'],...['18:00','19:00','20:00','21:00','22:00'].map(t=>['wrap-'+t,fmtTime(t).replace(':00','')+' wrap-up'])];
-const QUIET_OPTS=[['21:00-06:00','9 PM – 6 AM'],['22:00-06:00','10 PM – 6 AM'],['22:00-07:00','10 PM – 7 AM'],['23:00-06:00','11 PM – 6 AM'],['23:00-07:00','11 PM – 7 AM'],['00:00-07:00','12 AM – 7 AM']];
 async function openAlerts(focus){
   const hb=window.homebase; if(!hb) return;
   const ref=S.me&&db?db.doc('alertprefs/'+S.me):null;
@@ -2979,8 +2981,6 @@ async function openAlerts(focus){
   const wxRow=h('div',{class:'arow'},h('div',{class:'at'},h('b',{text:'Weather in your summary'}),wxSub),
     h('button',{class:'btn small',type:'button',onclick:()=>{closeSheet();openWeather();}},'Change'));
   hb.weather.get().then(w=>{ wxSub.textContent=w&&w.place?w.place:'Add your city to get the forecast'; }).catch(()=>{ wxSub.textContent='Add your city to get the forecast'; });
-  const quietSel=sel(QUIET_OPTS,`${prefs.quiet.from}-${prefs.quiet.to}`,'Quiet hours',v=>{ const [f,t]=v.split('-'); prefs.quiet.from=f; prefs.quiet.to=t; save(); });
-  if(!QUIET_OPTS.some(o=>o[0]===`${prefs.quiet.from}-${prefs.quiet.to}`)) quietSel.prepend(h('option',{value:`${prefs.quiet.from}-${prefs.quiet.to}`,text:`${fmtTime(prefs.quiet.from)} – ${fmtTime(prefs.quiet.to)}`}));
   box.append(statusBox,
     group('Your daily reminders',
       timeRow('Morning summary','Your shift, tasks, bills and plans','morning'),
@@ -3006,7 +3006,6 @@ async function openAlerts(focus){
       row('Is heading home','When they tap Heading home, or their Shortcut does','heading'),
       row('Asks you to take a chore','One alert with Sure or Not today','trade'),
       row('Likes your note','','liked')),
-    group('Quiet hours',row('Hold alerts overnight','They arrive when quiet hours end','quiet',quietSel)),
     group('iPhone extras',
       btnRow('iPhone Calendar','Plans, shifts, bills and tasks in Apple Calendar','Set up',openCalendarSync),
       btnRow('Siri & shortcuts','"Hey Siri, Update Homebase"','Set up',openShortcuts),

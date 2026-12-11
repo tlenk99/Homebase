@@ -96,14 +96,12 @@ type Prefs = {
   morning: { on: boolean; time: string }; petAm: { on: boolean; time: string }; petPm: { on: boolean; time: string };
   bills: { on: boolean; time: string }; date: { on: boolean; before: number }; big: { on: boolean; days: number };
   checkin: { on: boolean; time: string }; week: { on: boolean; day: number; time: string }; note: boolean; datePlanned: boolean; assigned: boolean; liked: boolean;
-  quiet: { on: boolean; from: string; to: string };
   done: { on: boolean; mode: string; time: string }; added: boolean; heading: boolean; trade: boolean;
 };
 const DEFAULTS: Prefs = {
   morning: { on: true, time: "08:00" }, petAm: { on: true, time: "10:00" }, petPm: { on: true, time: "19:00" },
   bills: { on: true, time: "18:00" }, date: { on: true, before: 120 }, big: { on: true, days: 7 },
   checkin: { on: true, time: "09:00" }, week: { on: true, day: 0, time: "18:00" }, note: true, datePlanned: true, assigned: true, liked: false,
-  quiet: { on: true, from: "22:00", to: "06:00" },
   done: { on: false, mode: "each", time: "20:00" },   // starts off: each person turns it on for themselves
   added: false,   // any new task or chore, not just ones for you; starts off
   heading: false,   // the other person is heading home; starts off
@@ -124,11 +122,6 @@ async function prefsFor(household: string): Promise<Record<string, Prefs>> {
   return out;
 }
 const prefOf = (all: Record<string, Prefs>, uid: string) => all[uid] ?? withDefaults({});
-function inQuiet(p: Prefs, min: number) {
-  if (!p.quiet.on) return false;
-  const a = toMin(p.quiet.from), b = toMin(p.quiet.to);
-  return a <= b ? min >= a && min < b : min >= a || min < b;
-}
 
 // ---------- sending ----------
 type Payload = { title: string; body: string; url?: string; tag?: string };
@@ -183,17 +176,10 @@ async function deliver(userId: string, payload: Payload) {
   }
   return sent;
 }
-/** Sends now, or holds the alert until this person's quiet hours end. Alerts that only matter right now
- *  (heading home) pass hold=false: in quiet hours they're skipped, not saved for the morning. */
-async function sendTo(userIds: string[], payload: Payload, ctx?: { prefs: Record<string, Prefs>; min: number }, hold = true) {
+/** Sends right away. Quiet hours were removed on 2026-12-11 (owner's choice): every alert goes out when it happens. */
+async function sendTo(userIds: string[], payload: Payload) {
   let sent = 0;
-  for (const u of userIds) {
-    if (ctx && inQuiet(prefOf(ctx.prefs, u), ctx.min)) {
-      if (hold) await admin.from("held_alerts").insert({ user_id: u, payload });
-      continue;
-    }
-    sent += await deliver(u, payload);
-  }
+  for (const u of userIds) sent += await deliver(u, payload);
   return sent;
 }
 /** True the first time a key is seen, so each alert goes out once. */
@@ -203,15 +189,13 @@ async function once(key: string) {
 }
 const first = (m: Member | undefined) => (m?.name || "Your partner").split(" ")[0];
 async function householdContext(household: string) {
-  const { data: hh } = await admin.from("households").select("tz").eq("id", household).maybeSingle();
   const { data: members } = await admin.from("members").select("user_id,name").eq("household", household);
-  return { ms: (members ?? []) as Member[], prefs: await prefsFor(household), min: localNow(hh?.tz || "America/New_York").min };
+  return { ms: (members ?? []) as Member[], prefs: await prefsFor(household) };
 }
 
 // ---------- instant alerts ----------
 async function onDoc(b: Doc) {
-  const { ms, prefs, min } = await householdContext(b.household);
-  const ctx = { prefs, min };
+  const { ms, prefs } = await householdContext(b.household);
   const d = b.data ?? {}; const by = ms.find((m) => m.user_id === (d.by ?? d.createdBy));
   // Names in a record come from the app, so only people who live in this home can be sent its alerts.
   const inHome = (u: unknown) => typeof u === "string" && ms.some((m) => m.user_id === u);
@@ -219,7 +203,7 @@ async function onDoc(b: Doc) {
   if (b.coll === "notes" && d.by) {
     const text = String(d.text ?? "");
     return sendTo(others(d.by).filter((u) => prefOf(prefs, u).note),
-      { title: `Note from ${first(by)}`, body: text.length > 160 ? text.slice(0, 157) + "…" : text, url: "./#today", tag: "note" }, ctx);
+      { title: `Note from ${first(by)}`, body: text.length > 160 ? text.slice(0, 157) + "…" : text, url: "./#today", tag: "note" });
   }
   if (b.coll === "tasks" && d.list !== "grocery" && inHome(d.createdBy)) {
     // One alert per person: "New task for you" if it's theirs and they want those, else "Jordan added a task" if they asked for every task.
@@ -228,25 +212,25 @@ async function onDoc(b: Doc) {
     let sent = 0;
     for (const u of others(d.createdBy)) {
       const p = prefOf(prefs, u);
-      if (u === d.who && p.assigned) sent += await sendTo([u], { title: "New task for you", body: `${first(by)} added: ${d.title}${due}`, url: "./#lists", tag: "task" }, ctx);
-      else if (p.added) sent += await sendTo([u], { title: `${first(by)} added a ${chore ? "chore" : "task"}`, body: `${String(d.title ?? "").slice(0, 120)}${due}`, url: "./#lists", tag: "task" }, ctx);
+      if (u === d.who && p.assigned) sent += await sendTo([u], { title: "New task for you", body: `${first(by)} added: ${d.title}${due}`, url: "./#lists", tag: "task" });
+      else if (p.added) sent += await sendTo([u], { title: `${first(by)} added a ${chore ? "chore" : "task"}`, body: `${String(d.title ?? "").slice(0, 120)}${due}`, url: "./#lists", tag: "task" });
     }
     return sent;
   }
   if (b.coll === "presence" && d.state === "heading" && inHome(d.by)) {
     const eta = Number(d.eta) > 0 ? `About ${Math.round(Number(d.eta))} min away` : "On the way";
-    return sendTo(others(d.by).filter((u) => prefOf(prefs, u).heading), { title: `${first(by)} is heading home`, body: eta, url: "./#today", tag: "presence" });   // no ctx: heading home ignores quiet hours (owner, 2026-12-11)
+    return sendTo(others(d.by).filter((u) => prefOf(prefs, u).heading), { title: `${first(by)} is heading home`, body: eta, url: "./#today", tag: "presence" });
   }
   if (b.coll === "trades" && d.state === "asked" && inHome(d.from) && inHome(d.to) && d.from !== d.to && prefOf(prefs, d.to).trade) {
     const from = ms.find((m) => m.user_id === d.from), note = String(d.note ?? "").slice(0, 80);
-    return sendTo([d.to], { title: `${first(from)} asked: can you take this?`, body: `${String(d.title ?? "").slice(0, 120)}${note ? ` · "${note}"` : ""}`, url: "./#today", tag: "trade" }, ctx);
+    return sendTo([d.to], { title: `${first(from)} asked: can you take this?`, body: `${String(d.title ?? "").slice(0, 120)}${note ? ` · "${note}"` : ""}`, url: "./#today", tag: "trade" });
   }
   if (b.coll === "events" && d.kind === "date") {
     return sendTo(others(d.createdBy).filter((u) => prefOf(prefs, u).datePlanned),
-      { title: "Date night planned ❤️", body: `${d.title || "Date night"} · ${fmtDate(d.date)}${d.time ? " at " + fmtTime(d.time) : ""}`, url: "./#us", tag: "date" }, ctx);
+      { title: "Date night planned ❤️", body: `${d.title || "Date night"} · ${fmtDate(d.date)}${d.time ? " at " + fmtTime(d.time) : ""}`, url: "./#us", tag: "date" });
   }
   if (b.coll === "events" && d.kind !== "work" && inHome(d.who) && d.who !== d.createdBy && prefOf(prefs, d.who).assigned) {
-    return sendTo([d.who], { title: "Added to your calendar", body: `${first(by)} added: ${d.title} · ${fmtDate(d.date)}${d.time ? " at " + fmtTime(d.time) : ""}`, url: "./#calendar", tag: "event" }, ctx);
+    return sendTo([d.who], { title: "Added to your calendar", body: `${first(by)} added: ${d.title} · ${fmtDate(d.date)}${d.time ? " at " + fmtTime(d.time) : ""}`, url: "./#calendar", tag: "event" });
   }
   return 0;
 }
@@ -269,7 +253,7 @@ async function onDone(b: Doc) {
   if (!still) return 0;   // undone, or done again by someone else
   const { data: hh } = await admin.from("households").select("solo,features").eq("id", b.household).maybeSingle();
   if (hh?.solo || (Array.isArray(hh?.features) && hh.features.includes("lists"))) return 0;
-  const { ms, prefs, min } = await householdContext(b.household);
+  const { ms, prefs } = await householdContext(b.household);
   const by = ms.find((m) => m.user_id === f.by);
   if (!by) return 0;
   const to = ms.map((m) => m.user_id).filter((u) => u !== f.by && prefOf(prefs, u).done.on && prefOf(prefs, u).done.mode !== "wrap");
@@ -277,7 +261,7 @@ async function onDone(b: Doc) {
   const chore = cur.repeat && cur.repeat !== "none";
   const title = String(cur.title ?? "A task").slice(0, 120);
   return sendTo(to, { title: `${first(by)} finished a ${chore ? "chore" : "task"} ✓`,
-    body: chore && isDate(cur.due) ? `${title} · next one ${fmtDate(cur.due)}` : title, url: "./#lists", tag: `done-${b.path}` }, { prefs, min });
+    body: chore && isDate(cur.due) ? `${title} · next one ${fmtDate(cur.due)}` : title, url: "./#lists", tag: `done-${b.path}` });
 }
 const localDate = (iso: string, tz: string) => {
   const t = Date.parse(iso); if (!Number.isFinite(t)) return "";
@@ -287,10 +271,10 @@ async function onLike(b: Doc) {
   const d = b.data ?? {}, before = b.old_likes ?? {}, after = d.likes ?? {};
   const likers = Object.keys(after).filter((k) => after[k] && !before[k] && k !== d.by);
   if (!likers.length || !d.by) return 0;
-  const { ms, prefs, min } = await householdContext(b.household);
+  const { ms, prefs } = await householdContext(b.household);
   if (!ms.some((m) => m.user_id === d.by) || !prefOf(prefs, d.by).liked) return 0;
   const text = String(d.text ?? "");
-  return sendTo([d.by], { title: `${first(ms.find((m) => m.user_id === likers[0]))} liked your note ❤️`, body: text.length > 120 ? text.slice(0, 117) + "…" : text, url: "./#today", tag: "like" }, { prefs, min });
+  return sendTo([d.by], { title: `${first(ms.find((m) => m.user_id === likers[0]))} liked your note ❤️`, body: text.length > 120 ? text.slice(0, 117) + "…" : text, url: "./#today", tag: "like" });
 }
 
 // ---------- weather (Open-Meteo: free, no account) ----------
@@ -370,7 +354,6 @@ async function tick() {
       const { data: members } = await admin.from("members").select("user_id,name").eq("household", hh.id);
       const ms = (members ?? []) as Member[];
       const prefs = await prefsFor(hh.id);
-      const ctx = { prefs, min };
       const { data: rows } = await admin.from("docs").select("coll,path,data").eq("household", hh.id)
         .in("coll", ["events", "tasks", "bills", "mallie", "checkins"]);
       const by = (c: string) => (rows ?? []).filter((r) => r.coll === c).map((r) => ({ id: r.path.split("/").pop(), ...r.data }));
@@ -449,7 +432,7 @@ async function tick() {
           for (const e of events.filter((e) => e.kind === "date" && eventDates(e, T, T).length)) {
             const target = e.time ? Math.max(0, toMin(e.time) - p.date.before) : 15 * 60;
             if (at(target) && await once(key(`date:${e.id}:${u}`))) {
-              sent += await sendTo([u], { title: "Date night tonight ❤️", body: `${e.title || "Date night"}${e.time ? " at " + fmtTime(e.time) : ""}`, url: "./#us", tag: "date" }, ctx);
+              sent += await sendTo([u], { title: "Date night tonight ❤️", body: `${e.title || "Date night"}${e.time ? " at " + fmtTime(e.time) : ""}`, url: "./#us", tag: "date" });
             }
           }
         }
@@ -487,15 +470,7 @@ async function tick() {
             const list = [...set];
             if (!(await once(key(`donewrap:${u}:${who}`)))) continue;
             const body = list.slice(0, 8).join(", ") + (list.length > 8 ? ` +${list.length - 8} more` : "");
-            sent += await sendTo([u], { title: `${first(ms.find((x) => x.user_id === who))}'s day: ${list.length} thing${list.length > 1 ? "s" : ""} done`, body, url: "./#lists", tag: `donewrap-${who}` }, ctx);
-          }
-        }
-        // Quiet hours just ended: send what was held, oldest first
-        if (!inQuiet(p, min)) {
-          const { data: held } = await admin.from("held_alerts").select("id,payload").eq("user_id", u).order("id").limit(10);
-          for (const hRow of held ?? []) {
-            await admin.from("held_alerts").delete().eq("id", hRow.id);
-            sent += await deliver(u, hRow.payload as Payload);
+            sent += await sendTo([u], { title: `${first(ms.find((x) => x.user_id === who))}'s day: ${list.length} thing${list.length > 1 ? "s" : ""} done`, body, url: "./#lists", tag: `donewrap-${who}` });
           }
         }
       }
