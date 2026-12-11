@@ -791,8 +791,11 @@ body.tab-lights{padding-bottom:0}
 #picBg{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;display:none}
 body.pic-home #picBg{display:block}
 body.pic-home{background:transparent;padding-bottom:0}
-/* iOS 26+ blurs the strip under the status bar unless a full-width fixed bar at the very top has a solid color to copy. This thin bar gives it the picture's top color, and is nearly see-through so the picture still shows. */
-body.pic-home::before{height:max(env(safe-area-inset-top,0px),16px);background:var(--pic-edge,#1B1D45);opacity:.12}
+body.pic-home::before{background:transparent}
+/* iOS 26+ blurs the strip under the status bar unless a full-width fixed ELEMENT (a ::before doesn't count) at the very top has a solid background color to copy.
+   This thin bar gives it the picture's top color, and is nearly see-through so the picture still shows. */
+#picEdge{display:none}
+body.pic-home #picEdge{display:block;position:fixed;top:0;left:0;right:0;height:16px;z-index:10;background-color:var(--pic-edge,#1B1D45);opacity:.12}
 body.pic-home .top{position:relative;background:transparent;color:#fff}
 body.pic-home .top .brand-who{color:#fff}
 body.pic-home .top .brand-mark{background:rgba(255,255,255,.92);color:#16201E}
@@ -1388,7 +1391,7 @@ async function picShrink(file){ const url=URL.createObjectURL(file);
     c.width=Math.round(img.naturalWidth*k); c.height=Math.round(img.naturalHeight*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     return await new Promise(res=>c.toBlob(res,'image/jpeg',.85)); } finally{ URL.revokeObjectURL(url); } }
 const PIC_SHADE='linear-gradient(180deg,rgba(0,0,0,.22),rgba(0,0,0,.04) 38%,rgba(0,0,0,.08) 60%,rgba(0,0,0,.42))';
-function picApplyBg(){ let el=document.getElementById('picBg'); if(!el){ el=h('div',{id:'picBg','aria-hidden':'true'}); document.body.prepend(el); }
+function picApplyBg(){ let el=document.getElementById('picBg'); if(!el){ el=h('div',{id:'picBg','aria-hidden':'true'}); document.body.prepend(el); document.body.append(h('div',{id:'picEdge','aria-hidden':'true'})); }
   const k=picBgKey(), photo=k==='photo'&&PIC_URL; el.style.backgroundImage=photo?`${PIC_SHADE},url("${PIC_URL}")`:`${PIC_SHADE},${picGradient(k==='photo'?'sky':k)}`;
   let edge; if(photo) edge=PIC_EDGE||'#1B1D45'; else { const c=k==='sky'||k==='photo'?PIC_SKY[picPart()]:((PIC_BGS.find(b=>b[0]===k)||[])[2]||PIC_SKY.evening); edge=`color-mix(in srgb,color-mix(in srgb,${c[0]} 35%,${c[3]}) 78%,#000)`; }
   document.body.style.setProperty('--pic-edge',edge); }
