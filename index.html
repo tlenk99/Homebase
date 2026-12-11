@@ -780,9 +780,9 @@ body.pic-home .top .brand-mark{background:rgba(255,255,255,.92);color:#16201E}
 body.pic-home .top .icon-btn{background:rgba(20,10,30,.22);border-color:rgba(255,255,255,.35);color:#fff}
 body.pic-home .faces{color:#fff}
 body.pic-home.pic-top .fab{opacity:0;pointer-events:none}
-.pic-hero{min-height:calc(100svh - 150px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;color:#fff;padding:14px 0 18px;text-shadow:0 1px 14px rgba(0,0,0,.28)}
+.pic-hero{min-height:calc(100svh - 150px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;color:#fff;padding:14px 0 18px;text-shadow:0 1px 2px rgba(0,0,0,.22)}
 .pic-date{text-align:center;font-weight:600;font-size:16px;opacity:.95}
-.pic-word{text-align:center;font-family:var(--font-display);font-weight:800;font-size:clamp(64px,22vw,104px);line-height:1;letter-spacing:-.045em;margin:2px 0 4px}
+.pic-word{text-align:center;font-family:var(--font-display);font-weight:700;font-size:clamp(64px,22vw,104px);line-height:1;letter-spacing:-.03em;margin:2px 0 4px}
 .pic-wx{display:flex;justify-content:center;align-items:center;gap:6px;font-size:15px;background:none;border:0;color:#fff;margin:0 auto;padding:4px 8px;text-align:center}
 .pic-wx svg{width:17px;height:17px;flex:none}
 .pic-ppl{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
@@ -1321,10 +1321,10 @@ async function picPhotoGet(){ try{ const d=await picDB(); return await new Promi
 async function picPhotoSet(blob){ const d=await picDB(); await new Promise((res,rej)=>{ const t=d.transaction('kv','readwrite'), st=t.objectStore('kv');
   if(blob) st.put(blob,LSP+'home-photo'); else st.delete(LSP+'home-photo'); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }
 async function picLoadPhoto(){ const b=await picPhotoGet(); if(PIC_URL) URL.revokeObjectURL(PIC_URL); PIC_URL=b?URL.createObjectURL(b):null; picApplyBg(); }
-/** A photo made into a JPEG of at most 1600 pixels, to keep on this phone. */
+/** A photo made into a JPEG of at most 2560 pixels (a full iPhone screen, so it isn't stretched), to keep on this phone. */
 async function picShrink(file){ const url=URL.createObjectURL(file);
   try{ const img=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
-    const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas');
+    const k=Math.min(1,2560/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas');
     c.width=Math.round(img.naturalWidth*k); c.height=Math.round(img.naturalHeight*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     return await new Promise(res=>c.toBlob(res,'image/jpeg',.85)); } finally{ URL.revokeObjectURL(url); } }
 const PIC_SHADE='linear-gradient(180deg,rgba(0,0,0,.22),rgba(0,0,0,.04) 38%,rgba(0,0,0,.08) 60%,rgba(0,0,0,.42))';
@@ -2294,6 +2294,9 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-11',date:'December 11, 2026',title:'A sharper Picture home screen',items:[
+    ['image','The big word and date at the top of the Picture home screen look crisp now; before, a soft shadow made them look blurry.'],
+    ['camera','Background photos are kept at full screen size, so they don\'t look stretched. If you already picked a photo, pick it again to get the sharper version.']]},
   {v:'2026-12-10',date:'December 10, 2026',title:'A new home screen to try',items:[
     ['home','Picture home screen: a full-screen background, the time of day in big letters, who\'s working, 4 round buttons you pick and the next thing to do. Swipe up for everything else.'],
     ['sliders','Pick Classic or Picture in Home & account, Home screen (or the Home screen button at the bottom of Today). It only changes your phone, and Classic stays the same.'],
