@@ -654,6 +654,11 @@ input[type=file]{font-size:14px;max-width:100%}
 .pet-chips button{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 0;font-size:12px;font-weight:600;color:var(--muted)}
 .pet-chips button[aria-pressed="true"]{background:var(--dog);border-color:var(--dog);color:var(--dog-ink)}
 .pet-chips button:disabled{opacity:.5}
+.walk-picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.walk-pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 8px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);font-size:16px}
+.walk-pick .walk-emo{font-size:30px;line-height:1;filter:grayscale(1);opacity:.55;transition:filter .15s,opacity .15s}
+.walk-pick[aria-pressed="true"]{background:var(--dog);border-color:var(--dog);color:var(--dog-ink)}
+.walk-pick[aria-pressed="true"] .walk-emo{filter:none;opacity:1}
 .pet-foot{padding:0 14px 12px;font-size:13px;color:var(--muted)}
 .pet-foot b{color:var(--ink);font-weight:600}
 .pet-foot.warn b{color:var(--warn)}
@@ -1413,7 +1418,8 @@ function picBtn(id){ const T=today();
   if(id==='walk'||id==='feed'){ const kind=id==='walk'?'walk':'fed', part=petNowPart(), r=petRec(petToday(),part,kind), late=!r&&petIsLate(part,kind);
     return {big:id==='walk'?(r?'Walked':'Walk'):(r?'Fed':'Feed'),small:r?shortTime(localTime(r.at)):late?'overdue':PETS.length>1?PET:'not yet',due:!r,
       label:`${PET} ${id==='walk'?'walk':'feeding'}: ${r?'done':'not done'}`,
-      fn:async()=>{ if(r||!S.canWrite||!db){ picJump('mallie'); return; } await petToggle(part,kind); toast(id==='walk'?`Walked ${PET}`:`Fed ${PET}`); }}; }
+      fn:async()=>{ if(!S.canWrite||!db){ picJump('mallie'); return; } if(id==='walk'){ openWalkQuick(part); return; }
+        if(r){ picJump('mallie'); return; } await petToggle(part,kind); toast(`Fed ${PET}`); }}; }
   if(id==='lights') return {big:'Lights',small:'open',fn:()=>go('lights')};
   if(id==='chores'){ const n=S.tasks.filter(t=>t.list!=='grocery'&&!t.done&&isDate(t.due)&&t.due<=T).length, late=S.tasks.some(t=>t.list!=='grocery'&&!t.done&&isDate(t.due)&&t.due<T);
     return {big:n?`${n} to do`:'Chores',small:n?(late?'some late':'today'):'all done',due:late,fn:()=>{ if(!picJump('today')) go('lists'); }}; }
@@ -2467,6 +2473,9 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-12',date:'December 12, 2026',title:'Peed or pooped, right from Walk',items:[
+    'On the Picture home, tapping Walk now opens a small window where you can tick Peed, Pooped, both, or neither, then Log walk.',
+    'Already walked? Tap the button again to add or change it. It shows up in the pet card and history like before.']},
   {v:'2026-12-11d',date:'December 11, 2026',title:'Alerts always come right away',items:[
     'Quiet hours are gone. Alerts are no longer held overnight: everything arrives the moment it happens, so nothing important waits until morning.',
     'You can still turn off any alert you don\'t want in Alerts.']},
@@ -2803,6 +2812,27 @@ async function petMark(part,what){
   if(w) await safe(()=>petWrite(T,{[part]:{walk:{[what]:on}}}));
   else { const act=await logDone('pet',`Walked ${PET} (${PET_PARTS.find(x=>x[0]===part)[1].toLowerCase()})`);
     await safe(()=>petWrite(T,{[part]:{walk:{by:S.me,at:nowIso(),act:act?act.id:'',[what]:true}}})); }
+}
+/** Walk button on the Picture home: a small sheet to say whether the dog peed or pooped (either, both or neither). */
+function openWalkQuick(part){
+  const T=petToday(), r=petRec(T,part,'walk'), pick={pee:!!(r&&r.pee),poop:!!(r&&r.poop)};
+  const chip=(k,l,e)=>{ const b=h('button',{type:'button',class:'walk-pick','aria-pressed':String(pick[k])},h('span',{class:'walk-emo','aria-hidden':'true',text:e}),h('b',{text:l}));
+    b.addEventListener('click',()=>{ pick[k]=!pick[k]; b.setAttribute('aria-pressed',String(pick[k])); }); return b; };
+  const err=h('div',{class:'form-err',role:'alert'});
+  const save=h('button',{class:'btn primary',type:'button'},r?'Save':'Log walk');
+  save.addEventListener('click',async()=>{ save.disabled=true;
+    try{
+      if(r) await petWrite(T,{[part]:{walk:{pee:pick.pee,poop:pick.poop}}});
+      else { const act=await logDone('pet',`Walked ${PET} (${PET_PARTS.find(x=>x[0]===part)[1].toLowerCase()})`);
+        await petWrite(T,{[part]:{walk:{by:S.me,at:nowIso(),act:act?act.id:'',pee:pick.pee,poop:pick.poop}}}); }
+      closeSheet(); const w=[pick.pee?'peed':'',pick.poop?'pooped':''].filter(Boolean).join(' and ');
+      toast(r?'Updated':`Walked ${PET}${w?', '+w:''}`);
+    }catch(e){ err.textContent=errText(e); save.disabled=false; }
+  });
+  shell(r?`${PET}'s walk at ${shortTime(localTime(r.at))}`:`Walked ${PET}`,h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    h('p',{class:'hint',style:'margin:0',text:'Tap what happened. Pick one, both, or neither.'}),
+    h('div',{class:'walk-picks'},chip('pee','Peed','💧'),chip('poop','Pooped','💩')),err),
+    h('div',{class:'sheet-foot'},save));
 }
 function lastPoop(){
   const days=[...S.pet].filter(x=>S.petSel?x.pet===S.petSel:isDate(x.id)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
