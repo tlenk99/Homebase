@@ -2473,6 +2473,9 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-15',date:'December 15, 2026',title:'Morning walk and feed last until 6:30 PM',items:[
+    'The Walk and Feed buttons now count as morning until 6:30 PM, and switch to evening at 6:30 PM. A midday walk or feed no longer shows "not yet" in the afternoon.',
+    'Logging from Siri or a tag follows the same times.']},
   {v:'2026-12-12',date:'December 12, 2026',title:'Peed or pooped, right from Walk',items:[
     'On the Picture home, tapping Walk now opens a small window where you can tick Peed, Pooped, both, or neither, then Log walk.',
     'Already walked? Tap the button again to add or change it. It shows up in the pet card and history like before.']},
@@ -2782,7 +2785,9 @@ const petRec=(d,part,kind)=>{ const x=petDay(d); const r=x&&x[part]&&x[part][kin
 /** The pet's day runs until 4 AM, so a late-night walk counts toward the evening before. */
 const PET_DAY_END=4;
 function petToday(){ return new Date().getHours()<PET_DAY_END?addDays(today(),-1):today(); }
-function petNowPart(){ const hr=new Date().getHours(); return hr<PET_DAY_END||hr>=14?'pm':'am'; }
+// Morning runs until 6:30 PM; evening runs from 6:30 PM until 4 AM.
+const PET_EVE_START=18*60+30;
+function petNowPart(){ const n=new Date(), hr=n.getHours(), m=hr*60+n.getMinutes(); return hr<PET_DAY_END||m>=PET_EVE_START?'pm':'am'; }
 /** Overdue if morning items are missing after 10am, evening items after 7pm (not after midnight: you're probably on the walk). */
 function petIsLate(part,kind){ const hr=new Date().getHours(); if(hr<PET_DAY_END||petRec(petToday(),part,kind)) return false; return part==='am'?hr>=10:hr>=19; }
 /** A time on a pet day: evening times before 4 AM belong to the next calendar day. */

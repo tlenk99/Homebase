@@ -170,8 +170,9 @@ Deno.serve(async (req) => {
   const today = clock.date;
   // The pet's day runs until 4 AM, so a walk after midnight counts toward the evening before.
   const lateNight = clock.min < 4 * 60;
+  // Morning runs until 6:30 PM, evening from 6:30 PM.
   const petDay = lateNight ? addDays(today, -1) : today;
-  const part = lateNight || clock.min >= 14 * 60 ? "pm" : "am", label = part === "am" ? "morning" : "evening";
+  const part = lateNight || clock.min >= 18 * 60 + 30 ? "pm" : "am", label = part === "am" ? "morning" : "evening";
   const now = new Date().toISOString();
   const what = String(p.do ?? "").toLowerCase();
   const truthy = (v: unknown) => v === true || v === "1" || v === "true" || v === "yes";
