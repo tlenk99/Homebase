@@ -1387,6 +1387,28 @@ body.kd-on .toast{z-index:46}
 .kd-nbtns{display:flex;flex-wrap:wrap;gap:10px}
 .kd-nbtn{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#E9E6DA;font:600 16px/1 var(--font-body);cursor:pointer}
 .kd-nbtn svg{width:20px;height:20px}
+/* week as a list */
+.wl{display:flex;flex-direction:column}
+.wl-day{display:flex;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
+.wl-day:first-child{border-top:0}
+.wl-day.today{background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.wl-date{width:44px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:2px 0;color:var(--ink);font:inherit;min-height:44px}
+.wl-date small{font-size:12px;font-weight:600;color:var(--muted)}
+.wl-date b{font-family:var(--font-display,inherit);font-size:21px;line-height:1;width:34px;height:34px;display:grid;place-items:center;border-radius:50%}
+.wl-day.today .wl-date small{color:var(--accent)}.wl-day.today .wl-date b{background:var(--accent);color:var(--accent-ink,#fff)}
+.wl-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding-top:2px}
+.wl-work{display:flex;flex-wrap:wrap;gap:2px 12px}
+.wl-work button{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:3px 0;font:500 13px var(--font-body,inherit);color:var(--muted)}
+.wl-work i{width:9px;height:9px;border-radius:3px;flex:none}
+.wl-ev{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:7px 11px;border:0;border-left:4px solid var(--c);border-radius:10px;background:color-mix(in srgb,var(--c) 15%,var(--surface));color:color-mix(in srgb,var(--c) 70%,var(--ink));font:inherit;text-align:left}
+.wl-ev b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-ev span{font-size:13px;font-weight:600;flex:none}
+.wl-it{display:flex;align-items:center;gap:10px;min-height:36px;background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;font-size:15px}
+.wl-ck{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid var(--c);background:none;display:grid;place-items:center;padding:0;color:#fff}
+.wl-ck.done{background:var(--c)}.wl-ck svg{width:14px;height:14px}
+.wl-tt{flex:1;min-width:0;text-align:left;background:none;border:0;padding:6px 0;font:inherit;color:var(--ink)}.wl-tt.done{color:var(--muted);text-decoration:line-through}
+.wl-bill{width:24px;height:24px;flex:none;border-radius:7px;background:color-mix(in srgb,var(--warn) 16%,var(--surface));color:var(--warn);display:grid;place-items:center;font-weight:700;font-size:13px}
+.wl-free{color:var(--muted);font-size:14px;padding:6px 0}
 /* toast */
 .toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:14px;font-size:14px;font-weight:500;box-shadow:var(--shadow);max-width:calc(100% - 32px);animation:fade .2s ease}
 .toast button{background:none;border:0;color:var(--accent-soft);font-weight:700;padding:2px 0}
@@ -2222,7 +2244,7 @@ function openHomeScreen(){
   paint();
   shell('Home screen look',box,h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
 }
-const LOOK_NEWS='2026-12-18b';
+const LOOK_NEWS='2026-12-18c';
 function maybeLookWelcome(){
   if(lookKey()||document.querySelector('.lw')) return;
   const gate=document.getElementById('auth');
@@ -2526,40 +2548,26 @@ function calWeek(c){
   const items=agenda(start,end).filter(calKeep).filter(calWhoKeep);
   const p0=parse(start), p1=parse(end);
   const label=p0.m===p1.m?`${MON[p0.m-1]} ${p0.d} – ${p1.d}`:`${MON[p0.m-1]} ${p0.d} – ${MON[p1.m-1]} ${p1.d}`;
-  const timed=items.filter(calTimed).map(it=>{ const [st,en]=calSpan(it); return {it,st,en}; });
-  let h0=7,h1=21; for(const x of timed){ h0=Math.min(h0,Math.floor(x.st/60)); h1=Math.max(h1,Math.ceil(x.en/60)); }
-  const HR=52, top=m=>((m-h0*60)/60*HR);
-  const grid=h('div',{class:'wk'});
-  grid.append(h('div'));
-  for(let i=0;i<7;i++){ const d=addDays(start,i), p=parse(d);
-    grid.append(h('button',{type:'button',class:'wk-dow'+(d===T?' today':''),'aria-label':`Open ${fmtDate(d,true)}`,onclick:()=>{ c.sel=d; S.calView='day'; lsSet(LSP+'calview','day'); update(); }},h('small',{text:WD[wday(d)][0]}),h('b',{text:p.d}))); }
-  grid.append(h('div'));
-  for(let i=0;i<7;i++){ const d=addDays(start,i), all=items.filter(it=>it.date===d&&!calTimed(it));
-    const box=h('div',{class:'wk-all'}); all.slice(0,2).forEach(it=>{ const pt=calPaint(it); box.append(h('button',{type:'button',class:'wk-pill '+pt.cls,style:pt.style,title:calTitle(it),onclick:()=>calOpen(it)},calTitle(it))); });
-    if(all.length>2) box.append(h('button',{type:'button',class:'wk-pill k-task',onclick:()=>{ c.sel=d; S.calView='day'; update(); }},`+${all.length-2} more`));
-    grid.append(box); }
-  const hrs=h('div',{class:'wk-hours',style:`height:${(h1-h0)*HR}px`});
-  for(let H=h0+1;H<h1;H++) hrs.append(h('span',{style:`top:${(H-h0)*HR}px`,text:`${H%12||12}${H<12?'a':'p'}`}));
-  grid.append(hrs);
-  const now=new Date(), nowMin=now.getHours()*60+now.getMinutes();
-  for(let i=0;i<7;i++){ const d=addDays(start,i);
-    const col=h('div',{class:'wk-col'+(d===T?' today':''),style:`height:${(h1-h0)*HR}px;--hr:${HR}px;background-position:0 0`});
-    for(const x of calLanes(timed.filter(x=>x.it.date===d))){
-      const w=100/x.of, narrow=x.of>=2, e=x.it.e, ht=Math.max(18,top(x.en)-top(x.st)-2);
-      const who=e&&e.who&&e.who!=='both'&&!SOLO()?e.who:null;
-      const name=who&&isWork(e)?(e.title||'Work'):calTitle(x.it);
-      const kids=[];
-      const badge=who&&(!narrow||ht>=70)?pDot(who,15,'wk-who'):null, pt=calPaint(x.it);
-      if(narrow){ if(badge) kids.push(badge); kids.push(h('span',{class:'wk-t',text:name})); }
-      else kids.push(h('span',{class:'wk-t',style:`-webkit-line-clamp:${Math.max(1,Math.floor((ht-6-(ht>=64?13:0))/12.6))}`},badge||'',name));
-      if(!narrow&&ht>=64) kids.push(h('span',{class:'wk-tm',text:wkRange(x.st,x.en)}));
-      col.append(h('button',{type:'button',class:'wk-ev '+pt.cls+(narrow?' narrow':''),style:`${pt.style}top:${top(x.st)}px;height:${ht}px;left:calc(${x.lane*w}% + 1px);width:calc(${w}% - 2px)`,
-        'aria-label':`${calTitle(x.it)}, ${timeRange(x.it.e)}`,onclick:()=>calOpen(x.it)},kids)); }
-    if(d===T&&nowMin>=h0*60&&nowMin<=h1*60) col.append(h('div',{class:'wk-now',style:`top:${top(nowMin)}px`}));
-    grid.append(col); }
-  calSwipe(grid,c,7);
-  const legend=calLegend();
-  return [calNav(c,7,label),calWhoChips()?h('div',{style:'padding:0 12px 8px'},calWhoChips()):'',grid,legend];
+  const list=h('div',{class:'wl'});
+  const openDay=d=>{ c.sel=d; S.calView='day'; lsSet(LSP+'calview','day'); update(); };
+  for(let i=0;i<7;i++){ const d=addDays(start,i), p=parse(d), mine=items.filter(it=>it.date===d);
+    const work=mine.filter(it=>it.type==='event'&&isWork(it.e)), ev=mine.filter(it=>it.type==='event'&&!isWork(it.e)), rest=mine.filter(it=>it.type!=='event');
+    ev.sort((a,b)=>String(a.e.time||'').localeCompare(String(b.e.time||'')));
+    const right=h('div',{class:'wl-main'});
+    if(work.length) right.append(h('div',{class:'wl-work'},work.map(it=>{ const t=it.e.time?wkRange(...calSpan(it)).replace('\u200b',''):'';
+      return h('button',{type:'button',onclick:()=>calOpen(it),'aria-label':`${calTitle(it)}${it.e.time?', '+timeRange(it.e):''}`},h('i',{style:`background:${calColor(it)}`}),`${calShort(it)}${t?' '+t:''}`); })));
+    for(const it of ev){ const col=calColor(it);
+      right.append(h('button',{type:'button',class:'wl-ev',style:`--c:${col}`,onclick:()=>calOpen(it),'aria-label':`${calTitle(it)}${it.e.time?', '+timeRange(it.e):''}`},
+        h('b',{text:calTitle(it)}),h('span',{text:it.e.time?fmtTime(it.e.time).replace(':00',''):'All day'}))); }
+    for(const it of rest){ const col=calColor(it);
+      if(it.type==='bill') right.append(h('button',{type:'button',class:'wl-it',onclick:()=>calOpen(it)},h('span',{class:'wl-bill',text:'$'}),h('span',{text:`${calTitle(it)} ${money(it.b.amount)}`})));
+      else right.append(h('div',{class:'wl-it'},h('button',{type:'button',class:'wl-ck'+(it.t.done?' done':''),style:`--c:${col}`,'aria-label':`${it.t.done?'Undo':'Done'}: ${calTitle(it)}`,onclick:()=>toggleTask(it.t)},it.t.done?icon('check'):''),
+        h('button',{type:'button',class:'wl-tt'+(it.t.done?' done':''),onclick:()=>calOpen(it),text:calTitle(it)}))); }
+    if(!mine.length) right.append(h('span',{class:'wl-free',text:'Free'}));
+    list.append(h('div',{class:'wl-day'+(d===T?' today':'')},
+      h('button',{type:'button',class:'wl-date','aria-label':`Open ${fmtDate(d,true)}`,onclick:()=>openDay(d)},h('small',{text:WD[wday(d)].slice(0,3).toUpperCase()}),h('b',{text:p.d})),right)); }
+  calSwipe(list,c,7);
+  return [calNav(c,7,label),list,calLegend()];
 }
 /** Day view: one column per person (up to 3), an hour grid, things for both across every column in gray. */
 function calDay(c){
@@ -2617,7 +2625,9 @@ V.calendar={
     const setF=f=>{ S.calFilter=f; lsSet(LSP+'calfilter',f); update(); }, setV=v=>{ S.calView=v; lsSet(LSP+'calview',v); update(); };
     const show=h('select',{class:'cal-show','aria-label':'Show'},CAL_FILTERS.filter(([k])=>k==='bills'?featOn('bills'):k==='tasks'?featOn('lists'):true).map(([k,l])=>{
       const o=h('option',{value:k,text:k==='all'?'Show all':l+' only'}); if(S.calFilter===k) o.selected=true; return o; }));
-    show.onchange=()=>setF(show.value);
+    if(!SOLO()&&S.calView!=='day'){ const g=h('optgroup',{label:'Whose'}); for(const [k,l] of [['all','Everyone'],...personOpts().map(([id,n])=>[id,id===S.me?'Just mine':`Just ${n}'s`])]){
+        const o=h('option',{value:'who:'+k,text:l}); if(S.calWho===k&&k!=='all') o.selected=true; g.append(o); } show.append(g); }
+    show.onchange=()=>{ const v=show.value; if(v.startsWith('who:')){ S.calWho=v.slice(4); lsSet(LSP+'calwho',S.calWho); update(); } else setF(v); };
     this.ctl.replaceChildren(h('div',{class:'cal-bar'},
       h('div',{class:'seg',role:'group','aria-label':'Calendar view'},[['day','Day'],['week','Week'],['month','Month'],['list','List']].map(([k,l])=>h('button',{'aria-pressed':String(S.calView===k),onclick:()=>setV(k)},l))),
       show));
@@ -2630,7 +2640,7 @@ V.calendar={
       return;
     }
     if(S.calView==='list'){
-      const items=agenda(T,addDays(T,S.calListDays)).filter(calKeep);
+      const items=agenda(T,addDays(T,S.calListDays)).filter(calKeep).filter(calWhoKeep);
       const card=h('div',{class:'card'}); let last='';
       for(const it of items){ if(it.date!==last){ last=it.date; card.append(h('div',{class:'group-label',text:rel(it.date)+(dn(it.date)-dn(T)>=2?' · '+MON[parse(it.date).m-1]+' '+parse(it.date).d:'')})); } card.append(itemRow(it)); }
       if(!items.length) card.append(h('div',{class:'empty'},h('strong',{text:'Nothing coming up.'}),`Nothing in the next ${S.calListDays} days${S.calFilter==='all'?'':' for this filter'}.`));
@@ -2642,7 +2652,7 @@ V.calendar={
     this.card.className='card';
     const first=ymd(c.y,c.m,1), off=wday(first), n=dim(c.y,c.m);
     const start=addDays(first,-off), cells=Math.ceil((off+n)/7)*7, end=addDays(start,cells-1);
-    const items=agenda(start,end).filter(calKeep), byDate={};
+    const items=agenda(start,end).filter(calKeep).filter(calWhoKeep), byDate={};
     for(const it of items)(byDate[it.date]=byDate[it.date]||[]).push(it);
     const shift=k=>{let m=c.m+k,y=c.y;if(m<1){m=12;y--;}if(m>12){m=1;y++;}c.y=y;c.m=m;update();};
     const head=h('div',{class:'cal-head'},
@@ -2663,7 +2673,7 @@ V.calendar={
     }
     const legend=calLegend();
     this.card.replaceChildren(head,grid,legend);
-    const sel=agenda(c.sel,c.sel).filter(calKeep);
+    const sel=agenda(c.sel,c.sel).filter(calKeep).filter(calWhoKeep);
     const openDay=()=>{ S.calView='day'; lsSet(LSP+'calview','day'); update(); window.scrollTo(0,0); };
     this.day.replaceChildren(section(fmtDate(c.sel,true),
       h('div',null,sel.length?h('div',{class:'card'},sel.map(calRow)):emptyCard('Nothing on this day.',S.canWrite?'Tap + to add a plan for this day.':''),
@@ -3526,6 +3536,10 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-18c',date:'December 18, 2026',title:'A cleaner week calendar',items:[
+    'Week now shows each day as a row, so you can read every name. Work shows as a small line instead of a big block.',
+    'Tap the circle to tick off a to-do right there, or tap a date to open that day.',
+    'To see just one person\'s things, pick it in the Show menu next to Day, Week, Month and List.']},
   {v:'2026-12-18b',date:'December 18, 2026',title:'Today only shows things once',items:[
     'The pet and today\'s tasks now show only at the top of Today, not again further down.',
     'The pet card up top is bigger, with big Walk and Feed buttons and Peed and Pooped buttons right there. It also shows the last poop.',
