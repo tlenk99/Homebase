@@ -997,6 +997,21 @@ body.lk-dark .gl-pet-ic{background:rgba(255,255,255,.16);color:#FFD08A}
 .gl-btn.p{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
 body.lk-bold:not(.lk-night) .gl-btn.p{background:#F2B53C;border-color:#F2B53C;color:#1B1B1B}
 body.lk-poster .gl-btn{border-radius:0}
+.gl-pet{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:14px}
+.gl-pet-top{display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;width:100%}
+.gl-pet-top>svg{width:18px;height:18px;opacity:.5;flex:none}
+.gl-pet .gl-pet-ic{width:52px;height:52px;border-radius:16px}
+.gl-pet .gl-pet-t b{font-size:17px}.gl-pet .gl-pet-t small{display:block}
+.gl-pet-row{display:flex;gap:10px}.gl-pet-row>*{flex:1 1 0;min-width:0}
+.gl-pbtn{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 14px;border-radius:16px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:left}
+.gl-pbtn svg{width:24px;height:24px;flex:none}.gl-pbtn b{display:block;font-size:17px}.gl-pbtn small{display:block;font-size:12.5px;color:var(--muted)}
+.gl-pbtn.due{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}.gl-pbtn.due small{color:inherit;opacity:.85}
+body.lk-bold:not(.lk-night) .gl-pbtn.due{background:#F2B53C;border-color:#F2B53C;color:#1B1B1B}
+body.lk-poster .gl-pbtn,body.lk-poster .gl-pp{border-radius:0}
+.gl-pp{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:16px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:600 16px var(--font-body)}
+.gl-pp-e{font-size:24px;line-height:1}
+.gl-pp[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:var(--accent)}
+.gl-pp:disabled{opacity:.6}
 .gl-next{padding:2px 14px}
 .gl-nx{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;font:inherit;color:inherit;text-align:left}
 .gl-nx:first-child{border-top:0}
@@ -2146,16 +2161,23 @@ function glCol(id,solo){
 }
 function glPet(){
   if(!HAS_PET) return null;
-  const f=picBtn('feed'), w=PET_DOG?picBtn('walk'):null;
+  const f=picBtn('feed'), w=PET_DOG?picBtn('walk'):null, part=petNowPart(), r=PET_DOG?petRec(petToday(),part,'walk'):null, can=S.canWrite&&!!db&&!!S.me;
   const bit=(b,done,todo)=>b.due?`${todo} ${b.small}`:`${done} ${b.small}`;
   const ph=petPhotoSrc&&petPhotoSrc(); const av=h('span',{class:'gl-pet-ic'}); if(ph){ const i=h('img',{alt:''}); i.src=ph; av.append(i); } else av.append(icon('paw'));
-  return h('div',{class:'gl-card gl-pet'},av,h('span',{class:'gl-pet-t'},h('b',{text:PET[0].toUpperCase()+PET.slice(1)}),h('small',{text:[w?bit(w,'Walked','Walk:'):null,bit(f,'Fed','Feed:')].filter(Boolean).join(' · ')})),
-    h('button',{type:'button',class:'gl-btn'+(w?'':' p'),onclick:f.fn},f.due?'Feed':'Fed'),
-    w?h('button',{type:'button',class:'gl-btn p',onclick:w.fn},w.due?'Walk':'Walked'):null);
+  const lp=PET_DOG&&lastPoop(); let poopTxt='';
+  if(lp){ const ld=localDay(lp.at); poopTxt=`Last poop ${ld===today()?'today':dn(today())-dn(ld)===1?'yesterday':fmtDate(ld)} ${fmtTime(localTime(lp.at))}`; }
+  const big=(b,ic)=>h('button',{type:'button',class:'gl-pbtn'+(b.due?' due':' done'),'aria-label':b.label,onclick:b.fn},icon(ic),h('span',null,h('b',{text:b.big}),h('small',{text:b.small})));
+  const mark=(k,l,e)=>h('button',{type:'button',class:'gl-pp','aria-pressed':String(!!(r&&r[k])),disabled:!can,'aria-label':`${l} on this walk`,
+    onclick:async()=>{ await petMark(part,k); }},h('span',{class:'gl-pp-e','aria-hidden':'true',text:e}),h('b',{text:l}));
+  return h('div',{class:'gl-card gl-pet'},
+    h('button',{type:'button',class:'gl-pet-top',onclick:openPetHistory,'aria-label':`${PET}'s history`},av,h('span',{class:'gl-pet-t'},h('b',{text:PET[0].toUpperCase()+PET.slice(1)}),
+      h('small',{text:[w?bit(w,'Walked','Walk:'):null,bit(f,'Fed','Feed:')].filter(Boolean).join(' · ')}),poopTxt?h('small',{text:poopTxt}):null),icon('right')),
+    h('div',{class:'gl-pet-row'},w?big(w,'paw'):null,big(f,'bowl')),
+    w?h('div',{class:'gl-pet-row'},mark('pee','Peed','💧'),mark('poop','Pooped','💩')):null);
 }
 function glNext(){
   const T=today(), out=[], nx=picNext();
-  if(nx.t!=='All clear today') out.push(h('button',{type:'button',class:'gl-nx',onclick:nx.fn||(()=>{})},icon(nx.ic),h('span',null,h('b',{text:nx.t}),h('small',{class:nx.late?'late':'',text:nx.s})),icon('right')));
+  if(nx.t!=='All clear today'&&nx.ic!=='swap'&&nx.ic!=='check') out.push(h('button',{type:'button',class:'gl-nx',onclick:nx.fn||(()=>{})},icon(nx.ic),h('span',null,h('b',{text:nx.t}),h('small',{class:nx.late?'late':'',text:nx.s})),icon('right')));
   for(const it of agenda(addDays(T,1),addDays(T,30),{noWork:true})){ if(out.length>=2) break; if(it.type!=='event') continue;
     const dd=dn(it.date)-dn(T);
     out.push(h('button',{type:'button',class:'gl-nx',onclick:()=>openEvent(it.e)},icon(isBigDay(it.e)?'cake':it.e.kind==='date'?'heart':'cal'),
@@ -2172,7 +2194,7 @@ function glPaint(box){
     h('div',{class:'gl-head'},h('div',{class:'gl-date'},h('span',{text:date}),wx?h('button',{type:'button',onclick:openWeather},icon(S.wx.icon||'sun'),wx):null),h('h1',{class:'gl-hi',text:hi})),
     glStrip(ids),
     h('div',{class:'gl-cols'+(solo?' solo':'')},ids.length?ids.map(id=>glCol(id,solo)):[glCol(S.me||'',true)]),
-    glPet(), k==='poster'?null:glNext(),
+    ...tradeCards(), glPet(), k==='poster'?null:glNext(), dinnerLine(T),
     h('button',{type:'button',class:'gl-down',onclick:()=>{ const nx=box.nextElementSibling; if(nx) nx.scrollIntoView({behavior:'smooth',block:'start'}); }},icon('down'),'Notes, the week and more below')].filter(Boolean));
 }
 /* The look picker: the first-open welcome (must pick one) and the Home screen look sheet. */
@@ -2200,7 +2222,7 @@ function openHomeScreen(){
   paint();
   shell('Home screen look',box,h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
 }
-const LOOK_NEWS='2026-12-18';
+const LOOK_NEWS='2026-12-18b';
 function maybeLookWelcome(){
   if(lookKey()||document.querySelector('.lw')) return;
   const gate=document.getElementById('auth');
@@ -2247,13 +2269,16 @@ function lookTips(){
   else if(r.top-th-20>60){ tip.style.bottom=(innerHeight-r.top+14)+'px'; }
   else { tip.style.top='calc(70px + env(safe-area-inset-top,0px))'; tip.style.bottom='auto'; tip.classList.add('tip-noarrow'); }
 }
+function dinnerLine(T){ const din=featOn('lists')?dinnerOn(T):null; if(!din) return null;
+  return h('button',{class:'p7-tonight',type:'button',onclick:()=>{ S.listTab='todo'; S.listDinners=true; S.mealWeek=0; go('lists'); }},icon(din.icon),
+    h('span',{text:`Dinner tonight: ${din.name}${din.cook&&!SOLO()&&S.profiles[din.cook]?' · '+(din.cook===S.me?'you cook':firstName(din.cook)+' cooks'):''}`})); }
 V.today={
   mount(root){
     const L=todayLayout(), LK=lookKey(); this.key=JSON.stringify(L)+picOn()+LK; this.box={}; this.pic=null; this.gl=null;
     if(LK){ this.gl=h('section',{class:'gl','aria-label':'Today at a glance'}); root.append(this.gl); setTimeout(lookTips,1400); }
     if(picOn()){ this.pic=h('section',{class:'pic-hero'}); const rest=h('div',{class:'pic-rest'},h('div',{class:'pic-grab'})); root.append(this.pic,rest); root=rest; }   // Picture: the usual sections sit under it
     this.gs=h('div'); this.asks=h('div'); this.wk=h('div'); root.append(this.asks,this.gs);
-    for(const id of L.order){ if(L.hidden.includes(id)||((this.pic||this.gl)&&id==='summary')) continue; const el=h('div',{'data-sec':id}); this.box[id]=el; root.append(el); }
+    for(const id of L.order){ if(L.hidden.includes(id)||((this.pic||this.gl)&&id==='summary')||(this.gl&&(id==='mallie'||id==='today'))) continue; const el=h('div',{'data-sec':id}); this.box[id]=el; root.append(el); }
     if(this.box.summary) this.box.summary.after(this.wk); else this.gs.after(this.wk);   // the Sunday card sits under the greeting
     const hr=new Date().getHours(); this.greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
     if(this.box.summary){ this.h1=h('h1',{text:this.greet}); this.lines=h('div',{class:'hero-lines'});
@@ -2271,7 +2296,7 @@ V.today={
     if(this.pic) picPaint(this.pic);
     if(this.gl){ lookApply(); glPaint(this.gl); }
     if(this.gs) this.gs.replaceChildren(...[getStartedCard()].filter(Boolean));
-    if(this.asks) this.asks.replaceChildren(...tradeCards());
+    if(this.asks) this.asks.replaceChildren(...(this.gl?[]:tradeCards()));   // with a look, asks sit in the top part
     if(this.wk) this.wk.replaceChildren(...[weekCard()].filter(Boolean));
     const lateTasks=featOn('lists')?S.tasks.filter(t=>t.list!=='grocery'&&!t.done&&isDate(t.due)&&t.due<T):[];
     const lateBills=featOn('bills')?S.bills.filter(b=>isDate(b.due)&&b.due<T):[];
@@ -2300,9 +2325,7 @@ V.today={
         if(todays.length){ if(lateTasks.length||lateBills.length) card.append(h('div',{class:'group-label',text:'Due today'})); card.append(...todays.map(itemRow)); }
         B.today.replaceChildren(section('Today',card));
       } else B.today.replaceChildren(section('Today',emptyCard('All clear today.','Nothing late and nothing due. Add something with the + button.')));
-      const din=featOn('lists')?dinnerOn(T):null;
-      if(din) B.today.append(h('button',{class:'p7-tonight',type:'button',onclick:()=>{ S.listTab='todo'; S.listDinners=true; S.mealWeek=0; go('lists'); }},icon(din.icon),
-        h('span',{text:`Dinner tonight: ${din.name}${din.cook&&!SOLO()&&S.profiles[din.cook]?' · '+(din.cook===S.me?'you cook':firstName(din.cook)+' cooks'):''}`})));
+      const dl=dinnerLine(T); if(dl) B.today.append(dl);
     }
     if(B.notes){
       const recent=[...S.notes].sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,3).reverse();
@@ -3503,6 +3526,10 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-18b',date:'December 18, 2026',title:'Today only shows things once',items:[
+    'The pet and today\'s tasks now show only at the top of Today, not again further down.',
+    'The pet card up top is bigger, with big Walk and Feed buttons and Peed and Pooped buttons right there. It also shows the last poop.',
+    'Asks from your partner and tonight\'s dinner sit up top too.']},
   {v:'2026-12-18',date:'December 18, 2026',title:'A new look for all of Homebase',items:[
     'Pick your look: 9 home screen styles, from Sky to Garden to Big and clear. Change it any time with Home screen look at the bottom of Today. Light looks turn darker after 10 PM.',
     'Today fits on one screen: the rest of your day on one line, a column for each of you, and the pet buttons.',
