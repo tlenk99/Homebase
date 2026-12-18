@@ -903,7 +903,7 @@ body.lk-dark .top{color:#fff}
 body.lk-dark .top .brand-who{color:#fff}
 body.lk-dark .top .brand-mark{background:rgba(255,255,255,.92);color:#16201E}
 body.lk-dark .top .icon-btn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.25);color:#fff}
-/* each look sets the app's own color names inside Today, so every card and row follows it */
+/* each look sets the app's own color names on every tab, so every card and row follows it */
 body.lk #main{--gl-r:20px;--gl-font:var(--font-display);--gl-w:700;--gl-size:32px;--gl-solid:0}
 body.lk-dark #main{--surface:rgba(255,255,255,.14);--surface-2:rgba(255,255,255,.1);--line:rgba(255,255,255,.16);--ink:#fff;--muted:rgba(255,255,255,.76);
   --accent:#7FE3D2;--accent-ink:#0B1414;--accent-soft:rgba(127,227,210,.18);--bg:transparent;--gl-card-b:1px solid rgba(255,255,255,.2)}
@@ -922,6 +922,16 @@ body.lk-glass:not(.lk-night) #main{--surface:rgba(255,255,255,.5);--surface-2:rg
 body.lk-glass .gl-card{-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
 body.lk-big #main{zoom:1.14;--gl-font:var(--font-body);--gl-w:800;--gl-size:34px}
 body.lk-big:not(.lk-night) #main{--surface:#F3F3F3;--surface-2:#E6E6E6;--line:#BDBDBD;--ink:#000;--muted:#2E2E2E;--accent:#00594F;--gl-card-b:2px solid #000;--gl-r:16px}
+/* every tab follows the look */
+body.lk #main{color:var(--ink)}
+body.lk-dark #main{--bad:#FF9E92;--warn:#FFC46B}
+body.lk-dark #main select{color:#fff;background-color:rgba(0,0,0,.22);border-color:rgba(255,255,255,.3)}
+body.lk-dark #main select option,body.lk-dark #main select optgroup{color:#16201E;background:#fff}
+body.lk-dark #main .seg{background:rgba(0,0,0,.22)}
+body.lk-dark #main .seg button{color:rgba(255,255,255,.8)}
+body.lk-dark #main .seg button[aria-pressed="true"]{background:rgba(255,255,255,.22);color:#fff}
+body.lk-dark #main .alert-card{background:color-mix(in srgb,#FF7D71 22%,rgba(0,0,0,.25));border-color:rgba(255,158,146,.45)}
+body.lk-big .cal-bar{flex-wrap:wrap}body.lk-big .cal-bar .seg{flex-basis:100%}body.lk-big .cal-bar select{flex:1}
 /* cards under the home screen follow the look too */
 body.lk #main .card{background:var(--surface);color:var(--ink);border:var(--gl-card-b,0);box-shadow:none}
 body.lk-dark #main .card{box-shadow:0 8px 24px rgba(0,0,0,.14)}
@@ -2130,7 +2140,7 @@ function lookBg(k){
   return '#fff';   // poster, big
 }
 function lookApply(){
-  const k=S.tab==='today'?lookKey():'', B=document.body;
+  const k=lookKey(), B=document.body;   // the look covers every tab
   [...B.classList].filter(c=>c==='lk'||c.startsWith('lk-')).forEach(c=>B.classList.remove(c));
   if(!k) return false;
   const night=lookNight()&&!lookIsDark(k), dark=lookIsDark(k)||night;
@@ -2244,7 +2254,7 @@ function openHomeScreen(){
   paint();
   shell('Home screen look',box,h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
 }
-const LOOK_NEWS='2026-12-18c';
+const LOOK_NEWS='2026-12-18d';
 function maybeLookWelcome(){
   if(lookKey()||document.querySelector('.lw')) return;
   const gate=document.getElementById('auth');
@@ -3536,6 +3546,9 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-18d',date:'December 18, 2026',title:'Your look on every page',items:[
+    'The look you picked now covers every tab: Calendar, Lists, Bills, Lights and Us, not just Today.',
+    'Light looks still turn darker after 10 PM, on every tab.']},
   {v:'2026-12-18c',date:'December 18, 2026',title:'A cleaner week calendar',items:[
     'Week now shows each day as a row, so you can read every name. Work shows as a small line instead of a big block.',
     'Tap the circle to tick off a to-do right there, or tap a date to open that day.',
