@@ -924,7 +924,10 @@ body.lk-big #main{zoom:1.14;--gl-font:var(--font-body);--gl-w:800;--gl-size:34px
 body.lk-big:not(.lk-night) #main{--surface:#F3F3F3;--surface-2:#E6E6E6;--line:#BDBDBD;--ink:#000;--muted:#2E2E2E;--accent:#00594F;--gl-card-b:2px solid #000;--gl-r:16px}
 /* every tab follows the look */
 body.lk #main{color:var(--ink)}
-body.lk-dark #main{--bad:#FF9E92;--warn:#FFC46B}
+body.lk-dark #main{--bad:#FF9E92;--warn:#FFC46B;--heart:#FFA3B8;--work:#B4C0FF;--dog:#FFD08A;
+  --warn-soft:rgba(98,60,0,.5);--heart-soft:rgba(128,30,66,.5);--bad-soft:rgba(124,26,22,.48);--work-soft:rgba(147,164,242,.2);--dog-soft:rgba(255,208,138,.16)}
+/* people's colors in the month are mixed with white on dark looks, or they vanish into the background */
+body.lk-dark #main .cm-pill{color:color-mix(in srgb,var(--c) 38%,#fff);background:color-mix(in srgb,var(--c) 38%,rgba(255,255,255,.08))}
 body.lk-dark #main select{color:#fff;background-color:rgba(0,0,0,.22);border-color:rgba(255,255,255,.3)}
 body.lk-dark #main select option,body.lk-dark #main select optgroup{color:#16201E;background:#fff}
 body.lk-dark #main .seg{background:rgba(0,0,0,.22)}
@@ -2254,7 +2257,7 @@ function openHomeScreen(){
   paint();
   shell('Home screen look',box,h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
 }
-const LOOK_NEWS='2026-12-18d';
+const LOOK_NEWS='2026-12-21';
 function maybeLookWelcome(){
   if(lookKey()||document.querySelector('.lw')) return;
   const gate=document.getElementById('auth');
@@ -3546,6 +3549,9 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-21',date:'December 21, 2026',title:'Easier to read on dark looks',items:[
+    'On dark looks, the date night card and the free trial reminder had white words on a pale card. Now you can read them.',
+    'Work and plans in the Month calendar are brighter too.']},
   {v:'2026-12-18d',date:'December 18, 2026',title:'Your look on every page',items:[
     'The look you picked now covers every tab: Calendar, Lists, Bills, Lights and Us, not just Today.',
     'Light looks still turn darker after 10 PM, on every tab.']},
