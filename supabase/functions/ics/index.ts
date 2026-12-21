@@ -80,7 +80,7 @@ function rrule(rep: string) {
   return ({ daily: "FREQ=DAILY", weekly: "FREQ=WEEKLY", biweekly: "FREQ=WEEKLY;INTERVAL=2", monthly: "FREQ=MONTHLY",
     quarterly: "FREQ=MONTHLY;INTERVAL=3", yearly: "FREQ=YEARLY" } as Record<string, string>)[rep] ?? "";
 }
-function vevent(uid: string, title: string, date: string, opts: { time?: string; end?: string; mins?: number; rule?: string; until?: string; ex?: string[]; notes?: string; alarm?: number } = {}) {
+function vevent(uid: string, title: string, date: string, opts: { time?: string; end?: string; mins?: number; rule?: string; until?: string; ex?: string[]; notes?: string; alarm?: number; place?: string } = {}) {
   const L = ["BEGIN:VEVENT", `UID:${uid}`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`, `SUMMARY:${esc(title)}`];
   if (opts.time) {
     L.push(`DTSTART:${dt(date, opts.time)}`);
@@ -93,6 +93,7 @@ function vevent(uid: string, title: string, date: string, opts: { time?: string;
   }
   if (opts.rule) L.push(`RRULE:${opts.rule}${opts.until ? `;UNTIL=${dt(opts.until)}${opts.time ? "T235959" : ""}` : ""}`);
   for (const x of opts.ex ?? []) L.push(opts.time ? `EXDATE:${dt(x, opts.time)}` : `EXDATE;VALUE=DATE:${dt(x)}`);
+  if (opts.place) L.push(`LOCATION:${esc(opts.place)}`);
   if (opts.notes) L.push(`DESCRIPTION:${esc(opts.notes)}`);
   if (opts.alarm != null) L.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(title)}`, `TRIGGER:-PT${opts.alarm}M`, "END:VALARM");
   L.push("END:VEVENT");
@@ -126,7 +127,7 @@ Deno.serve(async (req) => {
       } else {
         const big = d.kind === "birthday" || d.kind === "anniversary";
         const title = (d.kind === "date" ? "❤️ " : big ? "🎉 " : "") + (d.title || "Event");
-        out.push(vevent(uid, title, d.date, { time: big ? undefined : d.time || undefined, mins: d.kind === "date" ? 150 : 60,
+        out.push(vevent(uid, title, d.date, { time: big ? undefined : d.time || undefined, end: big || !d.time ? undefined : d.end || undefined, place: d.place || undefined, mins: d.kind === "date" ? 150 : 60,
           rule: rrule(d.repeat || "none") || undefined, until: d.until || undefined, ex: d.skip, notes: d.notes, alarm: big ? undefined : (d.time ? 60 : undefined) }));
       }
     }

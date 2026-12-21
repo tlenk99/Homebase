@@ -436,6 +436,18 @@ async function tick() {
             }
           }
         }
+        // A plan with its own reminder: 30 minutes to 1 day before, to whoever it is for
+        for (const e of events) {
+          const left = Number(e.remind);
+          if (e.kind !== "event" || !e.time || !(left > 0 && left <= 1440) || !mine(e.who)) continue;
+          for (const day of [T, addDays(T, 1)]) {
+            const target = toMin(e.time) + (day === T ? 0 : 1440) - left;
+            if (target < 0 || target >= 1440 || !at(target) || !eventDates(e, day, day).length) continue;
+            if (await once(key(`plan:${e.id}:${u}`))) {
+              sent += await deliver(u, { title: String(e.title || "Plan").slice(0, 120), body: `${day === T ? "Today" : "Tomorrow"} at ${fmtTime(e.time)}${e.place ? " · " + String(e.place).slice(0, 80) : ""}`, url: "./#calendar", tag: `plan-${e.id}` });
+            }
+          }
+        }
         // Monday check-in at this person's time, until they answer
         if (p.checkin.on && !hh.solo && wday(T) === 1 && at(p.checkin.time)) {
           const w = weekOf(T);
