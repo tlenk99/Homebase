@@ -190,6 +190,17 @@ button{cursor:pointer}
 .rt-say{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--accent-soft);font-size:14px}
 .rt-say{display:block;background:none;padding:2px 2px 0;color:var(--muted)}.rt-say summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;color:var(--accent);list-style:none}.rt-say summary::-webkit-details-marker{display:none}
 .rt-say svg{width:16px;height:16px;flex:none;color:var(--accent)}.rt-say>span{display:block;margin-top:6px;color:var(--ink)}
+.lt .rt-grid{display:flex;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}.lt .rt{flex:none;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-content:center;column-gap:9px;row-gap:0;min-height:58px;max-width:230px;padding:8px 16px 8px 13px;text-align:left;display:grid;grid-template-columns:auto auto}.lt .rt svg{grid-row:1/3;align-self:center;width:24px;height:24px}.lt .rt b{align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lt .rt small{align-self:start}.lt .rt .tag{display:none}
+.lt-tiles{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.lt-cell{position:relative;grid-column:span 3}.lt-cell.wide{grid-column:1/-1}
+.lt-tile{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:76px;padding:12px 44px 12px 16px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;overflow:hidden;cursor:pointer;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.lt-cell.wide .lt-tile{min-height:88px;box-shadow:0 0 26px color-mix(in srgb,var(--f) 32%,transparent)}
+.lt-tile svg{width:24px;height:24px;flex:none}.lt-tile>span:not(.lt-num):not(.lt-over),.lt-over>span:not(.lt-num){flex:1;min-width:0}
+.lt-tile b{display:block;font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lt-cell:not(.wide) .lt-tile{padding-left:13px;gap:9px}.lt-cell:not(.wide) .lt-tile b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px}.lt-tile small{font-size:13px;opacity:.8}.lt-num{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.lt-tile:not(.on)>svg{color:var(--muted)}.lt-tile.away{opacity:.6}
+.lt-over{position:absolute;inset:0;display:flex;align-items:center;gap:12px;padding:12px 44px 12px 16px;background:linear-gradient(90deg,var(--f),color-mix(in srgb,var(--f) 78%,#fff));color:var(--fi);clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.lt-more{position:absolute;right:0;top:0;bottom:0;width:44px;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.lt-more i{width:4px;height:4px;border-radius:50%;background:currentColor}.lt-cell.wide .lt-more{color:var(--ink)}
+.lt-tiles .lt-buttons{grid-column:1/-1;border:0;padding:2px 0}
+.lo{display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:12px}.lo-dim{position:relative;width:136px;height:min(290px,34vh);border-radius:46px;overflow:hidden;background:var(--surface-2);touch-action:none;cursor:ns-resize;box-shadow:0 0 46px color-mix(in srgb,var(--f) 40%,transparent)}.lo-dim>i{position:absolute;left:0;right:0;bottom:0;height:var(--p);background:linear-gradient(color-mix(in srgb,var(--f) 68%,#fff),var(--f))}.lo-dim>span{position:absolute;left:0;right:0;bottom:20px;display:grid;place-items:center}.lo-dim svg{width:34px;height:34px}.lo-num{font-family:var(--font-display);font-size:32px;line-height:1}.lo .lt-range{max-width:320px}
 .lt-bright{display:flex;align-items:center;gap:10px}.lt-bright .lt-range{flex:1;min-width:0}
 .lt-cbtn{gap:7px;flex:none}.lt-cdot{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);flex:none}
 .lc-h{display:block;margin:4px 0 10px}.lc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;margin-bottom:16px}
@@ -619,6 +630,15 @@ input[type=file]{font-size:14px;max-width:100%}
 .tally{padding:16px;display:flex;flex-direction:column;gap:12px}
 .tally-top{display:flex;justify-content:space-between;gap:10px;font-weight:600;flex-wrap:wrap}
 /* memories */
+.us-hero{position:relative;height:min(330px,42vh);border-radius:26px;overflow:hidden;background:linear-gradient(150deg,var(--hero-a),var(--hero-b));color:#fff;margin-top:8px}.us-hero.none{height:auto;min-height:190px;display:flex}
+.us-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.us-pic{position:absolute;inset:0;background:none;border:0}
+.us-cap{position:absolute;left:0;right:0;bottom:0;padding:70px 20px 18px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:15px;font-weight:500;background:linear-gradient(transparent,rgba(10,8,22,.74));pointer-events:none}.us-cap button{pointer-events:auto}.us-hero.none .us-cap{background:none}
+.us-days{font-family:var(--gl-font,var(--font-display));font-size:42px;line-height:1.05;letter-spacing:-.02em}.us-add{border:0;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font:600 14px var(--font-body);padding:10px 14px;min-height:44px;margin-top:6px}
+.us-seg{margin:12px 0 0}.us-seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px}.us-seg svg{width:15px;height:15px}
+.us-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.us-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;min-width:0}.us-card>b{font-size:18px;line-height:1.2;overflow-wrap:anywhere}.us-card small,.us-card>span{font-size:13px;color:var(--muted)}.us-card .us-go{margin-top:auto;color:var(--accent);font-weight:650;font-size:14px}
+.us-note{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px}.us-nt{flex:1;min-width:0;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left}.us-nt b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;line-height:1.3}.us-like{width:44px;height:44px;flex:none;border:0;background:none;color:var(--heart);display:grid;place-items:center}
+.us-date{background:var(--heart-soft)}.us-card .us-blur{filter:blur(5px);font-weight:600;font-size:16px;line-height:1.25;color:var(--ink);-webkit-user-select:none;user-select:none}
+.us-notes,.us-check{scroll-margin-top:76px}
 .photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ph{position:relative;aspect-ratio:1;max-width:100%;border-radius:14px;overflow:hidden;border:0;padding:0;background:var(--surface-2);display:block}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -934,7 +954,7 @@ body.lk-dark #main .seg{background:rgba(0,0,0,.22)}
 body.lk-dark #main .seg button{color:rgba(255,255,255,.8)}
 body.lk-dark #main .seg button[aria-pressed="true"]{background:rgba(255,255,255,.22);color:#fff}
 body.lk-dark #main .alert-card{background:color-mix(in srgb,#FF7D71 22%,rgba(0,0,0,.25));border-color:rgba(255,158,146,.45)}
-body.lk-big .cal-bar{flex-wrap:wrap}body.lk-big .cal-bar .seg{flex-basis:100%}body.lk-big .cal-bar select{flex:1}
+body.lk-big .cal-bar .seg button{font-size:13px}
 /* cards under the home screen follow the look too */
 body.lk #main .card{background:var(--surface);color:var(--ink);border:var(--gl-card-b,0);box-shadow:none}
 body.lk-dark #main .card{box-shadow:0 8px 24px rgba(0,0,0,.14)}
@@ -1077,6 +1097,22 @@ select.cal-show{width:auto;flex:none;min-height:44px;padding:6px 28px 6px 12px;f
 .day.cm-day.sel .num{color:var(--accent);font-weight:700}
 .day.cm-day.sel.today .num{background:var(--accent);color:var(--accent-ink)}
 .cm-pill{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:15px;font-weight:600;text-align:left;padding:0 3px;border-radius:4px;background:color-mix(in srgb,var(--c) 17%,var(--surface));color:color-mix(in srgb,var(--c) 72%,var(--ink))}
+.cm-lines{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding:2px 3px 1px}.cm-lines i{display:block;height:3px;border-radius:2px;background:var(--c)}
+body.lk-dark #main .cm-lines i,body.lk-dark #main .fv-busy{background:color-mix(in srgb,var(--c) 50%,#fff)}
+.legend i.cm-key{width:16px;height:3px;border-radius:2px;background:var(--muted)}
+.cal-set{width:46px;min-height:44px;height:auto;flex:none;border-radius:11px;background:var(--surface-2);position:relative}.cal-set.on::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.cal-filt{display:flex;gap:6px;background:none;border:0;padding:10px 2px 0;font:500 14px var(--font-body);color:var(--muted);min-height:36px}.cal-filt b{color:var(--accent)}
+.qchips.big button{min-height:42px;padding:8px 15px;font-size:15px}
+.fv{padding:2px 14px 16px}.fv-best{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:16px;background:var(--accent-soft);margin-bottom:12px}.fv-best b{font-family:var(--font-display);font-size:23px;line-height:1.15}.fv-best small,.fv-best span{font-size:14px;color:var(--muted)}
+body.lk-dark #main .fv-best{background:rgba(255,255,255,.13)}
+.fv-row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}.fv-row+.fv-row{border-top:1px solid var(--line)}
+.fv-day{display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:8px 0;color:var(--ink);font:inherit;min-height:56px;justify-content:center}.fv-day small{font-size:12px;color:var(--muted);font-weight:600}.fv-day b{font-size:17px}.fv-day.today small,.fv-day.today b{color:var(--accent)}
+.fv-line{padding:7px 0}.fv-track{position:relative;height:44px}.fv-track::before{content:"";position:absolute;left:0;right:0;top:21px;height:2px;border-radius:2px;background:var(--line)}
+.fv-busy{position:absolute;height:5px;border-radius:3px;background:var(--c)}
+.fv-free,.fv-plan{position:absolute;top:2px;height:40px;border:0;border-radius:11px;padding:0 6px;font:650 13px var(--font-body);display:grid;place-items:center;overflow:hidden}.fv-free span,.fv-plan span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-free{background:#FFE2A6;color:#4A3000}.fv-free:disabled{opacity:1}.fv-plan{background:#fff;color:#16201E;box-shadow:inset 0 0 0 2px var(--c);font-size:12px;z-index:1}
+.fv-also{display:block;font-size:12.5px;color:var(--muted)}.fv-hrs{position:relative;height:20px;font-size:12px;color:var(--muted)}.fv-hrs span{position:absolute;white-space:nowrap}
+.legend i.fv-key{width:16px;height:4px;border-radius:2px}
 .cm-more{font-size:10px;line-height:13px;font-weight:700;color:var(--muted);text-align:left;padding:0 3px}
 .cal-row{box-shadow:inset 4px 0 0 var(--c)}
 .cal-daypanel{scroll-margin-top:76px}
@@ -2257,7 +2293,7 @@ function openHomeScreen(){
   paint();
   shell('Home screen look',box,h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
 }
-const LOOK_NEWS='2026-12-21';
+const LOOK_NEWS='2026-12-21b';
 function maybeLookWelcome(){
   if(lookKey()||document.querySelector('.lw')) return;
   const gate=document.getElementById('auth');
@@ -2379,7 +2415,7 @@ V.today={
         nudges.push(h('div',{class:'nudge'},h('span',{class:'lead heart'},icon('gift')),h('div',null,
           h('b',{text:`${b.e.title} ${b.days===0?'is today':`is in ${b.days} day${b.days>1?'s':''}`}`}),
           h('p',{text:gifts?`You've saved ${gifts} gift idea${gifts>1?'s':''}. Only you see this.`:'No gift ideas saved yet. Only you see this.'}),
-          h('div',{class:'btn-row'},gifts?h('button',{class:'btn small',onclick:()=>go('us')},'See my ideas'):h('button',{class:'btn small',onclick:()=>openPrivate()},'Add a gift idea')))));
+          h('div',{class:'btn-row'},gifts?h('button',{class:'btn small',onclick:()=>{ S.usSide='me'; go('us'); }},'See my ideas'):h('button',{class:'btn small',onclick:()=>openPrivate()},'Add a gift idea')))));
       }
       const ago1=S.yearAgo.find(m=>safePhoto(m));
       if(ago1){ const im=h('img',{class:'nudge-img',alt:''}); im.src=safePhoto(ago1);
@@ -2623,30 +2659,92 @@ function calDay(c){
   calSwipe(body,c,1);
   return [calNav(c,1,`${WD[wday(d)]}, ${MON[parse(d).m-1]} ${parse(d).d}`),body];
 }
+/** Free view (Dec 21): the next 7 days as lines, 8 AM to 11 PM: when each person is busy and when everyone is free for 2 hours or more. */
+const FV0=480, FV1=1380, FV_MIN=120;
+function freeDay(d,ppl){
+  const busy={}; ppl.forEach(id=>busy[id]=[]); const plans=[], allday=[];
+  const add=(id,a,b)=>{ a=Math.max(a,FV0); b=Math.min(b,FV1); if(b>a) (id==='both'||!busy[id]?ppl:[id]).forEach(x=>busy[x].push([a,b])); };
+  for(const it of agenda(addDays(d,-1),d)){ if(it.type!=='event') continue; const e=it.e, w=calWhoOf(it), prev=it.date!==d;
+    if(!e.time){ if(!prev&&!isWork(e)) allday.push(it); continue; }
+    const a=toMin(e.time); let b=e.end?toMin(e.end):a+(isWork(e)?480:120); if(b<=a) b+=1440;
+    if(prev){ if(b>1440) add(w,0,b-1440); continue; }   // a night shift that runs into this morning
+    add(w,a,b); if(!isWork(e)) plans.push({it,a:Math.max(a,FV0),b:Math.min(b,FV1),w}); }
+  const all=ppl.flatMap(id=>busy[id]).sort((x,y)=>x[0]-y[0]), free=[];
+  const n=new Date(); let at=d===today()?Math.max(FV0,Math.ceil((n.getHours()*60+n.getMinutes())/30)*30):FV0;
+  for(const [a,b] of all){ if(a-at>=FV_MIN) free.push([at,a]); at=Math.max(at,b); }
+  if(FV1-at>=FV_MIN) free.push([at,FV1]);
+  return {d,busy,plans,allday,free};
+}
+const freeEve=x=>x.free.map(([a,b])=>[Math.max(a,1020),b]).find(([a,b])=>b-a>=FV_MIN&&a<=1200);   // 2 hours or more, starting between 5 and 8 PM
+const fvTime=m=>fmtTime(`${pad(Math.floor(m/60))}:${pad(m%60)}`).replace(':00','');
+function calFree(c){
+  const T=today(), ppl=SOLO()?[S.me||'me']:homePeople(), start=c.free&&c.free>T?c.free:T, solo=ppl.length<2;
+  const days=[...Array(7)].map((_,i)=>freeDay(addDays(start,i),ppl)), pct=m=>((m-FV0)/(FV1-FV0)*100).toFixed(2)+'%';
+  const say=d=>d===T?'Tonight':dn(d)-dn(T)===1?'Tomorrow night':WDL[wday(d)]+(dn(d)-dn(T)>6?`, ${MON[parse(d).m-1]} ${parse(d).d}`:'');
+  const eves=days.filter(freeEve), best=eves[0], hasWork=S.events.some(isWork);
+  const plan=(d,a,kind)=>openEvent(null,{kind:kind||'event',date:d,time:`${pad(Math.floor(a/60))}:${pad(a%60)}`,who:'both'});
+  const top=h('div',{class:'fv-best'},h('small',{text:solo?'Next free evening':'Next evening you\'re both free'.replace('both',ppl.length>2?'all':'both')}),
+    h('b',{text:best?`${say(best.d)}, from ${fvTime(freeEve(best)[0])}`:'None in these 7 days'}),
+    eves.length>1?h('span',{text:'Then '+eves.slice(1,3).map(x=>say(x.d)).join(' and ')}):best?null:h('span',{text:'Try the next week.'}));
+  const rows=days.map(x=>{ const p=parse(x.d), track=h('div',{class:'fv-track',style:`--n:${ppl.length}`});
+    ppl.forEach((id,i)=>x.busy[id].forEach(([a,b])=>track.append(h('i',{class:'fv-busy',style:`left:${pct(a)};width:${((b-a)/(FV1-FV0)*100).toFixed(2)}%;top:${20+(i-(ppl.length-1)/2)*8}px;--c:${solo?'var(--accent)':pColor(id)}`}))));
+    x.free.forEach(([a,b])=>{ const whole=a<=FV0&&b>=FV1, w=(b-a)/(FV1-FV0);
+      const l=whole?'Free all day':w>.36?(b>=FV1?`Free from ${fvTime(a)}`:a<=FV0?`Free till ${fvTime(b)}`:`Free ${fvTime(a)} to ${fvTime(b)}`):'Free';
+      track.append(h('button',{type:'button',class:'fv-free',style:`left:${pct(a)};width:${(w*100).toFixed(2)}%`,disabled:!S.canWrite,'aria-label':`${fmtDate(x.d,true)}, free ${fvTime(a)} to ${fvTime(b)}. Plan something`,onclick:()=>plan(x.d,b>1080&&a<1080?1080:a)},h('span',{text:l}))); });
+    const groups=[]; x.plans.sort((q,r)=>q.a-r.a).forEach(q=>{ const g=groups[groups.length-1]; if(g&&q.a<g.b){ g.list.push(q); g.b=Math.max(g.b,q.b); } else groups.push({a:q.a,b:q.b,list:[q]}); });
+    groups.forEach(g=>{ const q=g.list[0], more=g.list.length-1; if(g.b<=g.a) return;
+      track.append(h('button',{type:'button',class:'fv-plan',style:`left:min(${pct(g.a)},calc(100% - 74px));width:max(74px,${((g.b-g.a)/(FV1-FV0)*100).toFixed(2)}%);--c:${more?'var(--muted)':calColor(q.it)}`,'aria-label':g.list.map(r=>`${calTitle(r.it)}, ${timeRange(r.it.e)}`).join('; '),
+        onclick:()=>{ if(!more) return calOpen(q.it); c.sel=x.d; S.calView='day'; lsSet(LSP+'calview','day'); update(); }},h('span',{text:more?`${g.list.length} plans`:calTitle(q.it)}))); });
+    return h('div',{class:'fv-row'},h('button',{type:'button',class:'fv-day'+(x.d===T?' today':''),'aria-label':`Open ${fmtDate(x.d,true)}`,onclick:()=>{ c.sel=x.d; S.calView='day'; lsSet(LSP+'calview','day'); update(); }},h('small',{text:WD[wday(x.d)]}),h('b',{text:p.d})),
+      h('div',{class:'fv-line'},track,x.allday.length?h('small',{class:'fv-also',text:'Also: '+x.allday.map(calTitle).join(', ')}):null)); });
+  const hours=h('div',{class:'fv-hrs','aria-hidden':'true'},[[480,'8 AM'],[720,'12'],[960,'4'],[1200,'8 PM']].map(([m,l])=>h('span',{style:`left:${pct(m)}`,text:l})));
+  const p1=parse(addDays(start,6)), p0=parse(start);
+  const nav=h('div',{class:'wk-head'},h('h2',{text:solo?'Free time':'Free together'}),
+    h('button',{class:'icon-btn',type:'button','aria-label':'Previous 7 days',disabled:start<=T,onclick:()=>{ c.free=addDays(start,-7); update(); }},icon('left')),
+    h('span',{class:'hint',text:`${MON[p0.m-1]} ${p0.d} to ${p0.m===p1.m?'':MON[p1.m-1]+' '}${p1.d}`}),
+    h('button',{class:'icon-btn',type:'button','aria-label':'Next 7 days',onclick:()=>{ c.free=addDays(start,7); update(); }},icon('right')));
+  const nights=eves.find(x=>x.d>T&&(wday(x.d)===5||wday(x.d)===6))||eves.find(x=>x.d>T)||best;
+  return [nav,h('div',{class:'fv'},top,h('div',{class:'fv-row'},h('span'),hours),...rows,
+    solo?null:h('div',{class:'legend',style:'padding:12px 0 0'},ppl.map(id=>h('span',null,h('i',{class:'fv-key',style:`background:${pColor(id)}`}),(id===S.me?'You':firstName(id))+' busy'))),
+    !hasWork?h('p',{class:'hint',style:'margin:10px 0 0',text:'Add your work schedules and this view leaves those hours out.'}):null,
+    S.canWrite&&nights?h('button',{class:'btn primary',type:'button',style:'width:100%;margin-top:14px',onclick:()=>{ const f=freeEve(nights); plan(nights.d,Math.max(f[0],Math.min(1140,f[1]-60)),solo?'event':'date'); }},icon(solo?'cal':'heart'),solo?'Plan something':'Plan a date night'):null)];
+}
+/** Calendar settings: what shows, the list view, work schedules and the iPhone Calendar link. */
+function openCalSettings(){
+  const box=h('div',{style:'display:flex;flex-direction:column;gap:18px'});
+  const chips=(label,opts,cur,set)=>h('div',null,h('b',{class:'field-label',style:'display:block;margin-bottom:8px',text:label}),
+    h('div',{class:'qchips big',role:'group','aria-label':label},opts.map(([k,l])=>h('button',{type:'button','aria-pressed':String(cur===k),onclick:()=>{ set(k); update(); paint(); }},l))));
+  const paint=()=>box.replaceChildren(...[
+    chips('Show',CAL_FILTERS.filter(([k])=>k==='bills'?featOn('bills'):k==='tasks'?featOn('lists'):true).map(([k,l])=>[k,k==='all'?'Everything':l]),S.calFilter,k=>{ S.calFilter=k; lsSet(LSP+'calfilter',k); }),
+    SOLO()?null:chips('Whose',[['all','Everyone'],...personOpts().map(([id,n])=>[id,id===S.me?'Just mine':`Just ${n}'s`])],S.calWho,k=>{ S.calWho=k; lsSet(LSP+'calwho',k); }),
+    h('button',{class:'btn',type:'button',onclick:()=>{ S.calView='list'; lsSet(LSP+'calview','list'); closeSheet(); update(); window.scrollTo(0,0); }},icon('list'),'See everything as a list'),
+    workSection(),
+    section('iPhone Calendar',h('div',{class:'card'},h('div',{class:'row'},h('span',{class:'lead event'},icon('cal')),
+      h('div',{class:'row-main'},h('span',{class:'row-title',text:'Show Homebase in Apple Calendar'}),h('span',{class:'row-meta'},h('span',{text:'Plans, shifts, bills and tasks, kept up to date'}))),
+      h('button',{class:'btn small',type:'button',onclick:openCalendarSync},'Set up'))))].filter(Boolean));
+  paint();
+  shell('Calendar settings',box,h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
+}
 V.calendar={
   mount(root){
     if(!S.cal){const t=parse(today());S.cal={y:t.y,m:t.m,sel:today()};}
     this.ctl=h('div',{class:'calctl'}); this.card=h('div',{class:'card',style:'margin-top:12px'}); this.day=h('div'); this.work=h('div');
-    const sync=h('div',{class:'card'},h('div',{class:'row'},h('span',{class:'lead event'},icon('cal')),
-      h('div',{class:'row-main'},h('span',{class:'row-title',text:'Show Homebase in Apple Calendar'}),h('span',{class:'row-meta'},h('span',{text:'Plans, shifts, bills and tasks, kept up to date'}))),
-      h('button',{class:'btn small',type:'button',onclick:openCalendarSync},'Set up')));
-    root.append(this.ctl,this.card,this.day,this.work,section('iPhone Calendar',sync));
+    root.append(this.ctl,this.card,this.day,this.work);
   },
   update(){
     const c=S.cal, T=today();
     if((S.calFilter==='bills'&&!featOn('bills'))||(S.calFilter==='tasks'&&!featOn('lists'))) S.calFilter='all';
-    const setF=f=>{ S.calFilter=f; lsSet(LSP+'calfilter',f); update(); }, setV=v=>{ S.calView=v; lsSet(LSP+'calview',v); update(); };
-    const show=h('select',{class:'cal-show','aria-label':'Show'},CAL_FILTERS.filter(([k])=>k==='bills'?featOn('bills'):k==='tasks'?featOn('lists'):true).map(([k,l])=>{
-      const o=h('option',{value:k,text:k==='all'?'Show all':l+' only'}); if(S.calFilter===k) o.selected=true; return o; }));
-    if(!SOLO()&&S.calView!=='day'){ const g=h('optgroup',{label:'Whose'}); for(const [k,l] of [['all','Everyone'],...personOpts().map(([id,n])=>[id,id===S.me?'Just mine':`Just ${n}'s`])]){
-        const o=h('option',{value:'who:'+k,text:l}); if(S.calWho===k&&k!=='all') o.selected=true; g.append(o); } show.append(g); }
-    show.onchange=()=>{ const v=show.value; if(v.startsWith('who:')){ S.calWho=v.slice(4); lsSet(LSP+'calwho',S.calWho); update(); } else setF(v); };
-    this.ctl.replaceChildren(h('div',{class:'cal-bar'},
-      h('div',{class:'seg',role:'group','aria-label':'Calendar view'},[['day','Day'],['week','Week'],['month','Month'],['list','List']].map(([k,l])=>h('button',{'aria-pressed':String(S.calView===k),onclick:()=>setV(k)},l))),
-      show));
-    const showWork=S.calFilter==='all'||S.calFilter==='work';
-    if(S.calView==='week'||S.calView==='day'){
+    const setV=v=>{ S.calView=v; lsSet(LSP+'calview',v); update(); };
+    const filt=S.calFilter!=='all'||(!SOLO()&&S.calWho!=='all');
+    this.ctl.replaceChildren(...[h('div',{class:'cal-bar'},
+      h('div',{class:'seg',role:'group','aria-label':'Calendar view'},[['day','Day'],['week','Week'],['month','Month'],['free','Free']].map(([k,l])=>h('button',{type:'button','aria-pressed':String(S.calView===k),onclick:()=>setV(k)},l))),
+      h('button',{type:'button',class:'icon-btn cal-set'+(filt?' on':''),'aria-label':'Calendar settings'+(filt?', a filter is on':''),onclick:openCalSettings},icon('sliders'))),
+      filt&&S.calView!=='free'?h('button',{type:'button',class:'cal-filt',onclick:()=>{ S.calFilter='all'; S.calWho='all'; lsSet(LSP+'calfilter','all'); lsSet(LSP+'calwho','all'); update(); }},
+        'Showing '+[S.calFilter!=='all'?(CAL_FILTERS.find(x=>x[0]===S.calFilter)||[0,''])[1].toLowerCase()+' only':null,!SOLO()&&S.calWho!=='all'?(S.calWho===S.me?'just yours':`just ${firstName(S.calWho)}'s`):null].filter(Boolean).join(', ')+'.',h('b',{text:'Show everything'})):null].filter(Boolean));
+    const showWork=(S.calFilter==='all'||S.calFilter==='work')&&!S.events.some(isWork);
+    if(S.calView==='week'||S.calView==='day'||S.calView==='free'){
       this.card.className='card'; this.card.style.marginTop='12px';
+      if(S.calView==='free'){ this.card.replaceChildren(...calFree(c)); this.day.replaceChildren(); this.work.replaceChildren(showWork?workSection():''); return; }
       if(S.calView==='week') this.card.replaceChildren(...calWeek(c));
       else this.card.replaceChildren(...calDay(c));
       this.day.replaceChildren(); this.work.replaceChildren(showWork&&S.calView==='week'?workSection():'');
@@ -2677,14 +2775,18 @@ V.calendar={
     for(let i=0;i<cells;i++){
       const d=addDays(start,i), its=byDate[d]||[], p=parse(d);
       const rank=it=>it.type==='event'?(calTimed(it)?0:1):it.type==='bill'?2:3;
-      const pills=[...its].sort((x,y)=>rank(x)-rank(y)).slice(0,2).map(it=>h('span',{class:'cm-pill',style:`--c:${calColor(it)}`,text:calShort(it)}));
-      if(its.length>2) pills.push(h('span',{class:'cm-more',text:`+${its.length-2}`}));
+      const work=its.filter(it=>it.type==='event'&&isWork(it.e)), named=its.filter(it=>!work.includes(it)), max=named.length>2?1:2;
+      const pills=[...named].sort((x,y)=>rank(x)-rank(y)).slice(0,max).map(it=>h('span',{class:'cm-pill k-'+it.type,style:`--c:${calColor(it)}`,text:calShort(it)}));
+      if(named.length>max) pills.push(h('span',{class:'cm-more',text:`+${named.length-max}`}));
+      // Work is one thin line per person, always in the same order, so a month of shifts reads as a pattern.
+      if(work.length) pills.push(h('span',{class:'cm-lines'},(SOLO()?[S.me]:[...homePeople(),'both']).filter(id=>work.some(it=>SOLO()||calWhoOf(it)===id)).slice(0,3).map(id=>h('i',{style:`--c:${SOLO()?'var(--work)':id==='both'?'var(--muted)':pColor(id)}`}))));
       grid.append(h('button',{type:'button',class:'day cm-day'+(p.m!==c.m?' other':'')+(d===T?' today':'')+(d===c.sel?' sel':''),
         'aria-label':`${fmtDate(d,true)}${its.length?': '+its.map(calTitle).join(', '):''}`,
         onclick:()=>{c.sel=d;c.peek=true;if(p.m!==c.m){c.y=p.y;c.m=p.m;}update();}},
         h('span',{class:'num',text:p.d}),...pills));
     }
-    const legend=calLegend();
+    const wk=items.some(it=>it.type==='event'&&isWork(it.e)), legend=calLegend();
+    if(wk) legend.append(h('span',null,h('i',{class:'cm-key'}),'Line = work'));
     this.card.replaceChildren(head,grid,legend);
     const sel=agenda(c.sel,c.sel).filter(calKeep).filter(calWhoKeep);
     const openDay=()=>{ S.calView='day'; lsSet(LSP+'calview','day'); update(); window.scrollTo(0,0); };
@@ -3280,12 +3382,52 @@ function openHabit(hb){
 }
 
 /* US */
+/** The photo on top of Us: the one picked on this phone, or the newest. */
+function usPhoto(){ const all=[...S.memories].filter(safePhoto).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.at||'').localeCompare(String(a.at||'')));
+  const pick=lsGet(LSP+'us-photo',''); return all.find(m=>m.id===pick)||all[0]||null; }
+/** Your own anniversary: the one named "our", or else the only one saved for both of you. */
+function ourDay(){ const T=today(), a=S.events.filter(e=>e.kind==='anniversary'&&isDate(e.date)&&e.date<=T), ours=a.filter(e=>/\b(our|we|wedding)\b/i.test(e.title||'')), list=ours.length?ours:a.length===1&&(!a[0].who||a[0].who==='both')?a:[];
+  return list.sort((x,y)=>x.date.localeCompare(y.date))[0]||null; }
+function usHero(box){
+  const m=usPhoto(), o=ourDay(), T=today(), n=o?dn(T)-dn(o.date):0;
+  const next=o?between(o.date,'yearly',T,addDays(T,400))[0]:null, left=next?dn(next)-dn(T):null, yrs=next?parse(next).y-parse(o.date).y:0;
+  const img=m?h('img',{alt:''}):null; if(img){ img.src=safePhoto(m); const hb=window.homebase;
+    if(m.file&&hb&&hb.photos){ if(box._full&&box._full[0]===m.id) img.src=box._full[1]; else hb.photos.url(m.file).then(u=>{ const f=new Image(); f.onload=()=>{ box._full=[m.id,u]; img.src=u; }; f.src=u; }).catch(()=>{}); } }
+  box.replaceChildren(h('div',{class:'us-hero'+(m?'':' none')},img,
+    m?h('button',{type:'button',class:'us-pic','aria-label':'Open this photo',onclick:()=>viewMemory(m)}):null,
+    h('div',{class:'us-cap'},m?h('span',{text:[m.caption,fmtDate(m.date)].filter(Boolean).join(', ')}):null,
+      n>0?h('b',{class:'us-days',text:`${n.toLocaleString()} day${n===1?'':'s'}`}):h('b',{class:'us-days',text:'Us'}),
+      o&&left!=null?h('span',{text:left===0?`Happy ${yrs?ordinal(yrs)+' ':''}anniversary!`:`Your ${yrs?ordinal(yrs)+' ':''}anniversary is in ${left} day${left===1?'':'s'}`}):
+        S.canWrite?h('button',{type:'button',class:'us-add',onclick:()=>openEvent(null,{kind:'anniversary',repeat:'yearly',title:'Our anniversary'})},'Add your anniversary to count your days'):null,
+      !m&&S.canWrite&&db&&S.me?h('button',{type:'button',class:'us-add',onclick:()=>openMemory({})},'Add a photo for the top'):null)));
+}
+/** The short cards under the photo: the newest note to you, the next date night and this week's check-in. */
+function usCards(){
+  const T=today(), note=[...S.notes].filter(n=>n.by!==S.me).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  const next=agenda(T,addDays(T,60)).find(it=>it.type==='event'&&it.e.kind==='date'), days=next?dn(next.date)-dn(T):0;
+  const mine=myCheckin(), w=weekOf(T), theirs=S.checkins.filter(c=>c.week===w&&c.by!==S.me)[0], who=partnerFirst();
+  const liked=note&&(note.likes||{})[S.me];
+  const jump=sel=>{ const el=document.querySelector(sel); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); };
+  return h('div',{class:'us-cards'},
+    note?h('div',{class:'us-card us-note'},note.by&&S.profiles[note.by]?pDot(note.by,34):null,h('button',{type:'button',class:'us-nt',onclick:()=>jump('.us-notes')},h('b',{text:note.text}),h('small',{text:ago(note.at)})),
+      S.canWrite&&S.me?h('button',{type:'button',class:'us-like'+(liked?' on':''),'aria-pressed':String(!!liked),'aria-label':liked?'Unlike this note':'Like this note',onclick:()=>likeNote(note,!liked)},icon('heart',!!liked)):null):null,
+    h('button',{type:'button',class:'us-card us-date',disabled:!next&&!S.canWrite,onclick:()=>next?openEvent(next.e):openEvent(null,{kind:'date',title:'',date:bestFreeEvening()||nextWeekday(5),time:'19:00'})},
+      h('small',{text:'Date night'}),h('b',{text:next?next.e.title:'Plan one'}),h('span',{text:next?(days===0?'Tonight':days===1?'Tomorrow':`${WDL[wday(next.date)]}, in ${days} days`):'Nothing set yet'})),
+    h('button',{type:'button',class:'us-card',onclick:()=>theirs&&mine?jump('.us-check'):openCheckin()},h('small',{text:'This week\'s check-in'}),
+      theirs&&!mine?h('span',{class:'us-blur','aria-hidden':'true',text:'Long week, but Friday looks good'}):h('b',{text:mine?(theirs?'You both answered':'You answered'):'Three quick questions'}),
+      h('span',{class:'us-go',text:theirs&&!mine?`Answer to see ${who}'s`:mine?(theirs?'Read them':`Waiting for ${who}`):'Start'})));
+}
+S.usSide='us';
 V.us={
   mount(root){
     const solo=this.solo=SOLO();
-    root.append(h('div',{class:'hero'},h('h1',{text:solo?'Me':'Us'}),h('p',{text:solo?'Big days, memories, and your private list.':'Big days, date nights, and notes for each other.'})));
-    this.hab=h('div'); this.big=h('div'); this.dates=h('div'); this.mem=h('div'); this.check=h('div'); root.append(this.hab,this.big,this.dates,this.mem,this.check);
-    if(solo){ this.ideas=h('div'); this.notes=h('div'); this.sugg=null; this.priv=h('div'); root.append(this.priv); return; }
+    this.hab=h('div'); this.big=h('div'); this.dates=h('div'); this.mem=h('div'); this.check=h('div',{class:'us-check'}); this.hero=h('div'); this.cards=h('div');
+    if(solo){ this.us=this.me=null; root.append(h('div',{class:'hero'},h('h1',{text:'Me'}),h('p',{text:'Big days, memories, and your private list.'})),this.hab,this.big,this.dates,this.mem,this.check);
+      this.ideas=h('div'); this.notes=h('div'); this.sugg=null; this.priv=h('div'); root.append(this.priv); return; }
+    // Two sides: "Us" for the two of you, "Just me" for what only you can see.
+    this.us=h('div'); this.me=h('div'); this.seg=h('div',{class:'seg us-seg',role:'group','aria-label':'Us or just me'});
+    root.append(this.hero,this.seg,this.us,this.me);
+    this.us.append(this.cards,this.mem,this.big);
     // ideas card with static AI controls
     this.ideas=h('div'); this.sugg=h('div');
     const ideaCard=h('div',{class:'card'},this.ideas);
@@ -3294,14 +3436,18 @@ V.us={
       const btn=h('button',{class:'btn',type:'submit'},icon('spark'),'New ideas');
       ideaCard.append(h('form',{class:'ai-row',onsubmit:ev=>{ev.preventDefault();getIdeas(vibe.value.trim(),btn);}},vibe,btn),this.sugg);
     }
-    root.append(section('Idea jar',ideaCard,S.canWrite?h('button',{class:'link',onclick:()=>openIdea()},'+ Idea'):null));
     // notes
     const notesCard=h('div',{class:'card'}); this.notes=h('div',{class:'thread'}); notesCard.append(this.notes);
     if(S.canWrite&&db) notesCard.append(noteComposer());
-    root.append(section('Notes for each other',notesCard));
-    this.priv=h('div'); root.append(this.priv);
+    this.us.append(h('div',{class:'us-notes'},section('Notes for each other',notesCard)),
+      section('Date night ideas',ideaCard,S.canWrite?h('button',{class:'link',onclick:()=>openIdea()},'+ Idea'):null),this.dates,this.check);
+    this.priv=h('div'); this.me.append(this.hab,this.priv);
   },
+  side(k){ S.usSide=k; this.update(); window.scrollTo(0,0); },
   update(){
+    if(this.us){ const me=S.usSide==='me'; this.us.hidden=me; this.me.hidden=!me; this.hero.hidden=me;
+      this.seg.replaceChildren(...[['us','Us'],['me','Just me']].map(([k,l])=>h('button',{type:'button','aria-pressed':String(S.usSide===k),onclick:()=>this.side(k)},k==='me'?icon('lock'):null,l)));
+      if(!me){ usHero(this.hero); this.cards.replaceChildren(usCards()); } }
     this.hab.replaceChildren(featOn('habits')?habitsSection():'');
     const big=bigDays();
     this.big.replaceChildren(section('Big days',big.length?h('div',{class:'card'},big.map(bigDayRow)):emptyCard('Add your big days.','Birthdays and your anniversary count down here and show on the calendar every year.'),
@@ -3309,7 +3455,7 @@ V.us={
     if(this.solo!==SOLO()){ go('us'); return; }
     if(this.solo){ this.mem.replaceChildren(memoriesSection()); }
     else{
-    this.dates.replaceChildren(section('Next date night',dateNightCard()));
+    this.dates.replaceChildren();
     const past=S.events.filter(e=>e.kind==='date'&&isDate(e.date)&&e.date<today()&&(!e.repeat||e.repeat==='none')).sort((a,b)=>b.date.localeCompare(a.date));
     if(past.length) this.dates.append(h('p',{class:'hint',style:'margin:8px 4px 0',text:`${past.length} date night${past.length>1?'s':''} so far. Last one: ${past[0].title}, ${fmtDate(past[0].date)}.`}));
     this.mem.replaceChildren(memoriesSection());
@@ -3380,7 +3526,7 @@ function openCheckin(){
     fields:[{key:'plate',type:'textarea',label:"What's on your plate this week?",placeholder:'Big deadline Thursday, gym Tuesday…'},
       {key:'need',type:'textarea',label:'Anything you need from me?',placeholder:'Could you handle dinner Wednesday?'},
       {key:'thanks',type:'textarea',label:'Something you appreciated last week',placeholder:'Thank you for…'}],
-    extra:h('p',{class:'hint',text:"You'll both see each other's answers on the Us tab. A new check-in starts every Monday."}),
+    extra:h('p',{class:'hint',text:"You'll see your partner's answers on the Us tab once you share yours. A new check-in starts every Monday."}),
     onSave:async x=>{ if(!x.plate&&!x.need&&!x.thanks) throw {code:'form',message:'Answer at least one question.'};
       await db.doc(`checkins/${w}_${S.me}`).set({week:w,by:S.me,plate:(x.plate||'').slice(0,1000),need:(x.need||'').slice(0,1000),thanks:(x.thanks||'').slice(0,1000),at:nowIso()});
       toast('Check-in shared'); }});
@@ -3390,8 +3536,9 @@ function checkinSection(){
   const ids=[...new Set([...personOpts().map(x=>x[0]),...list.map(c=>c.by)])];
   const ans=h('div',{class:'answers'});
   for(const id of ids){ const c=list.find(x=>x.by===id);
-    const rows=c?[['This week',c.plate],['Needs',c.need],['Appreciated',c.thanks]].filter(r=>r[1]):[];
-    ans.append(h('div',{class:'answer'},h('div',{class:'row-meta'},whoChip(id),h('span',{text:c?'Answered '+ago(c.at):'Not answered yet'})),
+    const hide=c&&id!==S.me&&!myCheckin();   // your partner's answers show once you have shared yours
+    const rows=c&&!hide?[['This week',c.plate],['Needs',c.need],['Appreciated',c.thanks]].filter(r=>r[1]):[];
+    ans.append(h('div',{class:'answer'},h('div',{class:'row-meta'},whoChip(id),h('span',{text:c?'Answered '+ago(c.at)+(hide?'. Answer yours to read it.':''):'Not answered yet'})),
       rows.length?h('dl',null,rows.map(([k,v])=>[h('dt',{text:k}),h('dd',{text:v})])):null));
   }
   if(!ids.length) ans.append(h('div',{class:'answer'},h('span',{class:'hint',text:'Sign in to use the weekly check-in.'})));
@@ -3499,13 +3646,14 @@ function viewMemory(m){
   const foot=S.canWrite&&db?h('div',{class:'sheet-foot'},armedBtn('Delete',async()=>{
     if(m.file&&window.homebase&&window.homebase.photos) await window.homebase.photos.remove(m.file).catch(()=>{});
     await safe(()=>ref('memories',m.id).delete()); closeSheet(); toast('Memory deleted'); })):null;
-  shell(m.caption||'Memory',h('div',{style:'display:flex;flex-direction:column;gap:10px'},img,meta),foot);
+  const top=lsGet(LSP+'us-photo','')===m.id, put=SOLO()?null:h('button',{class:'btn small',type:'button',onclick:()=>{ lsSet(LSP+'us-photo',top?'':m.id); closeSheet(); if(S.tab==='us') update(); toast(top?'The newest photo is on top again':'On top of your Us tab, on this phone'); }},icon('heart'),top?'Use the newest photo instead':'Put on top of Us');
+  shell(m.caption||'Memory',h('div',{style:'display:flex;flex-direction:column;gap:10px'},img,meta,put),foot);
 }
 function memoriesSection(){
   const all=[...S.memories].filter(safePhoto).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const albums=albumsOf(); if(S.memAlbum&&!albums.includes(S.memAlbum)) S.memAlbum='';
   const list=S.memAlbum?all.filter(m=>m.album===S.memAlbum):all;
-  const shown=S.memAll?list:list.slice(0,6);
+  const shown=S.memAll?list:list.slice(0,4);
   let body;
   if(!all.length) body=emptyCard('No memories yet.','Add a photo after a date night or any moment you want to keep. Make an album for a trip and you can both add to it.');
   else {
@@ -3514,7 +3662,7 @@ function memoriesSection(){
     const grid=h('div',{class:'photos'});
     for(const m of shown){ const im=h('img',{alt:'',loading:'lazy'}); im.src=safePhoto(m);
       grid.append(h('button',{class:'ph',onclick:()=>viewMemory(m),'aria-label':`${m.caption||'Memory'}, ${fmtDate(m.date)}`},im,h('span',{class:'ph-cap'},m.caption||'',h('small',{text:fmtDate(m.date)})))); }
-    body=[chips,grid,list.length>6?h('div',{class:'btn-row',style:'margin-top:10px'},h('button',{class:'btn small',onclick:()=>{S.memAll=!S.memAll;update();}},S.memAll?'Show fewer':`Show all ${list.length}`)):null];
+    body=[chips,grid,list.length>4?h('div',{class:'btn-row',style:'margin-top:10px'},h('button',{class:'btn small',onclick:()=>{S.memAll=!S.memAll;update();}},S.memAll?'Show fewer':`Show all ${list.length}`)):null];
   }
   return section('Memories',body,S.canWrite&&db&&S.me?h('button',{class:'link',onclick:()=>openMemory({album:S.memAlbum})},'+ Photo'):null);
 }
@@ -3549,6 +3697,13 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-21b',date:'December 21, 2026',title:'Calendar, Lights and Us, remade',items:[
+    'Calendar month: work is now a thin line per person, so your plans are the words you see.',
+    'New Free view in Calendar: when you are both off this week. Tap a yellow block to plan something.',
+    'The list view, filters, work schedules and iPhone Calendar moved into the settings button next to Free.',
+    'Lights are tiles in their own color. Tap to switch, slide across to dim, and hold for a big dimmer and colors.',
+    'Us opens on your photo and your days together. Habits, mood and your private list moved to Just me.',
+    'Weekly check-in: your partner\'s answers show after you share yours.']},
   {v:'2026-12-21',date:'December 21, 2026',title:'Easier to read on dark looks',items:[
     'On dark looks, the date night card and the free trial reminder had white words on a pale card. Now you can read them.',
     'Work and plans in the Month calendar are brighter too.']},
@@ -4411,7 +4566,7 @@ function openSearch(){
       ['Groceries',S.tasks.filter(t=>t.list==='grocery'&&has(t.title)).map(t=>row('check',t.title,t.done?'In the cart':'On the list',()=>{S.listTab='grocery';go('lists');}))],
       ['Plans and shifts',S.events.filter(e=>has(e.title,e.notes)).map(e=>row(isWork(e)?'brief':isBigDay(e)?'cake':e.kind==='date'?'heart':'cal',e.title||'Work',(isDate(e.date)?fmtDate(e.date):'')+(e.time?' · '+fmtTime(e.time):''),()=>openEvent(e)))],
       ['Bills',S.bills.filter(b=>has(b.name,b.notes)).map(b=>row('bill',b.name,money(b.amount)+(isDate(b.due)?' · due '+fmtDate(b.due):''),()=>openBill(b)))],
-      ['Notes',[...S.notes].filter(n=>has(n.text)).sort(byAt).map(n=>row('chat',n.text,`${n.by===S.me?'You':whoName(n.by)} · ${ago(n.at)}`,()=>go('us')))],
+      ['Notes',[...S.notes].filter(n=>has(n.text)).sort(byAt).map(n=>row('chat',n.text,`${n.by===S.me?'You':whoName(n.by)} · ${ago(n.at)}`,()=>{ S.usSide='us'; go('us'); }))],
       ['Date ideas',S.ideas.filter(i=>has(i.title,i.notes)).map(i=>row('heart',i.title,i.done?'Planned':'In the jar',()=>openIdea(i)))],
       ['Memories',S.memories.filter(m=>has(m.caption,m.album)).map(m=>row('camera',m.caption||'Memory',(isDate(m.date)?fmtDate(m.date):'')+(m.album?' · '+m.album:''),()=>viewMemory(m)))],
       ['Check-ins',S.checkins.filter(c=>has(c.plate,c.need,c.thanks)).map(c=>row('heart',[c.plate,c.need,c.thanks].find(x=>x&&x.toLowerCase().includes(q))||c.plate,`${whoName(c.by)} · week of ${isDate(c.week)?fmtDate(c.week):''}`,openPastCheckins))],
@@ -5555,7 +5710,7 @@ V.lights={
       if(window.HB_CAPTURE) window.__h3d=LT.h3d;
       if(LT.h3d.hasPlan) loadPlanImage();
       if(LT.editing) this.paint();
-    }).catch(e=>{ LT.h3dLoading=false; console.warn(e); msg.textContent="The 3D view can't run on this device. The list still works."; });
+    }).catch(e=>{ LT.h3dLoading=false; console.warn(e); msg.textContent="The 3D view can't run on this device. The tiles still work."; });
     return host;
   },
   update(){},
@@ -5567,6 +5722,7 @@ V.lights={
     this.paint();
   },
   paint(){
+    if(LT.drag) return;   // a finger is on a dimmer: don't rebuild the tile under it
     const R=this.root; if(!R) return; const d=LT.data;
     const none=HOME&&!HOME.lights_mode&&(!d||(!(d.lights||[]).length&&!(d.buttons||[]).length&&!(d.routines||[]).length));
     if(none){
@@ -5589,8 +5745,9 @@ V.lights={
     let show=rooms;
     if(lights.length){
       out.push(h('div',{class:'lt-viewbar'},h('div',{class:'seg',role:'group','aria-label':'Lights view'},
-        [['list','List'],['3d','3D home']].map(([k,l])=>h('button',{type:'button','aria-pressed':String(LT.view===k),onclick:()=>{
-          LT.view=k; try{ localStorage.setItem(LSP+'lt-view',k); }catch(e){} if(k!=='3d'){ drop3d(); LT.room=null; } this.paint(); }},l)))));
+        [['list','Tiles'],['3d','3D home']].map(([k,l])=>h('button',{type:'button','aria-pressed':String(LT.view===k),onclick:()=>{
+          LT.view=k; try{ localStorage.setItem(LSP+'lt-view',k); }catch(e){} if(k!=='3d'){ drop3d(); LT.room=null; } this.paint(); }},l))),
+        lights.some(l=>l.is_on)?h('button',{type:'button',class:'btn small',onclick:async()=>{ for(const r of rooms.filter(r=>lights.some(l=>(l.room||'')===r&&l.is_on))) await this.act({action:'room',room:r,on:false},()=>((LT.data&&LT.data.lights)||[]).forEach(l=>{ if((l.room||'')===r) l.is_on=false; })); }},icon('power'),'All off'):null));
     }
     { const rt=routinesSection(d); if(rt) out.push(rt); }
     if(lights.length){
@@ -5600,17 +5757,21 @@ V.lights={
         out.push(h('div',{style:'height:6px'}));
       }
     } else if(LT.h3d) drop3d();
+    // Rooms with one light that is off share one section, so the lights that are on stay up top.
+    const lone=LT.view!=='3d'&&LT.room==null?show.filter(r=>r&&lights.filter(l=>(l.room||'')===r).length===1&&!lights.some(l=>(l.room||'')===r&&l.is_on)&&!buttons.some(b=>(b.room||'')===r)):[];
+    if(lone.length>1) show=show.filter(r=>!lone.includes(r));
     for(const room of show){
       const ls=lights.filter(l=>(l.room||'')===room), bs=buttons.filter(b=>(b.room||'')===room);
       const anyOn=ls.some(l=>l.is_on);
       const action=ls.length>1?h('button',{class:'btn small',type:'button',onclick:()=>this.act({action:'room',room,on:!anyOn},()=>ls.forEach(l=>{l.is_on=!anyOn;}))},anyOn?'All off':'All on'):null;
-      const card=h('div',{class:'card'});
-      ls.forEach(l=>card.append(lightRow(l)));
+      const card=h('div',{class:'lt-tiles'});
+      ls.forEach(l=>card.append(lightTile(l)));
       if(bs.length) card.append(h('div',{class:'lt-buttons'},bs.map(b=>h('button',{class:'btn small',type:'button',onclick:async ev=>{ const el=ev.currentTarget; el.disabled=true;
         try{ await lightsCall({action:'button_run',id:b.id}); toast(`Started: ${b.name}`); }catch(e){ toast(e.message); } el.disabled=false; },
         oncontextmenu:ev=>{ev.preventDefault();openLightEdit(b,true);}},icon('spark'),b.name))));
       out.push(section(room||(rooms.length>1?'Other lights':'Lights'),card,action));
     }
+    if(lone.length>1) out.push(section('Off',h('div',{class:'lt-tiles'},lights.filter(l=>lone.includes(l.room||'')).map(l=>lightTile(l,true)))));
     if((d.hidden||[]).length&&LT.view!=='3d'){
       const card=h('div',{class:'card'});
       d.hidden.forEach(x=>card.append(h('div',{class:'row',style:'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px'},
@@ -5621,44 +5782,65 @@ V.lights={
     out.push(h('div',{class:'btn-row',style:'justify-content:center;margin-top:16px;flex-wrap:wrap'},
       h('button',{class:'btn small',type:'button',onclick:()=>openLightsConnect()},icon('plus'),'Add lights'),
       h('button',{class:'btn small',type:'button',onclick:async ev=>{ ev.currentTarget.disabled=true; await this.load(true); toast('Lights checked'); }},'Check again')),
-      h('p',{class:'hint',style:'text-align:center;margin:8px 0 0',text:(names.length?`Connected: ${names.join(', ')}. `:'')+'Tap a name to rename it or move it to a room.'}));
+      h('p',{class:'hint',style:'text-align:center;margin:8px 0 0',text:(names.length?`Connected: ${names.join(', ')}. `:'')+'Tap a light to switch it, slide across to dim, hold for colors.'}));
     R.replaceChildren(...out);
   }
 };
-function lightRow(l){
-  const V_=V.lights;
-  const sub=!l.reachable?'Not responding':l.is_on?`On · ${l.brightness}%`:'Off';
-  const sw=h('input',{type:'checkbox',class:'switch','aria-label':`${l.name} on or off`});
-  sw.checked=!!l.is_on; sw.disabled=!l.reachable&&!l.is_on&&false;
-  sw.addEventListener('change',()=>V_.act({action:'set',id:l.id,on:sw.checked},()=>{l.is_on=sw.checked;}));
-  const row=h('div',{class:'arow lt-row'+(l.is_on?'':' off')},
-    h('button',{class:'lt-name',type:'button',onclick:()=>openLightEdit(l,false)},
-      h('span',{class:'lt-dot'+(l.is_on?' on':'')}),h('span',{class:'at'},h('b',{text:l.name}),h('span',{text:sub}))),sw);
-  const box=h('div',{class:'lt-item'},row);
-  if(l.is_on){
-    const range=h('input',{type:'range',min:'1',max:'100',value:String(l.brightness||100),class:'lt-range','aria-label':`${l.name} brightness`});
-    range.addEventListener('change',()=>V_.act({action:'set',id:l.id,brightness:Number(range.value)},()=>{l.brightness=Number(range.value);}));
-    const extra=h('div',{class:'lt-extra'},range);
-    const swatches=l.caps&&l.caps.color?LIGHT_COLORS:l.caps&&l.caps.white?LIGHT_WHITES:[];
-    const same=(a,b)=>{ const x=kOfShade(a), y=kOfShade(b); return x||y?!!(x&&y&&Math.abs(x-y)<=150):String(a||'').toLowerCase()===String(b||'').toLowerCase(); };
-    if(swatches.length){   // one color button; the choices open in a sheet (Dec 11: ten dots on every light was busy)
-      const dot=h('i',{class:'lt-cdot'}); dot.style.background=l.color?shadeCss(l.color):'var(--surface-2)';
-      const nm=l.color?colorName(l.color):'Color'; const cb=h('button',{type:'button',class:'btn small lt-cbtn','aria-label':`${l.name} color: ${nm}`,onclick:()=>openLightColor(l,swatches,same)},dot,nm[0].toUpperCase()+nm.slice(1));
-      extra.replaceChildren(h('div',{class:'lt-bright'},range,cb)); }
-    box.append(extra);
-  }
-  return box;
+const sameShade=(a,b)=>{ const x=kOfShade(a), y=kOfShade(b); return x||y?!!(x&&y&&Math.abs(x-y)<=150):String(a||'').toLowerCase()===String(b||'').toLowerCase(); };
+const lightSwatches=l=>l.caps&&l.caps.color?LIGHT_COLORS:l.caps&&l.caps.white?LIGHT_WHITES:[];
+/** The light's color as a fill, and black or white words that read on it. */
+function lightFill(l){ const c=l.color?shadeCss(l.color):'#FFC76B', m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c);
+  const lin=v=>{ v=parseInt(v,16)/255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4); };
+  const y=m?.2126*lin(m[1])+.7152*lin(m[2])+.0722*lin(m[3]):.6; return {c,ink:y>.2?'#1A1206':'#FFFFFF'}; }
+/** Slide to dim. Up and down still scrolls the page; the light only gets one request, when the finger lifts. */
+function dimDrag(el,l,opts){
+  let x0=null,y0=0,v0=0,on=false,hold=0,held=false,val=l.brightness||100;
+  const size=()=>{ const r=el.getBoundingClientRect(); return opts.vertical?r.height:r.width; };
+  const stop=()=>{ clearTimeout(hold); if(on) LT.drag=false; x0=null; on=false; };
+  el.addEventListener('pointerdown',e=>{ if(e.button||e.target.closest('.lt-more')) return; x0=e.clientX; y0=e.clientY; on=false; held=false; v0=l.is_on?(l.brightness||100):0; val=v0;
+    if(opts.hold) hold=setTimeout(()=>{ if(x0!=null&&!on){ held=true; x0=null; opts.hold(); } },480); });
+  el.addEventListener('pointermove',e=>{ if(x0==null) return; const dx=e.clientX-x0, dy=e.clientY-y0, main=opts.vertical?-dy:dx;
+    if(!on){ if(Math.abs(main)<8) return; if(!opts.vertical&&Math.abs(dy)>Math.abs(dx)){ stop(); return; } clearTimeout(hold); on=true; LT.drag=true; try{ el.setPointerCapture(e.pointerId); }catch(err){} }
+    val=Math.max(1,Math.min(100,Math.round(v0+main/size()*100))); opts.show(val); e.preventDefault(); });
+  el.addEventListener('pointerup',()=>{ const was=on; stop(); if(was){ held=true; opts.set(val); } });
+  el.addEventListener('pointercancel',()=>{ const was=on; stop(); if(was) opts.show(v0); });
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  el.addEventListener('click',e=>{ if(held){ held=false; e.stopImmediatePropagation(); e.preventDefault(); } },true);
 }
-/** The color choices for one light: named whites, then colors (and any color, for color lights). */
-function openLightColor(l,swatches,same){
-  const V_=V.lights, pick=c=>{ closeSheet(); V_.act({action:'set',id:l.id,color:c},()=>{l.color=c;}); };
-  const sw=([c,n])=>{ const i=h('i'); i.style.background=shadeCss(c); return h('button',{type:'button',class:'lc-sw'+(same(l.color,c)?' on':''),'aria-pressed':String(same(l.color,c)),onclick:()=>pick(c)},i,n); };
-  const kids=[h('b',{class:'lc-h',text:'Whites'}),h('div',{class:'lc-grid'},swatches.filter(x=>kOfShade(x[0])).map(sw))];
-  const cols=swatches.filter(x=>!kOfShade(x[0]));
-  if(cols.length){ const any=h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(l.color||'')?l.color:'#ff6a2b','aria-label':'Any color'});
-    any.addEventListener('change',()=>pick(any.value.toLowerCase()));
-    const ai=h('i',{class:'lc-any'}); kids.push(h('b',{class:'lc-h',text:'Colors'}),h('div',{class:'lc-grid'},cols.map(sw),h('label',{class:'lc-sw'},ai,'Any',any))); }
-  shell(l.name,h('div',null,kids));
+function setBright(l,v){ return V.lights.act({action:'set',id:l.id,brightness:v},()=>{ l.brightness=v; l.is_on=true; }); }
+/** A light as a tile: filled in its own color as far as it is bright. Tap switches it, slide dims it, hold (or the dots) opens it. */
+function lightTile(l,withRoom){
+  const {c,ink}=lightFill(l), on=!!l.is_on, pct=on?(l.brightness||100):0;
+  const words=()=>[h('b',{text:l.name}),h('small',{text:!l.reachable?'Not responding':on?(l.color?colorName(l.color)[0].toUpperCase()+colorName(l.color).slice(1):'On'):withRoom&&l.room?l.room:'Off'})];
+  const num=()=>h('span',{class:'lt-num',text:on?`${pct}%`:''}), n1=num(), n2=num();
+  const over=h('span',{class:'lt-over','aria-hidden':'true'},icon('bulb'),h('span',null,words()),n2);
+  const btn=h('button',{type:'button',class:'lt-tile'+(on?' on':'')+(l.reachable?'':' away'),'aria-pressed':String(on),'aria-label':`${l.name}, ${on?`on, ${pct} percent`:'off'}. Tap to turn it ${on?'off':'on'}`,
+    style:`--f:${c};--fi:${ink};--p:${pct}%`,onclick:()=>V.lights.act({action:'set',id:l.id,on:!l.is_on},()=>{ l.is_on=!l.is_on; })},icon('bulb'),h('span',null,words()),n1,over);
+  dimDrag(btn,l,{hold:()=>openLight(l),show:v=>{ btn.style.setProperty('--p',v+'%'); btn.classList.add('on'); n1.textContent=n2.textContent=`${v}%`; },set:v=>setBright(l,v)});
+  return h('div',{class:'lt-cell'+(on?' wide':'')},btn,h('button',{type:'button',class:'lt-more',style:on?`color:${pct>88?ink:'inherit'}`:'','aria-label':`${l.name}: brightness, color and name`,onclick:()=>openLight(l)},h('i'),h('i'),h('i')));
+}
+/** One light: a big dimmer, its colors, the whole room, and its name. */
+function openLight(l0){
+  const get=()=>((LT.data&&LT.data.lights)||[]).find(x=>x.id===l0.id)||l0, box=h('div',{class:'lo'});
+  const paint=()=>{ const l=get(), {c,ink}=lightFill(l), on=!!l.is_on, sw=lightSwatches(l), mates=((LT.data&&LT.data.lights)||[]).filter(x=>x.id!==l.id&&(x.room||'')===(l.room||''));
+    const num=h('b',{class:'lo-num',text:on?`${l.brightness||100}%`:'Off'});
+    const dim=h('div',{class:'lo-dim',style:`--f:${c};--p:${on?l.brightness||100:0}%`},h('i'),h('span',{style:`color:${on&&(l.brightness||100)>14?ink:'var(--muted)'}`},icon('bulb')));
+    const show=v=>{ dim.style.setProperty('--p',v+'%'); num.textContent=`${v}%`; range.value=String(v); };
+    const range=h('input',{type:'range',min:'1',max:'100',class:'lt-range','aria-label':`${l.name} brightness`}); range.value=String(on?l.brightness||100:1);
+    const set=async v=>{ await setBright(l,v); paint(); };
+    range.oninput=()=>show(+range.value); range.onchange=()=>set(+range.value);
+    dimDrag(dim,l,{vertical:true,show,set});
+    const pick=async col=>{ await V.lights.act({action:'set',id:l.id,color:col},()=>{ l.color=col; l.is_on=true; }); paint(); };
+    const dots=sw.map(([v,n])=>{ const i=h('i'); i.style.background=shadeCss(v); return h('button',{type:'button',class:'lc-sw'+(sameShade(l.color,v)?' on':''),'aria-pressed':String(sameShade(l.color,v)),onclick:()=>pick(v)},i,n); });
+    if(l.caps&&l.caps.color){ const any=h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(l.color||'')?l.color:'#ff6a2b','aria-label':'Any color'}); any.addEventListener('change',()=>pick(any.value.toLowerCase())); dots.push(h('label',{class:'lc-sw'},h('i',{class:'lc-any'}),'Any',any)); }
+    const room=h('button',{type:'button',class:'btn',onclick:async()=>{ room.disabled=true; for(const m of mates){ const body={action:'set',id:m.id,brightness:l.brightness||100}; await V.lights.act(body,()=>{ m.is_on=true; m.brightness=l.brightness||100; });
+        if(l.color&&m.caps&&(kOfShade(l.color)?(m.caps.white||m.caps.color):m.caps.color)) await V.lights.act({action:'set',id:m.id,color:l.color},()=>{ m.color=l.color; }); } toast(`${l.room||'The room'} matches`); paint(); }},icon('sofa'),'Match the room');
+    box.replaceChildren(dim,num,range,
+      h('div',{class:'btn-row',style:'justify-content:center'},h('button',{type:'button',class:'btn'+(on?'':' primary'),onclick:async()=>{ const to=!l.is_on; await V.lights.act({action:'set',id:l.id,on:to},()=>{ l.is_on=to; }); paint(); }},icon('power'),on?'Turn off':'Turn on'),
+        on&&mates.length?room:null),
+      dots.length?h('div',{class:'lc-grid',style:'margin:6px 0 0;width:100%'},dots):'',
+      h('button',{type:'button',class:'btn ghost',onclick:()=>openLightEdit(get(),false)},'Name, room or hide')); };
+  paint(); shell(l0.name,box);
 }
 async function hideLight(x,hide){
   try{ LT.data=await lightsCall({action:'hide',id:x.id,hidden:hide}); closeSheet(); await afterLightsChange(); go('lights');
