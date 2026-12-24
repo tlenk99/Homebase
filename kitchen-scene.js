@@ -254,7 +254,6 @@ function make(o){
   }
   function bulbs(){ var b=today, r=14, x0=b.x+1.5,y0=b.y+1.5,x1=b.x+b.w-1.5,y1=b.y+b.h-1.5, i=0, pts=[], s=19, y,x; for(y=y0+22;y<y1-r;y+=s) pts.push([x1,y]); for(x=x1-r-3;x>x0+r-4;x-=s) pts.push([x,y1]); for(y=y1-r-4;y>y0+16;y-=s) pts.push([x0,y]);
     pts.forEach(function(p){ var k=i++%4, lit=S.still||(Math.floor(t*1.4)+i)%4!==0; if(lit){ circ(cc,p[0],p[1],7.5,['rgba(255,75,75,.25)','rgba(255,208,74,.3)','rgba(74,222,128,.25)','rgba(91,184,255,.28)'][k]); } circ(cc,p[0],p[1],4.1,lit?BULB[k]:mix(BULB[k],'#33405A',.5)); if(lit) circ(cc,p[0]-1.2,p[1]-1.3,1.2,'rgba(255,255,255,.85)'); }); }
-  function twinkleBulbs(){ if(!today) return; var b=today; cc.save(); cc.beginPath(); cc.rect(b.x-10,b.y+13,b.w+20,b.h+2); cc.clip(); cc.clearRect(b.x-10,b.y+13,b.w+20,b.h+2); bulbs(); cc.restore(); }
 
   /* what falls or floats */
   function seedBits(){ bits=[]; var k=S.scene, n=k==='christmas'||k==='winter'?Math.round(W*H/7600):k==='spring'?34:k==='fall'?38:S.evening?26:0, i; for(i=0;i<Math.min(n,150);i++) bits.push(bit(R()*H)); }
@@ -345,7 +344,7 @@ function make(o){
     var all=folk.map(function(f){ return {f:f,y:f.dy}; }).concat(guests.map(function(g){ return {g:g,y:g.kind==='hat'?99:g.dy}; })).sort(function(a,b){ return a.y-b.y; });
     all.forEach(function(a){ if(a.f){ var f=a.f; if(!S.still) step(f,dt); cf.save(); cf.translate(f.x,G+f.dy*u); cf.scale(f.dir*u,u); DRAW[f.kind](cf,f,t); cf.restore(); } else if(drawGuest(cf,a.g,dt)) a.g.gone=true; });
     guests=guests.filter(function(g){ return !g.gone; }); drawToss(cf,dt); drawPuffs(cf,dt,false); cf.restore();
-    if(S.scene==='christmas'&&t-capAt>.7){ capAt=t; twinkleBulbs(); }
+    if(S.scene==='christmas'&&t-capAt>.7){ capAt=t; paintCaps(); }
   }
   function direct(dt){ wait.guest-=dt; wait.sky-=dt; wait.gust-=dt; if(wait.guest<=0&&!guests.some(function(g){ return g.kind!=='gift'&&g.kind!=='hat'; })){ invite(); wait.guest=rnd(9,20); }
     if(wait.sky<=0){ var k=S.scene; wait.sky=k==='christmas'?rnd(60,100):rnd(22,45); fly({christmas:'sleigh',winter:'bird',spring:'butterfly',summer:R()<.5?'boat':'gull',fall:'geese'}[k],R()<.5?1:-1); }
