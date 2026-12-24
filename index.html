@@ -554,7 +554,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 @media (min-width:700px){.fab{right:calc(50% - 320px)}}
 
 /* sheet */
-.scrim{position:fixed;inset:0;background:var(--scrim);z-index:20;animation:fade .18s ease}
+.scrim{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--scrim);z-index:20;animation:fade .18s ease}
 .sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;z-index:21;background:var(--bg);border-radius:20px 20px 0 0;max-height:92dvh;display:flex;flex-direction:column;animation:up .22s cubic-bezier(.2,.8,.2,1)}
 .sheet-head{display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
 .sheet-head h2{flex:1;margin:0;font-family:var(--font-display);font-size:20px;font-weight:700}
@@ -754,7 +754,7 @@ select.tsel:disabled{opacity:.45}
 .pet-hist td.no .cellbtn{color:var(--muted);text-decoration:none;padding:4px 10px}
 
 /* sign-in */
-.auth{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:auto;
+.auth{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:auto;
   padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .auth-card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
 .auth-brand{display:flex;align-items:center;gap:12px}
@@ -1375,67 +1375,104 @@ body.lk-bold:not(.lk-night) .tabbar,body.lk-poster:not(.lk-night) .tabbar,body.l
 .p7-cb{width:22px;height:22px;flex:none;accent-color:var(--accent)}
 .p7-tonight{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 4px 0;padding:4px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;text-align:left}
 .p7-tonight svg{width:18px;height:18px;flex:none;color:var(--accent)}
-/* Kitchen display (#kitchen): full screen, big type, dark from 10 PM to 6 AM */
+/* Kitchen screen (#kitchen, ?kitchen, or the kitchen/ page): full screen on a spare tablet, dark at night.
+   Written without color-mix, inset, flex gap or :is so an older iPad draws it right; colors come from kdTheme(). */
 body.kd-on{overflow:hidden}
-body.kd-on .toast{z-index:46}
-.kd{position:fixed;inset:0;z-index:45;overflow-y:auto;background:var(--bg);color:var(--ink);animation:fade .25s;
+body.kd-on .scrim{z-index:46}
+body.kd-on .sheet{z-index:47}
+body.kd-on .toast{z-index:48;bottom:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.kd{position:fixed;top:0;left:0;right:0;bottom:0;z-index:45;overflow-y:auto;-webkit-overflow-scrolling:touch;color:var(--k-ink);animation:fade .25s;padding:20px;
   padding:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
-.kd-exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--surface) 92%,transparent);color:var(--ink);font:600 15px/1 var(--font-body);box-shadow:var(--shadow);cursor:pointer}
-.kd-exit svg{width:18px;height:18px}
-.kd-grid{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(var(--n),minmax(0,1fr)) minmax(0,1.15fr);gap:16px;height:100%}
-.kd-left,.kd-right{display:flex;flex-direction:column;gap:14px;min-width:0}
-.kd-left,.kd-right,.kd-person{min-height:0;overflow-y:auto;scrollbar-width:none}
-.kd-right>*,.kd-left>*{flex:none}
-.kd-right{padding-top:56px}
-.kd-clock{font-family:var(--font-display);font-weight:800;font-size:clamp(64px,9vw,128px);line-height:.95;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.kd-date{margin:-4px 0 0;font-size:clamp(17px,1.8vw,22px);color:var(--muted)}
-.kd-card{padding:16px;border-radius:18px;background:var(--surface);box-shadow:var(--shadow)}
-.kd-wx{display:flex;align-items:center;gap:12px}
-.kd-wxi svg{width:36px;height:36px;color:var(--warn)}
-.kd-wx b{display:block;font-family:var(--font-display);font-size:28px;line-height:1.05}
-.kd-wx small{font-size:14px;color:var(--muted)}
-.kd-left>.kd-photo{position:relative;flex:1 1 auto;min-height:160px;margin:0;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,var(--hero-a),var(--hero-b))}
-.kd-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.kd-photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff;font-size:14px;font-weight:600}
-.kd-person{display:flex;flex-direction:column;gap:8px;min-width:0}
-.kd-who{display:flex;align-items:center;gap:10px;margin-bottom:4px}
-.kd-who b{display:block;font-family:var(--font-display);font-size:24px;line-height:1.1}
-.kd-who small{display:block;font-size:14px;font-weight:600;color:color-mix(in srgb,var(--pc) 80%,var(--ink))}
-.kd-lab{display:block;margin-top:6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.kd-evs{display:flex;flex-direction:column;gap:8px}
-.kd-ev{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--pc) 14%,var(--surface));color:color-mix(in srgb,var(--pc) 75%,var(--ink))}
-.kd-ev b{display:block;font-size:18px}
-.kd-ev span{font-size:14px}
-.kd-none{margin:0;font-size:16px;color:var(--muted)}
-.kd-chores{display:flex;flex-direction:column;gap:2px}
-.kd-chore{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;border:0;background:none;color:var(--ink);font:inherit;font-size:17px;line-height:1.25;text-align:left;cursor:pointer}
-.kd-tick{width:30px;height:30px;flex:none;display:grid;place-items:center;border:2px solid var(--line);border-radius:50%}
+.kd,.kd *{box-sizing:border-box}
+.kd button{font-family:var(--font-body);-webkit-tap-highlight-color:transparent;cursor:pointer}
+.kd-day{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.3fr) minmax(0,1fr);grid-gap:16px;height:100%}
+.kd-head{display:flex;align-items:center;min-width:0}
+.kd-clock{flex:none;margin-right:18px;font-family:var(--k-font);font-weight:var(--k-w);font-size:60px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.kd-date{flex:1 1 auto;min-width:0}
+.kd-date b{display:block;font-size:19px;line-height:1.25}
+.kd-date span{display:block;font-size:15px;line-height:1.35;color:var(--k-mut)}
+.kd-btns{flex:none;display:flex}
+@media (min-width:861px) and (max-width:1149px){.kd-btns.tight .kb-short>span:last-child i{display:none}.kd-btns.tight .kd-btn{padding:0 14px}.kd-btns.tight .kd-btn.kb-more{padding:0}}
+.kd-btn i{font-style:normal}
+.kd-btn{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:48px;margin-left:10px;padding:0 18px;border:1px solid var(--k-line);border-radius:999px;background:var(--k-card);color:var(--k-ink);font-size:16px;font-weight:600;line-height:1;white-space:nowrap}
+.kd-btn svg{width:20px;height:20px;flex:none}
+.kd-btn>span:last-child{margin-left:8px}
+.kd-btn.kb-more>span:last-child{margin-left:0}
+.kd-btn.kb-pet{background:#A35F16;border-color:#A35F16;color:#fff}
+.kd-btn.kb-add{background:var(--k-acc);border-color:var(--k-acc);color:var(--k-acc-ink)}
+.kd-btn.kb-more{padding:0}
+.kd-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-gap:10px;min-height:0}
+.kd-dayc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:8px;border:1px solid var(--k-line);border-radius:var(--k-r);background:var(--k-card)}
+.kd-dayc.now{padding:6px;border:3px solid var(--k-acc);background:var(--k-now)}
+.kd-dh{flex:none;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;padding:0 4px;border:0;background:none;color:var(--k-ink);font-size:15px;font-weight:600;text-align:left}
+.kd-dh span{color:var(--k-mut)}
+.kd-dayc.now .kd-dh span{color:var(--k-acc);font-weight:700}
+.kd-dh b{font-family:var(--k-font);font-weight:var(--k-w);font-size:25px}
+.kd-evs{flex:1 1 auto;min-height:0;overflow:hidden}
+.kd-ev{display:block;width:100%;margin:0 0 7px;padding:7px 8px 7px 9px;border:0;border-left:4px solid var(--pc);border-radius:9px;color:var(--k-ink);text-align:left}
+.kd-ev b{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:15px;line-height:1.25}
+.kd-ev small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.35;opacity:.82}
+.kd-ev.past{opacity:.55}
+.kd-more{display:block;width:100%;min-height:30px;padding:0 9px;border:0;background:none;color:var(--k-mut);font-size:14px;font-weight:600;text-align:left}
+.kd-din{flex:none;display:flex;align-items:center;width:100%;min-height:44px;margin-top:4px;padding:4px 4px 0;border:0;border-top:1px solid var(--k-line);background:none;color:var(--k-food);font-size:14px;font-weight:600;line-height:1.2;text-align:left}
+.kd-din svg{width:17px;height:17px;flex:none}
+.kd-din span:last-child{word-break:break-word;margin-left:6px;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.kd-din.none{color:var(--k-mut);font-weight:500}
+.kd-low{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-gap:16px;min-height:0}
+.kd-panel{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px;border-radius:var(--k-r);overflow:hidden}
+.kd-who{flex:none;display:flex;align-items:center;margin-bottom:10px}
+.kd-who b{flex:1;margin-left:10px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--k-font);font-weight:var(--k-w);font-size:23px;line-height:1.2}
+.kd-who small{font-size:15px;font-weight:600;color:var(--k-mut)}
+.kd-chores{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.kd-chore{display:flex;align-items:center;width:100%;min-height:54px;margin:0 0 9px;padding:8px 14px 8px 12px;border:1px solid var(--k-line);border-radius:14px;border-radius:min(14px,var(--k-r));background:var(--k-card);color:var(--k-ink);font-size:17px;font-weight:600;line-height:1.2;text-align:left}
+.kd-chore>span:last-child{flex:1;margin-left:12px;min-width:0}
+.kd-chore small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--k-mut)}
+.kd-tick{width:30px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid var(--pt);border-radius:50%}
 .kd-tick svg{width:18px;height:18px}
-.kd-chore.done .kd-tick{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.kd-chore.done span:last-child{text-decoration:line-through;color:var(--muted)}
-.kd-up{display:flex;flex-direction:column;gap:10px;margin-top:8px}
-.kd-uprow{display:grid;grid-template-columns:56px 1fr;gap:8px;font-size:16px}
-.kd-upd{padding-top:2px;font-size:14px;font-weight:700;color:var(--accent)}
-.kd-uprow small{display:block;font-size:13px;color:var(--muted)}
-.kd-row{display:flex;align-items:center;gap:12px}
-.kd-row b{display:block;font-size:18px}
-.kd-row small{display:block;font-size:14px;color:var(--muted)}
-.kd-row .kd-lab{margin:0 0 2px}
-.kd-pet{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--dog-soft);color:var(--dog)}
-.kd-pet svg{width:22px;height:22px}
-.kd-row small.kd-late{color:var(--warn)}
-.kd-gro{margin:6px 0 0;font-size:16px;line-height:1.4}
-@media (max-width:900px){.kd-grid{grid-template-columns:repeat(2,minmax(0,1fr));height:auto}.kd-left,.kd-right{grid-column:1/-1}.kd-left,.kd-right,.kd-person{overflow:visible}.kd-right{padding-top:0}.kd-left>.kd-photo{flex:none;height:220px}}
-@media (max-width:560px){.kd-grid{grid-template-columns:minmax(0,1fr)}}
+.kd-chore.done{background:var(--pc);border-color:var(--pc);color:#fff}
+.kd-chore.done .kd-tick{border-color:#fff}
+.kd-chore.done small{color:#fff}
+.kd-none{margin:4px 2px;font-size:16px;color:var(--k-mut)}
+.kd-photo{position:relative;margin:0;min-height:0;border-radius:var(--k-r);overflow:hidden;transform:translateZ(0)}
+.kd-photo img{position:absolute;top:0;left:0;width:100%;height:100%;max-width:none;object-fit:cover}
+.kd-photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:34px 16px 13px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.62));color:#fff;font-size:14px}
+.kd-photo figcaption b{display:block;font-size:18px}
+.kd-glist{margin:0;padding:0;list-style:none;overflow:hidden}
+.kd-glist li{padding:5px 2px;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kd.big .kd-ev b,.kd.big .kd-din{font-size:17px}
+.kd.big .kd-ev small,.kd.big .kd-more{font-size:15px}
+.kd.big .kd-chore{font-size:20px}
+@media (min-width:1150px) and (min-height:800px){
+  .kd-day{grid-gap:20px}.kd-clock{font-size:78px}.kd-date b{font-size:22px}.kd-date span{font-size:17px}
+  .kd-ev b{font-size:17px}.kd-ev small{font-size:14.5px}.kd-din{font-size:16px}.kd-dh{font-size:17px}.kd-dh b{font-size:30px}.kd-chore{font-size:19px;min-height:60px}.kd-who b{font-size:27px}}
+/* upright: a row per day */
+@media (orientation:portrait),(max-width:760px){
+  .kd-day{grid-template-rows:auto auto minmax(300px,1fr)}
+  .kd-week{grid-template-columns:minmax(0,1fr);grid-gap:8px}
+  .kd-dayc{flex-direction:row;align-items:center;min-height:68px;padding-top:4px;padding-bottom:4px}
+  .kd-dayc.now{padding-top:2px;padding-bottom:2px}
+  .kd-dh{width:104px;flex-direction:row}
+  .kd-evs{display:flex;flex-wrap:wrap;min-width:0;margin-left:12px;padding-top:7px}
+  .kd-ev{width:auto;max-width:220px;margin-right:8px;padding-right:12px}
+  .kd-ev b{-webkit-line-clamp:1}
+  .kd-din{width:132px;margin:0 0 0 10px;padding:0 0 0 12px;border-top:0;border-left:1px solid var(--k-line)}}
+@media (max-width:860px){.kd-head{flex-wrap:wrap}.kd-btns{flex-wrap:wrap;width:100%;margin-top:12px}.kd-btns .kd-btn:first-child{margin-left:0}.kd-btn{margin-bottom:8px}}
+@media (max-width:600px){.kd-low{grid-template-columns:minmax(0,1fr)}.kd-photo{height:240px}.kd-day{height:auto;grid-template-rows:auto}.kd-dh{flex-direction:column;align-items:flex-start;width:50px}.kd-ev{max-width:100%;margin-right:4px}.kd-din{width:96px}.kd-panel{min-height:140px}.kd-btns .kd-btn{padding:0 14px;margin:0 8px 8px 0}.kd-btns .kd-btn.kb-more{padding:0}}
 .kd.kd-night{display:flex;flex-direction:column;justify-content:flex-end;background:radial-gradient(ellipse at 70% 0%,#26305A 0%,#111733 45%,#05070D 100%);color:#E9E6DA}
-.kd-night .kd-exit{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#C9C6BA;box-shadow:none}
-.kd-moon{position:absolute;top:14%;right:14%;width:clamp(64px,9vw,100px);aspect-ratio:1;border-radius:50%;background:#EFE3C2;box-shadow:0 0 60px 10px rgba(239,227,194,.16);opacity:.9}
-.kd-nfoot{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:20px;padding:0 2vw 2vh}
-.kd-nclock{font-family:var(--font-display);font-weight:800;font-size:clamp(80px,14vw,180px);line-height:.95;letter-spacing:-.04em;color:#F1EEE4;font-variant-numeric:tabular-nums}
-.kd-ntext{margin:10px 0 0;font-size:clamp(17px,2vw,22px);color:#A9AEC2}
-.kd-nbtns{display:flex;flex-wrap:wrap;gap:10px}
-.kd-nbtn{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#E9E6DA;font:600 16px/1 var(--font-body);cursor:pointer}
+.kd-moon{position:absolute;top:14%;right:14%;width:90px;height:90px;border-radius:50%;background:#EFE3C2;box-shadow:0 0 60px 10px rgba(239,227,194,.16);opacity:.9}
+.kd-nfoot{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:0 2vw 2vh}
+.kd-nclock{font-family:var(--font-display);font-weight:800;font-size:120px;font-size:clamp(80px,14vw,180px);line-height:.95;letter-spacing:-.04em;color:#F1EEE4;font-variant-numeric:tabular-nums}
+.kd-ntext{margin:10px 0 0;font-size:20px;color:#A9AEC2}
+.kd-nhint{margin:8px 0 0;font-size:14px;color:#8389A3}
+.kd-nbtns{display:flex;flex-wrap:wrap}
+.kd-nbtn{display:inline-flex;align-items:center;min-height:52px;margin:12px 10px 0 0;padding:0 20px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#E9E6DA;font-size:16px;font-weight:600;line-height:1}
 .kd-nbtn svg{width:20px;height:20px}
+.kd-nbtn>span:last-child{margin-left:8px}
+/* the sheets that go with it */
+.kds-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;grid-gap:12px}
+.kds-steps li{counter-increment:s;position:relative;min-height:28px;padding:3px 0 0 40px;font-size:15.5px;line-height:1.45}
+.kds-steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;line-height:28px;text-align:center}
+.kds-url{display:block;margin:4px 0 0;font-size:16px;font-weight:700;word-break:break-all;-webkit-user-select:all;user-select:all}
 /* week as a list */
 .wl{display:flex;flex-direction:column}
 .wl-day{display:flex;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
@@ -1684,6 +1721,8 @@ body.lk-dark .pt-kind[aria-pressed="true"]{box-shadow:0 0 0 2px var(--sheet),0 0
 
 <nav class="tabbar" aria-label="Sections"><div class="in" id="tabs"></div></nav>
 
+<script>/* Older iPads (before iPadOS 14) don't have replaceChildren. */
+if(!Element.prototype.replaceChildren) Element.prototype.replaceChildren=DocumentFragment.prototype.replaceChildren=function(){ while(this.lastChild) this.removeChild(this.lastChild); this.append.apply(this,arguments); };</script>
 <script>/* ?demo opens a made-up home that lives only in this browser tab. */
 window.HB_DEMO=/[?&]demo(=|&|$)/.test(location.search);
 document.write('<script src="'+(window.HB_DEMO?'demo.js':'vendor/supabase.js')+'"><\/script>');</script>
@@ -1699,6 +1738,7 @@ const LSP=window.HB_DEMO?'hbd-':((window.HOMEBASE_CONFIG||{}).storagePrefix||'hb
 
 /* ---------- icons (constant markup) ---------- */
 const ICONS = {
+  kitchen:'<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M7 8v2.2a1.8 1.8 0 0 0 3.6 0V8M8.8 8v8M16.5 16V8c-1.7.6-2.6 2.3-2.6 4.6h2.6"/>',
   home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   list:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
@@ -1931,22 +1971,23 @@ function freeHint(){ const f=freeEvenings(); if(!f) return null;
 function personOpts(){const ids=new Set(S.members.map(m=>m.id)); if(S.me) ids.add(S.me); return [...ids].map(id=>[id,id===S.me?'Me':firstName(id)]);}
 
 /* ---------- task / bill actions ---------- */
-async function toggleTask(t){
+/** by = who did it: the person signed in, or whoever tapped their column on the kitchen screen. */
+async function toggleTask(t,by=S.me){
   if(!S.canWrite||!db) return;
   const r=ref('tasks',t.id), T=today();
   if(t.list==='grocery'||!t.repeat||t.repeat==='none'){
     const prev={done:!!t.done,doneAt:t.doneAt||null,doneBy:t.doneBy||null};
     const on=!t.done;
-    const ok=await safe(async()=>{await r.update({done:on,doneAt:on?nowIso():null,doneBy:on?S.me:null});return true;});
-    if(ok&&on&&t.list!=='grocery'){ const act=await logDone('task',t.title);
+    const ok=await safe(async()=>{await r.update({done:on,doneAt:on?nowIso():null,doneBy:on?by:null});return true;});
+    if(ok&&on&&t.list!=='grocery'){ const act=await logDone('task',t.title,by);
       toast('Done','Undo',()=>{safe(()=>r.update(prev)); if(act) act.delete().catch(()=>{});}); }
   } else {
     const base=isDate(t.due)&&t.due>T?t.due:T;
     const next=nextAfter(t.anchor||t.due||T,t.repeat,base);
     const turn=t.turns&&!SOLO()?{who:nextTurn(t)}:{};
     const prev={due:t.due||'',lastDoneAt:t.lastDoneAt||null,lastDoneBy:t.lastDoneBy||null,...(turn.who?{who:t.who}:{})};
-    const ok=await safe(async()=>{await r.update({due:next,lastDoneAt:nowIso(),lastDoneBy:S.me,...turn});return true;});
-    if(!ok) return; const act=await logDone('task',t.title);
+    const ok=await safe(async()=>{await r.update({due:next,lastDoneAt:nowIso(),lastDoneBy:by,...turn});return true;});
+    if(!ok) return; const act=await logDone('task',t.title,by);
     toast(`Done. Next one: ${fmtDate(next)}${turn.who?`, ${turn.who===S.me?'yours':firstName(turn.who)}`:''}`,'Undo',()=>{safe(()=>r.update(prev)); if(act) act.delete().catch(()=>{});});
   }
 }
@@ -1972,8 +2013,8 @@ async function payBill(b){
   toast(u.due?`${b.name} paid. Next due ${fmtDate(u.due)}`:`${b.name} paid`,'Undo',()=>safe(()=>r.update(prev)));
 }
 /** Records a finished task or paid bill for the weekly teamwork tally. */
-async function logDone(kind,title){ if(!S.me||!db) return null;
-  try{ return await col('activity').add({by:S.me,kind,title:String(title||'').slice(0,120),at:nowIso(),week:weekOf(today())}); }catch(e){ return null; } }
+async function logDone(kind,title,by=S.me){ if(!S.me||!db) return null;
+  try{ return await col('activity').add({by,kind,title:String(title||'').slice(0,120),at:nowIso(),week:weekOf(today())}); }catch(e){ return null; } }
 function localDay(iso){ const d=new Date(iso); return ymd(d.getFullYear(),d.getMonth()+1,d.getDate()); }
 const autopayDone=new Set();
 async function runAutopay(){
@@ -2562,9 +2603,10 @@ function openHomeScreen(){
   paint();
   shell('Home screen look',box,h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
 }
-const LOOK_NEWS='2026-12-21e';
+const LOOK_NEWS='2026-12-23';
 function maybeLookWelcome(){
   if(lookKey()||document.querySelector('.lw')) return;
+  if(KD.open){ setTimeout(maybeLookWelcome,3000); return; }   // the kitchen screen has its own look button
   const gate=document.getElementById('auth');
   if((gate&&!gate.hidden)||document.hidden||!(S.me||window.HB_DEMO)){ setTimeout(maybeLookWelcome,3000); return; }
   if(document.querySelector('.sheet')) closeSheet();
@@ -3506,116 +3548,182 @@ function openMeal(d){
   if(!x) setTimeout(()=>name.focus(),60);
 }
 
-/* OVERHAUL PART 7: KITCHEN DISPLAY (#kitchen). A full-screen page for a tablet or old phone on the counter:
-   the clock, weather and a photo, a column per person with today's plans and chores (tap to tick), then coming up,
-   dinner, the pet and the grocery list. It repaints every minute, keeps the screen on, and goes dark from 10 PM to 6 AM. */
-const KD={open:false,el:null,iv:0,lock:null,since:0,min:'',wx:0,photo:null,photoAt:0};
+/* KITCHEN SCREEN: the home on a spare tablet. Seven days with dinners, big chores to tap for each person, and a photo.
+   It opens from the menu up top, from the kitchen/ page (which goes on an iPad's Home Screen as its own icon, ?kitchen), or #kitchen.
+   It repaints every minute, keeps the screen on where the tablet allows it, goes dark at night, and starts over fresh at 4 AM. */
+const KD={open:false,el:null,iv:0,lock:null,since:0,min:'',wx:0,photo:null,photoAt:0,touch:0,night:false};
 async function kdLock(){ if(!KD.open||KD.lock||!('wakeLock' in navigator)||document.hidden) return;
   try{ KD.lock=await navigator.wakeLock.request('screen'); KD.lock.addEventListener('release',()=>{ KD.lock=null; }); }catch(e){ /* not allowed here: the screen may sleep */ } }
 function kdKey(e){ if(e.key==='Escape'&&KD.open&&!document.querySelector('.sheet')) closeKitchen(); }
 function kdVis(){ if(!document.hidden&&KD.open){ kdLock(); KD.paint(); } }
+function kdTouch(){ if(KD.night&&!document.querySelector('.sheet')) return; KD.touch=Date.now(); if(KD.open&&!KD.lock) kdLock(); }
+function kdFit(){ if(KD.open) KD.paint(); }
 function openKitchen(){
   if(KD.open) return; closeSheet(); document.querySelectorAll('.tip,.tip-dim').forEach(e=>e.remove());
-  KD.open=true; KD.since=Date.now(); KD.min=''; KD.wx=Date.now();
-  KD.el=h('div',{class:'kd',role:'dialog','aria-modal':'true','aria-label':'Kitchen display'});
+  KD.open=true; KD.since=Date.now(); KD.min=''; KD.wx=Date.now(); KD.touch=0;
+  KD.el=h('div',{class:'kd',role:'dialog','aria-modal':'true','aria-label':'Kitchen screen'});
+  KD.el.addEventListener('click',e=>{ if(KD.night&&!e.target.closest('button')){ KD.touch=Date.now(); KD.paint(); } });   // a tap at night shows the week for 2 minutes
   document.body.append(KD.el); document.body.classList.add('kd-on');
   if(location.hash!=='#kitchen'){ try{ location.hash='kitchen'; }catch(e){} }
-  document.addEventListener('keydown',kdKey); document.addEventListener('visibilitychange',kdVis);
-  KD.iv=setInterval(()=>{ const n=new Date(), k=n.getHours()+':'+n.getMinutes(); if(k===KD.min) return;
+  document.addEventListener('keydown',kdKey); document.addEventListener('visibilitychange',kdVis); window.addEventListener('resize',kdFit);
+  document.addEventListener('click',kdTouch,true); document.addEventListener('input',kdTouch,true);
+  KD.iv=setInterval(()=>{ const n=new Date(), k=n.getHours()+':'+n.getMinutes(), idle=Date.now()-KD.touch;
+    if(idle>5*6e4&&document.querySelector('.sheet')) closeSheet();   // someone walked away with a pop-up open
+    if(k===KD.min&&KD.night===kdDark()) return;
     if(Date.now()-KD.wx>30*6e4){ KD.wx=Date.now(); loadWeather(); }
     if(n.getHours()===4&&Date.now()-KD.since>6*36e5){ location.reload(); return; }   // once a night: fresh data and the newest app
     KD.paint(); },5000);
-  kdLock(); if(typeof crLoadLights==='function') crLoadLights().then(()=>KD.open&&KD.paint());
+  kdLock(); crLoadLights().then(()=>KD.open&&KD.paint());
   KD.paint();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(kdFit);
 }
 function closeKitchen(fromHash){
   if(!KD.open) return; KD.open=false; clearInterval(KD.iv);
   if(KD.lock){ KD.lock.release().catch(()=>{}); KD.lock=null; }
-  document.removeEventListener('keydown',kdKey); document.removeEventListener('visibilitychange',kdVis);
+  document.removeEventListener('keydown',kdKey); document.removeEventListener('visibilitychange',kdVis); window.removeEventListener('resize',kdFit);
+  document.removeEventListener('click',kdTouch,true); document.removeEventListener('input',kdTouch,true);
   if(KD.el) KD.el.remove(); KD.el=null; document.body.classList.remove('kd-on');
-  if(!fromHash&&location.hash==='#kitchen'){ try{ history.replaceState(null,'',location.pathname+location.search+'#'+S.tab); }catch(e){} }
+  const q=location.search.replace(/([?&])kitchen(=[^&]*)?(&|$)/,(m,a,b,z)=>z?a:'');
+  try{ history.replaceState(null,'',location.pathname+q+'#'+(fromHash?location.hash.slice(1):S.tab)); }catch(e){}
 }
 const kdClock=n=>`${n.getHours()%12||12}:${pad(n.getMinutes())}`;
 /** "9 – 5", "1 – 9:30 PM", "7 PM": short times for big screens. */
 function kdTimes(e){ const s=t=>{ const [H,M]=t.split(':').map(Number); return `${H%12||12}${M?':'+pad(M):''}`; }, ap=t=>Number(t.split(':')[0])>=12?'PM':'AM';
   if(!e.time) return ''; if(!e.end) return `${s(e.time)} ${ap(e.time)}`;
+  if(isWork(e)) return `${s(e.time)} to ${s(e.end)}`;
   return ap(e.time)===ap(e.end)?`${s(e.time)} – ${s(e.end)} ${ap(e.end)}`:`${s(e.time)} ${ap(e.time)} – ${s(e.end)} ${ap(e.end)}`; }
 function kdPhoto(){
   if(KD.photo&&Date.now()-KD.photoAt<10*6e4&&[...(S.memories||[]),...(S.yearAgo||[])].some(m=>m.id===KD.photo.id)) return KD.photo;
   const ya=(S.yearAgo||[]).find(m=>safePhoto(m)), all=(S.memories||[]).filter(m=>safePhoto(m));
   KD.photo=!KD.photo&&ya?ya:all.length?all[Math.floor(Math.random()*all.length)]:ya||null; KD.photoAt=Date.now(); return KD.photo;
 }
-function kdAgo(d){ const n=dn(today())-dn(d); if(n<=0) return 'today'; if(n===1) return 'yesterday'; if(n<14) return `${n} days ago`;
-  if(n<60) return `${Math.round(n/7)} weeks ago`; if(n<330) return `${Math.round(n/30)} months ago`; const y=Math.round(n/365); return y<=1?'a year ago':`${y} years ago`; }
-function kdPerson(id,T,nowM){
-  const items=agenda(T,T).filter(it=>it.type==='event'&&it.e.who===id), pc=pColor(id);
-  let status=''; const pr=presOf(id);
-  if(pr) status=presText(pr);
-  else { const w=items.find(it=>isWork(it.e)&&it.e.time); if(w){ const st=toMin(w.e.time), en=w.e.end?toMin(w.e.end):st+480;
-      if(nowM>=st&&(en<=st||nowM<en)) status=`At ${w.e.title}${w.e.end?' till '+fmtTime(w.e.end):''}`; else if(nowM<st) status=`${w.e.title} at ${fmtTime(w.e.time)}`; } }
-  const chores=todaysChores(T).filter(t=>t.who===id);
-  return h('section',{class:'kd-card kd-person',style:`--pc:${pc}`},
-    h('div',{class:'kd-who'},pDot(id,44),h('div',null,h('b',{text:firstName(id)}),status?h('small',{text:status}):null)),
-    h('div',{class:'kd-lab',text:'Today'}),
-    items.length?h('div',{class:'kd-evs'},items.map(it=>h('div',{class:'kd-ev'},h('b',{text:eventTitle(it.e,T)}),it.e.time?h('span',{text:kdTimes(it.e)}):null)))
-      :h('p',{class:'kd-none',text:'Nothing planned'}),
-    chores.length?h('div',{class:'kd-lab',text:'Chores'}):null,
-    chores.length?h('div',{class:'kd-chores'},chores.map(kdChore)):null);
+function kdAgo(d){ const n=dn(today())-dn(d); if(n<=0) return 'Today'; if(n===1) return 'Yesterday'; if(n<7) return 'Last '+WDL[wday(d)]; if(n<14) return `${n} days ago`;
+  if(n<60) return `${Math.round(n/7)} weeks ago`; if(n<330) return `${Math.round(n/30)} months ago`; const y=Math.round(n/365); return y<=1?'A year ago':`${y} years ago`; }
+/* When it goes dark, kept on this tablet only. */
+const KD_NIGHT=[['21','9 PM'],['22','10 PM'],['23','11 PM'],['off','Never']];
+const kdNightAt=()=>{ const v=lsGet(LSP+'kd-night','22'); return KD_NIGHT.some(x=>x[0]===v)?v:'22'; };
+function kdDark(){ const v=kdNightAt(), hr=new Date().getHours(); return v!=='off'&&(hr>=Number(v)||hr<6)&&Date.now()-KD.touch>2*6e4; }
+/** Two colors mixed to a plain hex (a = how much of the first), so older tablets don't need color-mix. */
+function kdMix(a,b,k){ const p=x=>{ x=String(x).replace('#',''); if(x.length===3) x=x.replace(/./g,'$&$&'); const n=parseInt(x,16); return [n>>16&255,n>>8&255,n&255]; }, A=p(a), B=p(b);
+  return '#'+A.map((v,i)=>Math.round(v*k+B[i]*(1-k)).toString(16).padStart(2,'0')).join(''); }
+/* The look picked on this tablet (Garden until someone picks one). Dark looks, and light ones after 10 PM, share one dark set. */
+const KD_LOOKS={garden:{ink:'#22301F',mut:'#5F6D59',card:'#FFFDF6',line:'#E1E6D3',acc:'#2F6B3A',serif:1},seasons:{ink:'#1A2A3A',mut:'#4E5E70',card:'#FFFFFF',line:'#DDE4EA',acc:'#24606E',serif:1},
+  bold:{ink:'#1B1B1B',mut:'#5E5A52',card:'#FFFFFF',line:'#1B1B1B',acc:'#0E7469',r:'14px'},poster:{ink:'#0A0A0A',mut:'#565656',card:'#FFFFFF',line:'#0A0A0A',acc:'#0A0A0A',r:'0px'},
+  glass:{ink:'#121826',mut:'#4C5568',card:'#FAFBFE',line:'#E1E6F2',acc:'#0E7469'},big:{ink:'#000000',mut:'#2E2E2E',card:'#FFFFFF',line:'#8A8A8A',acc:'#00594F'}};
+function kdTheme(){ const k=lookKey()||'garden', dark=lookIsDark(k)||lookNight(), L=KD_LOOKS[k]||{};
+  const t=dark?{ink:'#FFFFFF',mut:'#C3C9E0',card:'#1B2342',line:'#3A4468',acc:'#7FE3D2',accInk:'#0B1414',now:'#232D54',food:'#FFD08A',r:L.r}:{...L,accInk:'#FFFFFF',now:'#FFFFFF',food:'#8F4A08'};
+  return {...t,k,dark,serif:L.serif,r:t.r||'18px',bg:lookBg(k),flat:dark?'#10162E':kdMix(t.acc,'#FFFFFF',.07)}; }
+/** Who a chore belongs to on this screen: once it's done, whoever did it. '' = either person. */
+function kdOwner(t,ppl){ if(choreDoneToday(t)){ const by=t.repeat&&t.repeat!=='none'?t.lastDoneBy:t.doneBy; if(ppl.includes(by)) return by; } return ppl.includes(t.who)?t.who:''; }
+function kdRoutine(r){ return async()=>{ const left=rtLeft(r);
+  try{ const res=await lightsCall({action:left?'routine_off':'routine_run',id:r.id}); if(res&&res.lights) LT.data=res; toast(res&&res.errors&&res.errors.length?res.errors[0]:`${r.name} ${left?'off':'on'}`); }catch(e){ toast(e.message); }
+  if(KD.open) KD.paint(); }; }
+function kdItems(d){ const T=today();
+  return agenda(d,d).filter(it=>it.type!=='task'||(d!==T&&(!it.t.repeat||it.t.repeat==='none'))).map(it=>{   // today's chores are in the panels below
+    if(it.type==='event') return {who:it.e.who,title:eventTitle(it.e,d),sub:kdTimes(isWork(it.e)?it.e:{time:it.e.time}),past:d===T&&it.e.time&&it.e.end&&it.e.end>it.e.time&&it.e.end<nowHM(),fn:()=>isWork(it.e)?openShift(it.e,d):openEvent(it.e)};
+    if(it.type==='bill') return {who:it.b.who,title:it.b.name,sub:money0(it.b.amount)+' due',fn:()=>kdDay(d)};
+    return {who:it.t.who,title:it.t.title,sub:'To do',fn:()=>openTask(it.t)}; }); }
+const kdColor=(id,ppl)=>ppl.includes(id)||S.profiles[id]?pColor(id):'#9A6A00';
+function kdDay(d){ const its=kdItems(d), din=featOn('lists')?dinnerOn(d):null;
+  shell(d===today()?'Today':fmtDate(d,true),h('div',{style:'display:flex;flex-direction:column;gap:8px'},
+    its.length?its.map(x=>h('button',{class:'choice',type:'button',onclick:()=>{ closeSheet(); if(x.sub.indexOf('$')<0) x.fn(); }},h('span',{style:`width:6px;align-self:stretch;border-radius:3px;background:${kdColor(x.who,[])}`}),h('span',null,h('b',{text:x.title}),h('span',{text:[SOLO()||!S.profiles[x.who]?'':firstName(x.who),x.sub].filter(Boolean).join(' · ')})))):h('p',{class:'hint',text:'Nothing planned.'}),
+    din?h('p',{class:'hint',style:'margin:4px 2px 0',text:`Dinner: ${din.name}`}):null),
+    S.canWrite&&db?h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:()=>{ closeSheet(); openEvent(null,{date:d}); }},icon('plus'),'Add a plan')):null); }
+/** One tablet for everyone, so walks and meals ask who did it. */
+function kdFeed(p,part){ const ids=homePeople(); const go1=id=>async()=>{ pickPet(p.id); await petToggle(part,'fed',id); toast(`Fed ${p.name}`); };
+  if(ids.length<2) return go1(S.me)();
+  chooser(`Who fed ${p.name}?`,ids.map(id=>({label:firstName(id),desc:part==='am'?'This morning':'This evening',icon:'bowl',fn:go1(id)}))); }
+function kdGroceries(){ const g=S.tasks.filter(t=>t.list==='grocery'&&!t.done).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+  shell('Groceries',h('div',{class:'card'},g.length?g.map(t=>{ const row=h('div',{class:'row'},h('button',{class:'check',type:'button','aria-label':`Got ${t.title}`,disabled:!S.canWrite,onclick:()=>{ const x=S.tasks.find(y=>y.id===t.id); if(!x) return; row.classList.toggle('is-done',!x.done); row.firstChild.classList.toggle('on',!x.done); toggleTask(x); }},icon('check')),h('span',{class:'row-main'},h('span',{class:'row-title',text:gLabel(t)}))); return row; }):h('div',{class:'empty'},'The list is empty')),
+    h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:()=>{ closeSheet(); openAddAnything(); }},icon('plus'),'Add'))); }
+function kdSettings(){
+  const box=h('div',{style:'display:flex;flex-direction:column;gap:16px'}), file=lookPhotoInput(()=>{ paint(); KD.paint(); });
+  const paint=()=>{ const k=lookKey()||'garden', nt=kdNightAt();
+    box.replaceChildren(h('div',null,h('span',{class:'field-label',text:'Look, on this tablet'}),lookGrid(k,v=>{ lsSet(LSP+'look',v); if(v==='photo'&&!PIC_URL) file.click(); lookApply(); paint(); KD.paint(); })),
+      h('div',{class:'field'},h('span',{class:'field-label',text:'Goes dark at'}),h('div',{class:'seg',role:'group','aria-label':'Goes dark at'},KD_NIGHT.map(([v,l])=>h('button',{type:'button',class:v===nt?'on':'','aria-pressed':String(v===nt),onclick:()=>{ lsSet(LSP+'kd-night',v); paint(); }},l))),h('span',{class:'hint',text:'Until 6 AM. Tap the screen at night to see the week.'})),
+      h('p',{class:'hint',style:'margin:0',text:'Screen turning off? On the iPad: Settings, Display & Brightness, Auto-Lock, Never.'}),file); };
+  paint();
+  shell('Kitchen screen',box,h('div',{class:'sheet-foot'},h('button',{class:'btn',type:'button',onclick:()=>{ closeSheet(); closeKitchen(); }},'Open the full app'),h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
 }
-function kdChore(t){ const done=choreDoneToday(t);
-  return h('button',{class:'kd-chore'+(done?' done':''),type:'button','aria-pressed':String(done),'aria-label':`${t.title}${done?', done':''}`,onclick:()=>choreTap(t)},
-    h('span',{class:'kd-tick'},done?icon('check'):null),h('span',{text:t.title})); }
+/** From the menu on any phone: open it here, or how to put it on the iPad. */
+function openKitchenSetup(){
+  const path=location.pathname.replace(/[^/]*$/,'')+'kitchen/', url=location.origin+path;
+  const send=h('button',{class:'btn small',type:'button',onclick:async()=>{ try{ if(navigator.share) await navigator.share({title:'Homebase kitchen screen',url}); else { await navigator.clipboard.writeText(url); toast('Link copied'); } }catch(e){} }},icon('upload'),navigator.share?'Send the link to the iPad':'Copy the link');
+  shell('Kitchen screen',h('div',{style:'display:flex;flex-direction:column;gap:16px'},
+    h('p',{class:'hint',style:'margin:0;font-size:15px',text:'Your week, dinners, chores and a photo on a spare iPad or tablet.'}),
+    h('ol',{class:'kds-steps'},h('li',null,'On the iPad, open Safari and go to',h('span',{class:'kds-url',text:(location.host+path).replace(/\/$/,'')})),
+      h('li',{text:'Tap the Share button, then Add to Home Screen.'}),
+      h('li',{text:'Open the new Kitchen icon and sign in once. It opens straight to the kitchen screen from then on.'}),
+      h('li',{text:'To keep it on: Settings, Display & Brightness, Auto-Lock, Never. Leave it plugged in.'})),
+    h('div',{class:'btn-row'},send)),
+    h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:()=>{ closeSheet(); openKitchen(); }},icon('kitchen'),'Open it on this device')));
+}
 KD.paint=function(){
   if(!KD.open||!KD.el) return;
-  const n=new Date(), T=today(), hr=n.getHours(), nowM=hr*60+n.getMinutes(), night=hr>=22||hr<6;
+  const n=new Date(), T=today(), hr=n.getHours(), night=KD.night=kdDark(), E=KD.el;
   KD.min=hr+':'+n.getMinutes();
-  const sc=KD.el.scrollTop; KD.el.className='kd'+(night?' kd-night':''); KD.el.replaceChildren();
-  const exit=h('button',{class:'kd-exit',type:'button',onclick:()=>closeKitchen()},icon('x'),'Close');
+  const sc=E.scrollTop, scs=[...E.querySelectorAll('.kd-chores')].map(x=>x.scrollTop); E.className='kd'+(night?' kd-night':''); E.removeAttribute('style'); E.replaceChildren();
   if(night){
-    const D=hr<6?T:addDays(T,1), din=dinnerOn(D);
+    const D=hr<6?T:addDays(T,1), din=featOn('lists')?dinnerOn(D):null;
     const bits=agenda(D,D).filter(it=>it.type==='event').slice(0,3).map(it=>`${eventTitle(it.e,D)}${it.e.time?' '+kdTimes(it.e):''}`);
-    if(din&&!bits.some(b=>b.startsWith(din.name))) bits.push(din.out?`${din.name}${din.time?' '+kdTimes({time:din.time}):''}`:`Dinner: ${din.name}`);
-    const rs=typeof crLights==='function'?crLights().slice(0,3):[];
-    KD.el.append(exit,h('div',{class:'kd-moon','aria-hidden':'true'}),
+    if(din&&!din.event) bits.push(`Dinner: ${din.name}`);
+    const rs=crLights().slice(0,3);
+    E.append(h('div',{class:'kd-moon','aria-hidden':'true'}),
       h('div',{class:'kd-nfoot'},h('div',null,h('div',{class:'kd-nclock',text:kdClock(n)}),
-        h('p',{class:'kd-ntext',text:`${hr<6?'Today':'Tomorrow'}: ${bits.length?bits.join(' · '):'nothing planned'}`})),
-        rs.length?h('div',{class:'kd-nbtns'},rs.map(r=>h('button',{class:'kd-nbtn',type:'button',onclick:async ev=>{ const b=ev.currentTarget; b.disabled=true;
-          try{ const res=await lightsCall({action:'routine_run',id:r.id}); if(res&&res.lights) LT.data=res; toast(res&&res.errors&&res.errors.length?res.errors[0]:`${r.name} on`); }catch(e){ toast(e.message); } b.disabled=false; }},
-          icon(ICONS[r.icon]?r.icon:'bulb'),r.name))):null));
+        h('p',{class:'kd-ntext',text:`${hr<6?'Today':'Tomorrow'}: ${bits.length?bits.join(' · '):'nothing planned'}`}),h('p',{class:'kd-nhint',text:'Tap to see the week'})),
+        rs.length?h('div',{class:'kd-nbtns'},rs.map(r=>h('button',{class:'kd-nbtn',type:'button',onclick:kdRoutine(r)},icon(ICONS[r.icon]?r.icon:'bulb'),h('span',{text:r.name})))):null));
     return;
   }
-  // left: clock, weather, a photo
-  const left=h('div',{class:'kd-left'},h('div',{class:'kd-clock',text:kdClock(n)}),h('p',{class:'kd-date',text:fmtDate(T,true)}));
-  if(S.wx){ const m=/^(-?\d+)° now · (.*)$/.exec(S.wx.text||'');
-    left.append(h('div',{class:'kd-card kd-wx'},h('span',{class:'kd-wxi'},icon(S.wx.icon||'sun')),h('div',null,m?h('b',{text:m[1]+'°'}):null,h('small',{text:m?m[2]:S.wx.text})))); }
+  const th=kdTheme(), ppl=(SOLO()?[S.me]:homePeople()).filter(Boolean).slice(0,3), can=S.canWrite&&!!db&&!!S.me;
+  if(th.k==='big') E.classList.add('big');
+  const V1={'--k-ink':th.ink,'--k-mut':th.mut,'--k-card':th.card,'--k-line':th.line,'--k-acc':th.acc,'--k-acc-ink':th.accInk,'--k-now':th.now,'--k-food':th.food,'--k-r':th.r,'--k-font':th.serif?"'Fraunces',Georgia,serif":'var(--font-display)','--k-w':th.serif?'600':'800'};
+  for(const k in V1) E.style.setProperty(k,V1[k]);
+  E.style.background=th.flat; E.style.background=th.bg; if(th.k==='photo'&&PIC_URL&&!(lookNight()&&!lookIsDark(th.k))){ E.style.backgroundSize='cover'; E.style.backgroundPosition='center'; }
+  // top: the clock, who's home, and the buttons
+  const off=window.homebase&&window.homebase.isOffline()||S.status==='error', sub=[];
+  if(off) sub.push('Offline. This is the last saved copy.');
+  else if(S.status==='loading'||S.status==='slow') sub.push('Loading…');
+  else { if(!SOLO()) for(const id of ppl){ const p=presOf(id); if(!p) continue; const left=p.state==='heading'&&p.eta?Math.round(p.eta-(Date.now()-Date.parse(p.at))/6e4):0;
+      sub.push(`${firstName(id)} is ${p.state==='home'?'home':p.state==='out'?'out':left>0?`home in ${left} min`:'on the way home'}`); }
+    if(S.wx&&S.wx.text) sub.push(S.wx.text.split(' · ').slice(0,2).join(', ')); }
+  const btn=(cls,ic,l,fn)=>h('button',{type:'button',class:'kd-btn '+cls,'aria-label':l||'Kitchen screen settings',onclick:fn},icon(ic),l?h('span',null,cls==='kb-short'?[h('i',{text:l.split(' ')[0]}),l.includes(' ')?' '+l.split(' ')[1]:'']:l):null), btns=h('div',{class:'kd-btns'});
+  const rs=crLights(); if(rs.length) btns.append(btn('kb-short','bulb','Lights',()=>chooser('Lights',rs.map(r=>({label:r.name,desc:rtLeft(r)?'On now. Tap to turn off':'Tap to start',icon:ICONS[r.icon]?r.icon:'bulb',fn:kdRoutine(r)})))));
+  if(featOn('groceries')){ const c=S.tasks.filter(t=>t.list==='grocery'&&!t.done).length; btns.append(btn('kb-short','cart',c?`Groceries ${c}`:'Groceries',kdGroceries)); }
+  if(HAS_PET&&can){ const keep=S.petSel, part=petNowPart(), due=[];
+    for(const p of PETS){ pickPet(p.id); const d=petToday(); if(PET_DOG&&!petRec(d,part,'walk')) due.push([p,'walk']); else if(!petRec(d,part,'fed')) due.push([p,'fed']); } pickPet(keep);
+    if(due.length>1) btns.classList.add('tight');
+    due.slice(0,2).forEach(([p,k])=>btns.append(btn('kb-pet',k==='walk'?'paw':'bowl',`${k==='walk'?'Walk':'Feed'} ${p.name}`,()=>{ if(k==='walk'){ pickPet(p.id); openWalkQuick(part,true); } else kdFeed(p,part); }))); }
+  if(can) btns.append(btn('kb-add','plus','Add',()=>openAddAnything()));
+  btns.append(btn('kb-more','sliders','',kdSettings));
+  const head=h('header',{class:'kd-head'},h('div',{class:'kd-clock',text:kdClock(n)}),h('div',{class:'kd-date'},h('b',{text:`${WDL[wday(T)]}, ${(btns.classList.contains('tight')?MON:MONTHS)[parse(T).m-1]} ${parse(T).d}`}),sub.length?h('span',{text:sub.join(' · ')}):null),btns);
+  // the middle: seven days, with dinner at the foot of each
+  const week=h('div',{class:'kd-week'}), base=th.dark?th.card:'#FFFFFF';
+  for(let i=0;i<7;i++){ const d=addDays(T,i), its=kdItems(d), evs=h('div',{class:'kd-evs'});
+    its.forEach(x=>{ const c=kdColor(x.who,ppl), el=h('button',{type:'button',class:'kd-ev'+(x.past?' past':''),onclick:x.fn},h('b',{text:x.title}),x.sub?h('small',{text:x.sub}):null);
+      el.style.setProperty('--pc',th.dark?kdMix(c,'#FFFFFF',.6):c); el.style.background=kdMix(c,base,th.dark?.42:.15); evs.append(el); });
+    const c=h('section',{class:'kd-dayc'+(i?'':' now'),'aria-label':i?fmtDate(d,true):'Today'},h('button',{type:'button',class:'kd-dh',onclick:()=>kdDay(d)},h('span',{text:i?WD[wday(d)]:'Today'}),h('b',{text:String(parse(d).d)})),evs);
+    if(featOn('lists')){ const din=dinnerOn(d);
+      c.append(h('button',{type:'button',class:'kd-din'+(din?'':' none'),'aria-label':din?`Dinner: ${din.name}`:'Plan dinner',onclick:()=>din&&din.event?openEvent(din.event):can&&openMeal(d)},icon(din&&!din.event?din.icon:'cfork'),h('span',{text:din?din.event?'Out':din.name:'No dinner yet'}))); }
+    week.append(c); }
+  // the bottom: chores to tap for each person, then the photo (or the grocery list until there are photos)
+  const low=h('div',{class:'kd-low'}), chores=featOn('lists')?todaysChores(T):[]; let cells=0;
+  if(featOn('lists')) ppl.forEach(id=>{ const c=pColor(id), mine=chores.filter(t=>{ const o=kdOwner(t,ppl); return o===id||!o; }).sort((a,b)=>choreDoneToday(a)-choreDoneToday(b)), k=mine.filter(t=>choreDoneToday(t)).length;
+    const list=h('div',{class:'kd-chores'},mine.map(t=>{ const done=choreDoneToday(t), late=!done&&t.due<T, both=!kdOwner(t,ppl)&&ppl.length>1;
+      const note=[late?`Late, ${rel(t.due).toLowerCase()}`:'',both?'Anyone':''].filter(Boolean).join(' · ');
+      return h('button',{type:'button',class:'kd-chore'+(done?' done':''),'aria-pressed':String(done),onclick:()=>choreTap(t,id)},h('span',{class:'kd-tick'},done?icon('check'):null),h('span',null,t.title,note?h('small',{text:note}):null)); }));
+    if(!mine.length) list.append(h('p',{class:'kd-none',text:S.status==='ok'?'Nothing to do today':''}));
+    const p=h('section',{class:'kd-panel','aria-label':`${firstName(id)}'s chores`},h('div',{class:'kd-who'},pDot(id,40),h('b',{text:firstName(id)}),mine.length?h('small',{text:`${k} of ${mine.length}`}):null),list);
+    p.style.background=kdMix(c,th.dark?'#141B36':'#FFFFFF',th.dark?.22:.1); p.style.setProperty('--pc',c); p.style.setProperty('--pt',th.dark?kdMix(c,'#FFFFFF',.55):c); low.append(p); cells++; });
   const ph=kdPhoto();
-  if(ph){ const im=h('img',{alt:''}); im.src=safePhoto(ph);
-    left.append(h('figure',{class:'kd-photo'},im,h('figcaption',{text:`${ph.caption||'A memory'} · ${kdAgo(ph.date)}`}))); }
-  // a column for each person
-  const ppl=(SOLO()?[S.me]:homePeople()).filter(Boolean).slice(0,3);
-  // right: coming up, dinner, pet, groceries, shared chores
-  const right=h('div',{class:'kd-right'});
-  const up=agenda(T,addDays(T,30),{noWork:true}).filter(it=>it.type==='event'&&!(it.date===T&&ppl.includes(it.e.who))&&!(it.date===T&&it.e.time&&toMin(it.e.end||it.e.time)<nowM)).slice(0,4);
-  if(up.length) right.append(h('section',{class:'kd-card'},h('div',{class:'kd-lab',text:'Coming up'}),h('div',{class:'kd-up'},up.map(it=>{ const dd=dn(it.date)-dn(T);
-    return h('div',{class:'kd-uprow'},h('span',{class:'kd-upd',text:dd===0?'Today':dd<7?WD[wday(it.date)]:`${MON[parse(it.date).m-1]} ${parse(it.date).d}`}),
-      h('span',null,h('b',{text:eventTitle(it.e,it.date)}),it.e.time?h('small',{text:kdTimes(it.e)}):null)); }))));
-  if(featOn('lists')){ const din=dinnerOn(T);
-    right.append(h('section',{class:'kd-card kd-row'},h('span',{class:'p7-ic'+(din&&din.out?' out':'')},icon(din?din.icon:'cfork')),
-      h('div',null,h('small',{class:'kd-lab',text:'Dinner tonight'}),h('b',{text:din?din.name:'Not planned yet'}),
-        din&&din.cook&&!SOLO()&&S.profiles[din.cook]?h('small',{text:`${firstName(din.cook)} cooks`}):din&&din.time?h('small',{text:fmtTime(din.time)}):null))); }
-  if(HAS_PET&&featOn('pet')){ const miss=petsMissing(), rec=(S.pet||[]).find(x=>x.date===T&&!x.pet);
-    const done=[]; if(rec) for(const part of ['am','pm']) for(const k of ['walk','fed']) if(rec[part]&&rec[part][k]&&rec[part][k].at) done.push([k,rec[part][k].at]);
-    done.sort((a,b)=>String(b[1]).localeCompare(String(a[1])));
-    const last=done[0]?`${done[0][0]==='walk'?'Walked':'Fed'} at ${fmtTime(new Date(done[0][1]).toTimeString().slice(0,5))}`:'Nothing logged yet today';
-    const who=miss.length?miss.map(([p])=>p.name).join(', '):PET, sub=!miss.length?last:miss.length===1?`Still needs: ${miss[0][1].join(', ')}`:miss.map(([p,m])=>`${p.name}: ${m.join(', ')}`).join(' · ');
-    right.append(h('section',{class:'kd-card kd-row'},h('span',{class:'kd-pet'},icon('paw')),h('div',null,h('b',{text:who}),h('small',{class:miss.length?'kd-late':'',text:sub})))); }
-  if(featOn('groceries')){ const g=S.tasks.filter(t=>t.list==='grocery'&&!t.done).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
-    const names=g.slice(0,5).map((t,i)=>i?gLabel(t).toLowerCase():gLabel(t)).join(', ');
-    right.append(h('section',{class:'kd-card'},h('div',{class:'kd-lab',text:`Groceries${g.length?' · '+g.length:''}`}),h('p',{class:'kd-gro',text:g.length?names+(g.length>5?` +${g.length-5}`:''):'The list is empty'}))); }
-  const shared=featOn('lists')?todaysChores(T).filter(t=>!t.who||t.who==='both'||!ppl.includes(t.who)):[];
-  if(shared.length) right.append(h('section',{class:'kd-card'},h('div',{class:'kd-lab',text:SOLO()?'More chores':'Chores for everyone'}),h('div',{class:'kd-chores'},shared.map(kdChore))));
-  const grid=h('div',{class:'kd-grid',style:`--n:${ppl.length}`},left,...ppl.map(id=>kdPerson(id,T,nowM)),right);
-  KD.el.append(exit,grid); KD.el.scrollTop=sc;
+  if(ph){ const im=h('img',{alt:''}); im.src=safePhoto(ph); low.append(h('figure',{class:'kd-photo'},im,h('figcaption',null,h('b',{text:ph.caption||'A memory'}),kdAgo(ph.date)))); cells++; }
+  else if(featOn('groceries')){ const g=S.tasks.filter(t=>t.list==='grocery'&&!t.done), p=h('section',{class:'kd-panel'},h('div',{class:'kd-who'},icon('cart'),h('b',{text:'Groceries'}),g.length?h('small',{text:String(g.length)}):null),g.length?h('ul',{class:'kd-glist'},g.slice(0,5).map(t=>h('li',{text:gLabel(t)}))):h('p',{class:'kd-none',text:'The list is empty'}));
+    p.style.background=th.card; low.append(p); cells++; }
+  low.style.setProperty('--n',String(cells||1));
+  E.append(h('div',{class:'kd-day'},head,week,low));
+  // too many for a day's box: show what fits and say how many more
+  week.querySelectorAll('.kd-evs').forEach((box,i)=>{ if(box.scrollHeight<=box.clientHeight+1) return; const d=addDays(T,i), more=h('button',{type:'button',class:'kd-more',onclick:()=>kdDay(d)}); box.append(more); let k=0;
+    while(box.children.length>1&&(box.scrollHeight>box.clientHeight+1||!k)){ box.removeChild(more.previousSibling); more.textContent=`+${++k} more`; } });
+  E.scrollTop=sc; E.querySelectorAll('.kd-chores').forEach((x,i)=>{ x.scrollTop=scs[i]||0; });
 };
 
 /* BILLS: the month as a line (each bill a dot, filled once paid), then what's next. */
@@ -4142,6 +4250,11 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-23',date:'December 23, 2026',title:'A screen for the kitchen',go:{label:'Show me',fn:()=>openKitchenSetup()},items:[
+    ['kitchen','Kitchen screen: Put a spare iPad or tablet on the counter. It shows the next 7 days with dinners, everyone\'s chores, and a photo.'],
+    ['check','Tap to do things: Tick a chore in your own column and it counts as yours. Lights, groceries and Add are at the top.'],
+    ['moon','Dark at night: It goes dark at 10 PM with a big clock. Tap it to see the week.'],
+    ['home','Set it up: Tap your picture at the top, then Kitchen screen. The iPad gets its own Kitchen icon.']]},
   {v:'2026-12-22',date:'December 22, 2026',title:'A small fix',items:[
     ['moon','Winding down: The Make an evening checklist card had a giant arrow that squeezed its words. It is a normal card again.']]},
   {v:'2026-12-21e',date:'December 21, 2026',title:'Homebase, remade',items:[
@@ -4276,6 +4389,7 @@ function newsBody(n){ return h('div',{style:'display:flex;flex-direction:column;
   ...n.items.map(([ic,t])=>h('div',{class:'row',style:'padding:0;align-items:flex-start;gap:12px'},h('span',{class:'lead event'},icon(ic)),(()=>{ const i=t.indexOf(': '); return h('span',{style:'flex:1;font-size:15px;line-height:1.45'},i>0?h('b',{style:'display:block;font-size:16px',text:t.slice(0,i)}):null,i>0?t[i+2].toUpperCase()+t.slice(i+3):t); })()))); }
 async function maybeShowNews(){
   if(!lookKey()) return;   // the new look's welcome comes first and counts as this update's What's new
+  if(KD.open){ setTimeout(maybeShowNews,4000); return; }
   const latest=newsFor()[0]; if(!latest) return;
   let seen=''; try{ seen=localStorage.getItem(LSP+'seen-news')||''; }catch(e){ return; }
   if(seen>=latest.v) return;
@@ -4400,8 +4514,8 @@ async function openHome(){
       hrow('repeat','Show tips again',"Replays each tab's first-visit tip",()=>{ try{ localStorage.removeItem(LSP+'tips'); }catch(e){} S.tipsAgain=true; closeSheet(); toast('Tips will show as you visit each tab'); }),
       hrow('bell',"What's new",'Everything that changed in recent updates',openNews))); }
   box.append(group('Home screen',h('p',{class:'hint',style:'margin:0',text:`Your look, just on this phone. Now: ${(LOOKS.find(x=>x[0]===lookKey())||[0,'not picked'])[1]}.`}),h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:openHomeScreen},'Change'))));
-  box.append(group('Kitchen display',h('p',{class:'hint',style:'margin:0',text:'Turn a spare tablet or old phone into a screen for the counter: the clock, everyone\'s plans, chores, dinner and groceries. It keeps the screen on and goes dark at night.'}),
-    h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>{ closeSheet(); openKitchen(); }},icon('home'),'Open kitchen display'))));
+  box.append(group('Kitchen screen',h('p',{class:'hint',style:'margin:0',text:'Put your week, dinners and chores on a spare iPad or tablet. It has its own icon and goes dark at night.'}),
+    h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:()=>{ closeSheet(); openKitchenSetup(); }},icon('kitchen'),'Set it up'))));
   box.append(group('Customize Homebase',h('p',{class:'hint',style:'margin:0',text:'Turn off what your home doesn\'t use. It hides the tab and Today cards; nothing is deleted.'}),h('div',{class:'btn-row'},h('button',{class:'btn small',type:'button',onclick:openFeatures},'Choose what shows'))));
   // more pets: up to 6 in all
   const extras=(Array.isArray(info.pets)?info.pets:[]).map(p=>({...p}));
@@ -4530,15 +4644,15 @@ function petOverdue(){ if(!HAS_PET) return null; const all=petsMissing(); if(!al
   return all.map(([p,m])=>`${p.name} still needs: ${m.join(', ')}`).join(' · '); }
 async function petWrite(d,patch){ const r=db.doc('mallie/'+petKey(d));
   if(petDay(d)) await r.update(patch); else await r.set(S.petSel?{date:d,pet:S.petSel,...patch}:{date:d,...patch}); }
-async function petToggle(part,kind){
+async function petToggle(part,kind,by=S.me){
   if(!S.canWrite||!db||!S.me) return; const T=petToday(), cur=petRec(T,part,kind), lab=PET_PARTS.find(x=>x[0]===part)[1].toLowerCase();
   if(cur){
     if(!await safe(async()=>{await petWrite(T,{[part]:{[kind]:null}});return true;})) return;
     if(cur.act) db.doc('activity/'+cur.act).delete().catch(()=>{});
     toast(`${kind==='walk'?'Walk':'Feeding'} cleared`,'Undo',()=>safe(()=>petWrite(T,{[part]:{[kind]:{...cur,act:''}}})));
   } else {
-    const act=await logDone('pet',`${kind==='walk'?'Walked':'Fed'} ${PET} (${lab})`);
-    await safe(()=>petWrite(T,{[part]:{[kind]:{by:S.me,at:nowIso(),act:act?act.id:''}}}));
+    const act=await logDone('pet',`${kind==='walk'?'Walked':'Fed'} ${PET} (${lab})`,by);
+    await safe(()=>petWrite(T,{[part]:{[kind]:{by,at:nowIso(),act:act?act.id:''}}}));
   }
 }
 async function petMark(part,what){
@@ -4548,22 +4662,26 @@ async function petMark(part,what){
     await safe(()=>petWrite(T,{[part]:{walk:{by:S.me,at:nowIso(),act:act?act.id:'',[what]:true}}})); }
 }
 /** Walk button on the Picture home: a small sheet to say whether the dog peed or pooped (either, both or neither). */
-function openWalkQuick(part){
+function openWalkQuick(part,ask){
   const T=petToday(), r=petRec(T,part,'walk'), pick={pee:!!(r&&r.pee),poop:!!(r&&r.poop)};
+  const ids=ask&&!r?homePeople():[]; let by=ids.length>1?'':S.me;   // the kitchen screen is everyone's, so it asks who walked
+  const who=h('div',{class:'seg',role:'group','aria-label':'Who walked'}), paintWho=()=>who.replaceChildren(...ids.map(id=>h('button',{type:'button',class:id===by?'on':'','aria-pressed':String(id===by),onclick:()=>{ by=id; err.textContent=''; paintWho(); }},firstName(id))));
   const chip=(k,l,e)=>{ const b=h('button',{type:'button',class:'walk-pick','aria-pressed':String(pick[k])},h('span',{class:'walk-emo','aria-hidden':'true',text:e}),h('b',{text:l}));
     b.addEventListener('click',()=>{ pick[k]=!pick[k]; b.setAttribute('aria-pressed',String(pick[k])); }); return b; };
   const err=h('div',{class:'form-err',role:'alert'});
   const save=h('button',{class:'btn primary',type:'button'},r?'Save':'Log walk');
-  save.addEventListener('click',async()=>{ save.disabled=true;
+  save.addEventListener('click',async()=>{ if(!by){ err.textContent='Pick who walked.'; return; } save.disabled=true;
     try{
       if(r) await petWrite(T,{[part]:{walk:{pee:pick.pee,poop:pick.poop}}});
-      else { const act=await logDone('pet',`Walked ${PET} (${PET_PARTS.find(x=>x[0]===part)[1].toLowerCase()})`);
-        await petWrite(T,{[part]:{walk:{by:S.me,at:nowIso(),act:act?act.id:'',pee:pick.pee,poop:pick.poop}}}); }
+      else { const act=await logDone('pet',`Walked ${PET} (${PET_PARTS.find(x=>x[0]===part)[1].toLowerCase()})`,by);
+        await petWrite(T,{[part]:{walk:{by,at:nowIso(),act:act?act.id:'',pee:pick.pee,poop:pick.poop}}}); }
       closeSheet(); const w=[pick.pee?'peed':'',pick.poop?'pooped':''].filter(Boolean).join(' and ');
       toast(r?'Updated':`Walked ${PET}${w?', '+w:''}`);
     }catch(e){ err.textContent=errText(e); save.disabled=false; }
   });
+  if(ids.length>1) paintWho();
   shell(r?`${PET}'s walk at ${shortTime(localTime(r.at))}`:`Walked ${PET}`,h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+    ids.length>1?h('div',{class:'field'},h('span',{class:'field-label',text:'Who walked?'}),who):null,
     h('p',{class:'hint',style:'margin:0',text:'Tap what happened. Pick one, both, or neither.'}),
     h('div',{class:'walk-picks'},chip('pee','Peed','💧'),chip('poop','Pooped','💩')),err),
     h('div',{class:'sheet-foot'},save));
@@ -5458,10 +5576,10 @@ function todaysChores(T=today()){
   return S.tasks.filter(t=>t.list!=='grocery'&&(choreDoneToday(t,T)||(!t.done&&isDate(t.due)&&t.due<=T)))
     .sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||String(a.id).localeCompare(String(b.id)));   // stays put when tapped
 }
-function choreTap(t){
+function choreTap(t,by){
   if(!S.canWrite||!db){ toast('Sign in to make changes.'); return; }
   if(choreDoneToday(t)&&t.repeat&&t.repeat!=='none'){ toast(`${t.title} is done for today.`); return; }
-  toggleTask(t);
+  toggleTask(t,by);
 }
 /* CHORES BY ROOM (with Home care): every repeating chore has a bar that runs down as its next date gets closer. The room comes from the
    chore's name until someone picks one (task.room). Chores can take turns (task.turns): each time it's done, it goes to the next person. */
@@ -5769,7 +5887,7 @@ function timeTrack(v,{onSet,bars=()=>[],len=60,ro=false}){
   const st=()=>toMin(v.time), en=()=>{ if(!v.end) return st()+60; let e=toMin(v.end); if(e<=st()) e+=1440; return e; };
   const fit=()=>{ if(!v.time) return; const a=st(), b=en(), L=b-a; W=Math.max(720,Math.ceil((L+120)/240)*240);
     if(a>=s0&&b<=s0+W) return;
-    s0=[360,720].find(x=>a>=x&&b<=x+W)??Math.max(0,Math.min(Math.floor((a+b)/120-W/120)*60,Math.floor(a/60)*60)); };
+    s0=[360,720].find(x=>a>=x&&b<=x+W); if(s0===undefined) s0=Math.max(0,Math.min(Math.floor((a+b)/120-W/120)*60,Math.floor(a/60)*60)); };
   const shift=n=>{ s0=Math.max(0,Math.min(1440,s0+n)); draw(); };
   const lb=h('button',{type:'button','aria-label':'Earlier',onclick:()=>shift(-180)},icon('left')), rb=h('button',{type:'button','aria-label':'Later',onclick:()=>shift(180)},icon('right'));
   el.append(h('div',{class:'tt-hrs'},lb,hrs,rb));
@@ -6683,6 +6801,7 @@ function openMeMenu(){
     item('bell','Alerts',()=>openAlerts(),alertsOff()?h('span',{class:'me-off',text:'Off'}):null),
     item('palette','Colors and look',openTheme),
     item('home','Home and account',openHome),
+    item('kitchen','Kitchen screen',openKitchenSetup),
     OWN_APP?null:item('chat','Send feedback',()=>openFeedback(S.tab)));
   const catcher=h('div',{class:'me-catch',onclick:()=>closeMeMenu()});
   const r=btn.getBoundingClientRect();
@@ -6761,7 +6880,7 @@ async function boot(){
     setTimeout(()=>toast({ok:'Philips Hue connected',cancelled:'Hue sign-in was cancelled',expired:'That Hue sign-in took too long. Try again.',nobridge:"Signed in, but Hue couldn't find a bridge on that account",bad:"Couldn't finish connecting Hue. Try again."}[hueBack]||"Couldn't finish connecting Hue. Try again."),400); }
   const initial=location.hash.slice(1);
   S.tab=V[initial]?initial:'today';
-  if(initial==='kitchen') openKitchen();   // before go(), so the #kitchen address stays
+  if(initial==='kitchen'||/[?&]kitchen(=|&|$)/.test(location.search)) openKitchen();   // before go(), so the #kitchen address stays
   go(S.tab);
   setTimeout(maybeShowNews,1500);
   window.addEventListener('hashchange',()=>{const t=location.hash.slice(1); if(t==='kitchen'){ openKitchen(); return; } if(KD.open) closeKitchen(true); if(V[t]&&t!==S.tab) go(t);});
