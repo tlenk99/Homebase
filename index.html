@@ -1380,6 +1380,15 @@ body.lk-bold:not(.lk-night) .tabbar,body.lk-poster:not(.lk-night) .tabbar,body.l
 /* Kitchen screen (#kitchen, ?kitchen, or the kitchen/ page): full screen on a spare tablet, dark at night.
    Written without color-mix, inset, flex gap or :is so an older iPad draws it right; colors come from kdTheme(). */
 body.kd-on{overflow:hidden}
+/* the moving scene (kitchen-scene.js): two layers behind the cards, two in front that never catch a tap */
+.ks{position:fixed;left:0;top:0;pointer-events:none}
+.ks-back,.ks-air{z-index:44}
+.ks-caps,.ks-front{z-index:45}
+.ks-front{top:auto;bottom:0}
+.kd.kd-live{padding-bottom:calc(var(--ks) + 14px)}
+.kd.kd-live .kd-day{grid-gap:18px}
+@media (orientation:landscape){.kd.kd-live .kd-day{grid-template-rows:auto minmax(0,1.2fr) minmax(0,1fr)}}
+@media (orientation:portrait){.kd.kd-live .kd-day{grid-template-rows:auto auto minmax(210px,1fr);grid-gap:14px}}
 body.kd-on .scrim{z-index:46}
 body.kd-on .sheet{z-index:47}
 body.kd-on .toast{z-index:48;bottom:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px))}
@@ -2605,7 +2614,7 @@ function openHomeScreen(){
   paint();
   shell('Home screen look',box,h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
 }
-const LOOK_NEWS='2026-12-23b';
+const LOOK_NEWS='2026-12-24';
 function maybeLookWelcome(){
   if(lookKey()||document.querySelector('.lw')) return;
   if(KD.open){ setTimeout(maybeLookWelcome,3000); return; }   // the kitchen screen has its own look button
@@ -3560,11 +3569,30 @@ function kdKey(e){ if(e.key==='Escape'&&KD.open&&!document.querySelector('.sheet
 function kdVis(){ if(!document.hidden&&KD.open){ kdLock(); KD.paint(); } }
 function kdTouch(){ if(KD.night&&!document.querySelector('.sheet')) return; KD.touch=Date.now(); if(KD.open&&!KD.lock) kdLock(); }
 function kdFit(){ if(KD.open) KD.paint(); }
+/* The moving scene for the Seasons look: kitchen-scene.js draws it, and is only fetched when a tablet shows one. */
+const KD_SCENES=[['auto','Follow the calendar'],['christmas','Christmas'],['winter','Winter'],['spring','Spring'],['summer','Summer'],['fall','Fall']];
+const kdPick=()=>{ const v=lsGet(LSP+'kd-scene','auto'); return KD_SCENES.some(x=>x[0]===v)?v:'auto'; };
+const kdMoves=()=>lsGet(LSP+'kd-moves','on')!=='off';
+/** The scene to show now, or null (another look, a phone-sized screen, or the file isn't here yet: the plain look shows). */
+function kdScene(){
+  if(!KD.open||lookKey()!=='seasons'||innerWidth<700||innerHeight<600) return null;
+  if(!window.KitchenScene){ if(!KD.fetching){ KD.fetching=true; const s=document.createElement('script'); s.src='kitchen-scene.js'; s.onload=()=>KD.open&&KD.paint(); s.onerror=()=>{ KD.fetching=false; s.remove(); }; document.head.append(s); } return null; }
+  const n=new Date(), v=kdPick(), k=v==='auto'?KitchenScene.sceneFor(n):v; return {k,evening:KitchenScene.eveningAt(n)||lookNight(),fire:KitchenScene.fireworksOn(n),strip:innerHeight>innerWidth?116:innerHeight<740?96:118};
+}
+function kdShow(sc,ppl){
+  if(!sc){ if(KD.sc) KD.sc.hide(); return; }
+  if(!KD.sc) KD.sc=KitchenScene.make(); KD.sc.show(document.body);
+  KD.sc.set({scene:sc.k,evening:sc.evening,fireworks:sc.fire&&sc.evening,still:!kdMoves(),strip:sc.strip,people:ppl.map(pColor),pets:HAS_PET?PETS.filter(p=>['dog','cat'].includes(p.kind||'dog')).map(p=>({cat:p.kind==='cat'})):[]});
+}
+function kdCards(){ const r=e=>{ const b=e.getBoundingClientRect(); return {x:Math.round(b.left),y:Math.round(b.top),w:Math.round(b.width),h:Math.round(b.height)}; }, a=[...KD.el.querySelectorAll('.kd-dayc,.kd-panel,.kd-photo')]; const g=document.createRange(), d=KD.el.querySelector('.kd-date'), b=KD.el.querySelector('.kd-btns');
+  let x=0; if(d&&b){ g.selectNodeContents(d); [...d.children].forEach(c=>{ g.selectNodeContents(c); x=Math.max(x,g.getBoundingClientRect().right); }); x=(x+b.getBoundingClientRect().left)/2; } KD.sc.cards(a.map(r),a[0]?r(a[0]):null,x); }
 function openKitchen(){
   if(KD.open) return; closeSheet(); document.querySelectorAll('.tip,.tip-dim').forEach(e=>e.remove());
   KD.open=true; KD.since=Date.now(); KD.min=''; KD.wx=Date.now(); KD.touch=0;
   KD.el=h('div',{class:'kd',role:'dialog','aria-modal':'true','aria-label':'Kitchen screen'});
   KD.el.addEventListener('click',e=>{ if(KD.night&&!e.target.closest('button')){ KD.touch=Date.now(); KD.paint(); } });   // a tap at night shows the week for 2 minutes
+  KD.el.addEventListener('click',e=>{ if(!KD.night&&KD.sc&&!e.target.closest('button')) KD.sc.tap(e.clientX,e.clientY); });
+  KD.el.addEventListener('scroll',()=>{ if(KD.sc&&!KD.night) kdCards(); });
   document.body.append(KD.el); document.body.classList.add('kd-on');
   if(location.hash!=='#kitchen'){ try{ location.hash='kitchen'; }catch(e){} }
   document.addEventListener('keydown',kdKey); document.addEventListener('visibilitychange',kdVis); window.addEventListener('resize',kdFit);
@@ -3584,6 +3612,7 @@ function closeKitchen(fromHash){
   if(KD.lock){ KD.lock.release().catch(()=>{}); KD.lock=null; }
   document.removeEventListener('keydown',kdKey); document.removeEventListener('visibilitychange',kdVis); window.removeEventListener('resize',kdFit);
   document.removeEventListener('click',kdTouch,true); document.removeEventListener('input',kdTouch,true);
+  if(KD.sc) KD.sc.hide();
   if(KD.el) KD.el.remove(); KD.el=null; document.body.classList.remove('kd-on'); kdTop(null);
   const q=location.search.replace(/([?&])kitchen(=[^&]*)?(&|$)/,(m,a,b,z)=>z?a:'');
   try{ history.replaceState(null,'',location.pathname+q+'#'+(fromHash?location.hash.slice(1):S.tab)); }catch(e){}
@@ -3612,9 +3641,12 @@ function kdMix(a,b,k){ const p=x=>{ x=String(x).replace('#',''); if(x.length===3
 const KD_LOOKS={garden:{ink:'#22301F',mut:'#5F6D59',card:'#FFFDF6',line:'#E1E6D3',acc:'#2F6B3A',serif:1},seasons:{ink:'#1A2A3A',mut:'#4E5E70',card:'#FFFFFF',line:'#DDE4EA',acc:'#24606E',serif:1},
   bold:{ink:'#1B1B1B',mut:'#5E5A52',card:'#FFFFFF',line:'#1B1B1B',acc:'#0E7469',r:'14px'},poster:{ink:'#0A0A0A',mut:'#565656',card:'#FFFFFF',line:'#0A0A0A',acc:'#0A0A0A',r:'0px'},
   glass:{ink:'#121826',mut:'#4C5568',card:'#FAFBFE',line:'#E1E6F2',acc:'#0E7469'},big:{ink:'#000000',mut:'#2E2E2E',card:'#FFFFFF',line:'#8A8A8A',acc:'#00594F'}};
-function kdTheme(){ const k=lookKey()||'garden', dark=lookIsDark(k)||lookNight(), L=KD_LOOKS[k]||{};
+function kdTheme(sc){ const k=lookKey()||'garden', dark=lookIsDark(k)||lookNight()||!!(sc&&sc.evening), L=KD_LOOKS[k]||{};
   const t=dark?{ink:'#FFFFFF',mut:'#C3C9E0',card:'#1B2342',line:'#3A4468',acc:'#7FE3D2',accInk:'#0B1414',now:'#232D54',food:'#FFD08A',r:L.r}:{...L,accInk:'#FFFFFF',now:'#FFFFFF',food:'#8F4A08'};
-  return {...t,k,dark,serif:L.serif,r:t.r||'18px',bg:lookBg(k),flat:dark?'#10162E':kdMix(t.acc,'#FFFFFF',.07)}; }
+  return {...t,k,dark,serif:L.serif,r:t.r||'18px',bg:lookBg(k),flat:dark?'#10162E':kdMix(t.acc,'#FFFFFF',.07),...(sc?KD_SC[dark?'dark':'day']:{}),...(sc&&!dark?{acc:KD_SC.acc[sc.k]}:{})}; }
+/* On a scene the cards let a little of it through, and today's accent follows the season. */
+const KD_SC={day:{mut:'#40505F',card:'rgba(255,255,255,.88)',now:'rgba(255,255,255,.95)',line:'rgba(255,255,255,.9)',base:'#FFFFFF'},dark:{card:'rgba(20,27,56,.86)',now:'rgba(32,42,82,.93)',line:'rgba(160,175,225,.28)',base:'#1B2342'},
+  acc:{christmas:'#B3202B',winter:'#24606E',spring:'#A83A66',summer:'#0F6E8C',fall:'#9A4513'}};
 /** The color at the very top of the screen, for the tablet's own bar (time, Wi-Fi) and any sliver at the edges. '' puts the app's back. */
 function kdTop(th){ const m=document.querySelector('meta[name="theme-color"]'); if(!kdTop.was) kdTop.was=m.content;
   const c=!KD.open?'':!th?'#1D2549':th.k==='sky'?kdMix(kdMix(PIC_SKY[picPart()][0],PIC_SKY[picPart()][3],.35),'#000000',.78):th.k==='midnight'?'#182150':th.k==='photo'?(PIC_URL&&PIC_EDGE)||'#1B1D45':th.dark?{garden:'#2E4430',bold:'#2A2418',poster:'#0A0A0A',big:'#000000',seasons:'#1C2A44'}[th.k]||'#10131C'
@@ -3647,6 +3679,8 @@ function kdSettings(){
   const box=h('div',{style:'display:flex;flex-direction:column;gap:16px'}), file=lookPhotoInput(()=>{ paint(); KD.paint(); });
   const paint=()=>{ const k=lookKey()||'garden', nt=kdNightAt();
     box.replaceChildren(h('div',null,h('span',{class:'field-label',text:'Look, on this tablet'}),lookGrid(k,v=>{ lsSet(LSP+'look',v); if(v==='photo'&&!PIC_URL) file.click(); lookApply(); paint(); KD.paint(); })),
+      k==='seasons'?h('div',{class:'field'},h('label',{class:'field-label',for:'kd-scene',text:'Scene'}),h('select',{id:'kd-scene',onchange:e=>{ lsSet(LSP+'kd-scene',e.target.value); KD.paint(); }},KD_SCENES.map(([v,l])=>h('option',{value:v,selected:v===kdPick()},l))),
+        h('div',{class:'seg',role:'group','aria-label':'Movement',style:'margin-top:8px'},[['on','Moving'],['off','Still']].map(([v,l])=>h('button',{type:'button',class:(v==='on')===kdMoves()?'on':'','aria-pressed':String((v==='on')===kdMoves()),onclick:()=>{ lsSet(LSP+'kd-moves',v); paint(); KD.paint(); }},l))),h('span',{class:'hint',text:'Tap the snowmen and friends at the bottom to play.'})):null,
       h('div',{class:'field'},h('span',{class:'field-label',text:'Goes dark at'}),h('div',{class:'seg',role:'group','aria-label':'Goes dark at'},KD_NIGHT.map(([v,l])=>h('button',{type:'button',class:v===nt?'on':'','aria-pressed':String(v===nt),onclick:()=>{ lsSet(LSP+'kd-night',v); paint(); }},l))),h('span',{class:'hint',text:'Until 6 AM. Tap the screen at night to see the week.'})),
       h('p',{class:'hint',style:'margin:0',text:'Screen turning off? On the iPad: Settings, Display & Brightness, Auto-Lock, Never.'}),file); };
   paint();
@@ -3671,7 +3705,7 @@ KD.paint=function(){
   KD.min=hr+':'+n.getMinutes();
   const sc=E.scrollTop, scs=[...E.querySelectorAll('.kd-chores')].map(x=>x.scrollTop); E.className='kd'+(night?' kd-night':''); E.removeAttribute('style'); E.replaceChildren();
   if(night){
-    kdTop(null); const D=hr<6?T:addDays(T,1), din=featOn('lists')?dinnerOn(D):null;
+    kdShow(null); kdTop(null); const D=hr<6?T:addDays(T,1), din=featOn('lists')?dinnerOn(D):null;
     const bits=agenda(D,D).filter(it=>it.type==='event').slice(0,3).map(it=>`${eventTitle(it.e,D)}${it.e.time?' '+kdTimes(it.e):''}`);
     if(din&&!din.event) bits.push(`Dinner: ${din.name}`);
     const rs=crLights().slice(0,3);
@@ -3681,17 +3715,19 @@ KD.paint=function(){
         rs.length?h('div',{class:'kd-nbtns'},rs.map(r=>h('button',{class:'kd-nbtn',type:'button',onclick:kdRoutine(r)},icon(ICONS[r.icon]?r.icon:'bulb'),h('span',{text:r.name})))):null));
     return;
   }
-  const th=kdTheme(), ppl=(SOLO()?[S.me]:homePeople()).filter(Boolean).slice(0,3), can=S.canWrite&&!!db&&!!S.me;
-  kdTop(th); if(th.k==='big') E.classList.add('big');
+  const sc1=kdScene(), th=kdTheme(sc1), ppl=(SOLO()?[S.me]:homePeople()).filter(Boolean).slice(0,3), can=S.canWrite&&!!db&&!!S.me;
+  kdTop(th); kdShow(sc1,ppl); if(th.k==='big') E.classList.add('big');
   const V1={'--k-ink':th.ink,'--k-mut':th.mut,'--k-card':th.card,'--k-line':th.line,'--k-acc':th.acc,'--k-acc-ink':th.accInk,'--k-now':th.now,'--k-food':th.food,'--k-r':th.r,'--k-font':th.serif?"'Fraunces',Georgia,serif":'var(--font-display)','--k-w':th.serif?'600':'800'};
   for(const k in V1) E.style.setProperty(k,V1[k]);
   E.style.background=th.flat; E.style.background=th.bg; if(th.k==='photo'&&PIC_URL&&!(lookNight()&&!lookIsDark(th.k))){ E.style.backgroundSize='cover'; E.style.backgroundPosition='center'; }
+  if(sc1){ E.classList.add('kd-live'); E.style.setProperty('--ks',sc1.strip+'px'); E.style.background='none'; }
   // top: the clock, who's home, and the buttons
   const off=window.homebase&&window.homebase.isOffline()||S.status==='error', sub=[];
   if(off) sub.push('Offline. This is the last saved copy.');
   else if(S.status==='loading'||S.status==='slow') sub.push('Loading…');
   else { if(!SOLO()) for(const id of ppl){ const p=presOf(id); if(!p) continue; const left=p.state==='heading'&&p.eta?Math.round(p.eta-(Date.now()-Date.parse(p.at))/6e4):0;
       sub.push(`${firstName(id)} is ${p.state==='home'?'home':p.state==='out'?'out':left>0?`home in ${left} min`:'on the way home'}`); }
+    if(sc1&&sc1.k==='christmas'&&T.slice(5,7)==='12'){ const z=25-parse(T).d; if(z>=0) sub.push(z>1?`${z} sleeps till Christmas`:z?'1 sleep till Christmas':'Merry Christmas'); }
     if(S.wx&&S.wx.text) sub.push(S.wx.text.split(' · ').slice(0,2).join(', ')); }
   const btn=(cls,ic,l,fn)=>h('button',{type:'button',class:'kd-btn '+cls,'aria-label':l||'Kitchen screen settings',onclick:fn},icon(ic),l?h('span',null,cls==='kb-short'?[h('i',{text:l.split(' ')[0]}),l.includes(' ')?' '+l.split(' ')[1]:'']:l):null), btns=h('div',{class:'kd-btns'});
   const rs=crLights(); if(rs.length) btns.append(btn('kb-short','bulb','Lights',()=>chooser('Lights',rs.map(r=>({label:r.name,desc:rtLeft(r)?'On now. Tap to turn off':'Tap to start',icon:ICONS[r.icon]?r.icon:'bulb',fn:kdRoutine(r)})))));
@@ -3704,7 +3740,7 @@ KD.paint=function(){
   btns.append(btn('kb-more','sliders','',kdSettings));
   const head=h('header',{class:'kd-head'},h('div',{class:'kd-clock',text:kdClock(n)}),h('div',{class:'kd-date'},h('b',{text:`${WDL[wday(T)]}, ${(btns.classList.contains('tight')?MON:MONTHS)[parse(T).m-1]} ${parse(T).d}`}),sub.length?h('span',{text:sub.join(' · ')}):null),btns);
   // the middle: seven days, with dinner at the foot of each
-  const week=h('div',{class:'kd-week'}), base=th.dark?th.card:'#FFFFFF';
+  const week=h('div',{class:'kd-week'}), base=th.base||(th.dark?th.card:'#FFFFFF');
   for(let i=0;i<7;i++){ const d=addDays(T,i), its=kdItems(d), evs=h('div',{class:'kd-evs'});
     its.forEach(x=>{ const c=kdColor(x.who,ppl), el=h('button',{type:'button',class:'kd-ev'+(x.past?' past':''),onclick:x.fn},h('b',{text:x.title}),x.sub?h('small',{text:x.sub}):null);
       el.style.setProperty('--pc',th.dark?kdMix(c,'#FFFFFF',.6):c); el.style.background=kdMix(c,base,th.dark?.42:.15); evs.append(el); });
@@ -3717,7 +3753,7 @@ KD.paint=function(){
   if(featOn('lists')) ppl.forEach(id=>{ const c=pColor(id), mine=chores.filter(t=>{ const o=kdOwner(t,ppl); return o===id||!o; }).sort((a,b)=>choreDoneToday(a)-choreDoneToday(b)), k=mine.filter(t=>choreDoneToday(t)).length;
     const list=h('div',{class:'kd-chores'},mine.map(t=>{ const done=choreDoneToday(t), late=!done&&t.due<T, both=!kdOwner(t,ppl)&&ppl.length>1;
       const note=[late?`Late, ${rel(t.due).toLowerCase()}`:'',both?'Anyone':''].filter(Boolean).join(' · ');
-      return h('button',{type:'button',class:'kd-chore'+(done?' done':''),'aria-pressed':String(done),onclick:()=>choreTap(t,id)},h('span',{class:'kd-tick'},done?icon('check'):null),h('span',null,t.title,note?h('small',{text:note}):null)); }));
+      return h('button',{type:'button',class:'kd-chore'+(done?' done':''),'aria-pressed':String(done),onclick:()=>{ if(!done&&KD.sc) KD.sc.cheer(); choreTap(t,id); }},h('span',{class:'kd-tick'},done?icon('check'):null),h('span',null,t.title,note?h('small',{text:note}):null)); }));
     if(!mine.length) list.append(h('p',{class:'kd-none',text:S.status==='ok'?'Nothing to do today':''}));
     const p=h('section',{class:'kd-panel','aria-label':`${firstName(id)}'s chores`},h('div',{class:'kd-who'},pDot(id,40),h('b',{text:firstName(id)}),mine.length?h('small',{text:`${k} of ${mine.length}`}):null),list);
     p.style.background=kdMix(c,th.dark?'#141B36':'#FFFFFF',th.dark?.22:.1); p.style.setProperty('--pc',c); p.style.setProperty('--pt',th.dark?kdMix(c,'#FFFFFF',.55):c); low.append(p); cells++; });
@@ -3731,6 +3767,7 @@ KD.paint=function(){
   week.querySelectorAll('.kd-evs').forEach((box,i)=>{ if(box.scrollHeight<=box.clientHeight+1) return; const d=addDays(T,i), more=h('button',{type:'button',class:'kd-more',onclick:()=>kdDay(d)}); box.append(more); let k=0;
     while(box.children.length>1&&(box.scrollHeight>box.clientHeight+1||!k)){ box.removeChild(more.previousSibling); more.textContent=`+${++k} more`; } });
   E.scrollTop=sc; E.querySelectorAll('.kd-chores').forEach((x,i)=>{ x.scrollTop=scs[i]||0; });
+  if(sc1) kdCards();
 };
 
 /* BILLS: the month as a line (each bill a dot, filled once paid), then what's next. */
@@ -4257,6 +4294,10 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-24',date:'December 24, 2026',title:'Christmas on the kitchen screen',items:[
+    ['kitchen','Moving seasons: on the kitchen screen, pick the Seasons look. Right now it is Christmas, with snowmen, snow and Santa. Winter, spring, summer and fall each get their own.'],
+    ['sun','It plays along: tap a snowman, or tick a chore and they cheer. It turns to evening when it gets dark.'],
+    ['sliders','Your pick: choose a scene yourself, or keep it still, from the button at the top right of the kitchen screen.']]},
   {v:'2026-12-23b',date:'December 23, 2026',title:'A small fix',items:[
     ['kitchen','Kitchen screen: The white bar at the top of the iPad is gone. If you still see it, delete the Kitchen icon and add it again.']]},
   {v:'2026-12-23',date:'December 23, 2026',title:'A screen for the kitchen',go:{label:'Show me',fn:()=>openKitchenSetup()},items:[
