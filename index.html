@@ -1469,6 +1469,112 @@ body.kd-on .toast{z-index:48;bottom:24px;bottom:calc(24px + env(safe-area-inset-
   .kd-din{width:132px;margin:0 0 0 10px;padding:0 0 0 12px;border-top:0;border-left:1px solid var(--k-line)}}
 @media (max-width:860px){.kd-head{flex-wrap:wrap}.kd-btns{flex-wrap:wrap;width:100%;margin-top:12px}.kd-btns .kd-btn:first-child{margin-left:0}.kd-btn{margin-bottom:8px}}
 @media (max-width:600px){.kd-low{grid-template-columns:minmax(0,1fr)}.kd-photo{height:240px}.kd-day{height:auto;grid-template-rows:auto}.kd-dh{flex-direction:column;align-items:flex-start;width:50px}.kd-ev{max-width:100%;margin-right:4px}.kd-din{width:96px}.kd-panel{min-height:140px}.kd-btns .kd-btn{padding:0 14px;margin:0 8px 8px 0}.kd-btns .kd-btn.kb-more{padding:0}}
+/* The kitchen screen's tabs, pages and tiles. */
+.kd-shell{display:flex;height:100%}
+.kd-rail{flex:none;display:flex;flex-direction:column;justify-content:space-between;width:104px;margin-right:22px;padding:10px;border:1px solid var(--k-line);border-radius:var(--k-r);background:var(--k-card);overflow-y:auto}
+.kd-rail button{flex:0 1 78px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;padding:0;border:0;border-radius:16px;border-radius:min(16px,var(--k-r));background:none;color:var(--k-ink);font-size:16px;font-weight:600;line-height:1.1}
+.kd-rail button svg{width:27px;height:27px;flex:none;margin-bottom:6px}
+.kd-rail button.on{background:var(--k-acc);color:var(--k-acc-ink)}
+.kd-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.kd-main .kd-head{flex:none;margin-bottom:8px}
+.kd-main .kd-date span{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+/* the page keeps 10px of its own around it, so a tile's X and the snow on top aren't cut off */
+.kd-page{flex:1;min-height:0;margin:0 -10px;padding:10px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.kd.kd-live .kd-page{padding-bottom:2px}
+.kt-grid{position:relative;display:grid;grid-gap:16px;height:100%}
+.kt{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px 16px;border:1px solid var(--k-line);border-radius:var(--k-r);background:var(--k-card);color:var(--k-ink)}
+.kt.now{background:var(--k-now)}
+.kt.low{padding:10px 14px}
+.kt-b{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
+.kt-h{flex:none;display:flex;align-items:center;width:100%;min-height:34px;margin:0 0 6px;padding:0;border:0;background:none;color:inherit;text-align:left}
+.kt-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--k-font);font-weight:var(--k-w);font-size:23px;line-height:1.2}
+.kt-h small{flex:none;margin-left:8px;font-size:15px;font-weight:600;color:var(--k-mut)}
+.kt-h .pdot,.kt-h svg{flex:none;margin-right:10px}.kt-h svg{width:24px;height:24px}
+.kd-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.kd-fit{flex:1;min-height:0;overflow:hidden}
+.kd .kt-evs .kd-ev{min-height:44px;width:100%;max-width:none;margin-right:0}.kt-evs .kd-ev b{-webkit-line-clamp:1;font-size:18px}.kt-evs .kd-ev small{font-size:15px}
+.kt-evs.tight .kd-ev{display:flex;align-items:center;justify-content:space-between}.kt-evs.tight .kd-ev b{flex:0 1 auto;min-width:0;font-size:16px}.kt-evs.tight .kd-ev small{flex:none;margin-left:10px;font-size:14px}
+.kt-row{display:flex;align-items:center;width:100%;min-height:44px;padding:4px 0;border:0;border-top:1px solid var(--k-line);background:none;color:inherit;text-align:left}
+.kt-row,.kd-dr,.kd-us,.kd-rh{border-color:rgba(120,135,155,.35)}
+.kt-d{flex:none;width:62px;font-size:16px;font-weight:600;white-space:nowrap;color:var(--k-mut)}
+.kt-row i{flex:none;width:5px;height:26px;margin-right:11px;border-radius:4px}
+.kt-row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;line-height:1.25}
+.kt-row small{flex:none;margin-left:8px;font-size:15px;color:var(--k-mut)}
+.kt .kd-chore{min-height:46px;margin:0;padding:4px 0;border:0;border-radius:0;background:none;font-size:18px}
+.kt .kd-chore.done{background:none;color:var(--k-mut)}.kt .kd-chore.done small{color:var(--k-mut)}.kt .kd-chore.done .kd-tick{background:var(--pc);border-color:var(--pc);color:#fff}
+.kd-buy{display:flex;align-items:center;width:100%;min-height:44px;padding:4px 0;border:0;background:none;color:inherit;font-size:18px;font-weight:600;line-height:1.2;text-align:left}
+.kd-buy i{flex:none;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin-right:12px;border:2px solid var(--k-mut);border-radius:8px}
+.kd-buy i svg{width:17px;height:17px}.kd-buy.done{color:var(--k-mut);text-decoration:line-through}.kd-buy.done i{background:var(--k-acc);border-color:var(--k-acc);color:var(--k-acc-ink)}
+.kt-food,.kt-tom,.kt-note{display:block;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font-size:17px;line-height:1.3;text-align:left}
+.kt-food,.kt-note{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}.kt-food{flex:1;min-height:0;overflow:hidden}.kt-food .kt-h{color:var(--k-food)}.kt-food strong{display:block;margin:2px 0 4px;font-family:var(--k-font);font-weight:var(--k-w);font-size:26px;line-height:1.15;word-break:break-word}
+.kt-tom{flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;color:var(--k-mut)}
+.kt.low .kt-tom{display:none}.kt.low .kt-food strong{font-size:20px}.kt.low .kt-h{min-height:28px;margin-bottom:2px}
+.kd-sw{display:flex;align-items:center;min-height:44px}
+.kd-swn{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;padding:0;border:0;background:none;color:inherit;font-size:18px;font-weight:600;line-height:1.2;text-align:left;word-break:break-word}
+.kd-swn small{font-size:14px;font-weight:500;color:var(--k-mut)}
+.kd-tog{flex:none;width:62px;height:44px;margin-left:10px;padding:6px 3px;border:0;background:none}
+.kd-tog i{position:relative;display:block;width:56px;height:32px;border-radius:20px;background:#87919D;transition:background .15s}
+.kd-tog i:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
+.kd-tog.on i{background:#C97A12}.kd-tog.on i:after{transform:translateX(24px)}
+.kd-pet{display:flex;align-items:center;min-height:52px}.kd-pet+.kd-pet{margin-top:8px}.kt.low:not(.wide) .kd-pet>svg{display:none}.kd-pet>svg{flex:none;width:28px;height:28px;margin-right:12px}
+.kd-pet>span{flex:1;min-width:0}.kd-pet b,.kd-pet small{display:block}.kd-pet b{font-size:18px;line-height:1.2}.kd-pet small{font-size:15px;line-height:1.25;color:var(--k-mut)}
+.kt .kd-btn.kb-pet{min-width:44px;min-height:44px;padding:0 16px}.kt .kd-btn.kb-pet>span{margin:0}
+.kt-is-photos{padding:0;overflow:hidden}.kt-is-photos .kt-h,.kt-is-photos .kd-none{margin:14px 16px 0;width:auto}
+.kt-photo{position:relative;display:block;width:100%;height:100%;padding:0;border:0;border-radius:var(--k-r);overflow:hidden;background:var(--k-card);color:#fff;text-align:left}
+.kt-photo img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover}
+.kt-photo span{position:absolute;left:0;right:0;bottom:0;padding:32px 16px 12px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.65));font-size:15px}.kt-photo b{display:block;font-size:18px}
+.kt-wx,.kt-big{flex:1;display:flex;align-items:center;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left}
+.kt-wx svg{flex:none;width:50px;height:50px;margin-right:14px;color:var(--k-acc)}.kt-wx strong,.kt-wx small{display:block}
+.kt-wx strong,.kt-big strong{font-family:var(--k-font);font-weight:var(--k-w);font-size:32px;line-height:1.05}.kt-wx small{margin-top:3px;font-size:15px;color:var(--k-mut)}
+.kt-big strong{flex:none;margin-right:14px;font-size:52px;color:var(--k-acc)}.kt-big small,.kt-big b{display:block}.kt-big small{font-size:15px;color:var(--k-mut)}.kt-big b{font-size:19px;line-height:1.2}
+.kt-note{flex:1;min-height:0;overflow:hidden}.kt-nt{display:block;font-size:18px;line-height:1.35}
+.kt-is-week{padding:10px}.kt-is-week .kd-week{height:100%}.kt-is-week .kd-dayc{border-color:transparent;background:none;padding:4px}.kt-is-week .kd-dayc.now{padding:2px;border-color:var(--k-acc);border-width:2px}.kt-is-week .kd-dh b{font-size:21px}
+/* moving the tiles */
+.kt-edit .kt-h small{visibility:hidden}
+.kt-edit .kt{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.kt-edit .kt-b,.kt-ghost .kt-b{pointer-events:none}
+.kt:focus-visible{outline:3px solid var(--k-acc);outline-offset:2px}
+.kd .kt-x{position:absolute;right:-10px;top:-10px;z-index:2;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:6px solid transparent;border-radius:50%;background:var(--k-ink);background-clip:padding-box;color:#fff}
+.kd-dk .kt-x{color:#141B38}.kt-x svg{width:17px;height:17px}
+.kt-c{position:absolute;right:-10px;bottom:-10px;z-index:2;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:6px solid transparent;border-radius:50%;background:var(--k-acc);background-clip:padding-box;color:var(--k-acc-ink);cursor:nwse-resize}
+.kt-c svg{width:18px;height:18px;transform:rotate(90deg)}
+.kt-slot{border:3px dashed var(--k-acc);background:none}.kt-slot>*{visibility:hidden}
+.kt-size{z-index:3;box-shadow:0 0 0 3px var(--k-acc)}
+.kt-ghost{position:fixed;z-index:60;background:var(--k-solid);box-shadow:0 0 0 3px var(--k-acc),0 22px 40px rgba(0,0,0,.4);pointer-events:none}
+.kt-add{flex:none;display:flex;align-items:center;margin-top:10px;padding:8px 14px 8px 18px;border:1px solid var(--k-line);border-radius:var(--k-r);background:var(--k-card);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.kt-add>b{flex:none;font-size:18px;margin-right:4px}.kt-add .kd-btn{flex:none;min-height:46px;padding:0 15px;border-color:var(--k-mut);background:none}
+/* the other pages */
+@media (orientation:landscape) and (max-width:1149px){.kd-page>.kd-week .kd-din{flex-direction:column;align-items:flex-start}.kd-page>.kd-week .kd-din svg{margin:0 0 3px}.kd-page>.kd-week .kd-din span:last-child{margin-left:0}}
+.kd-page>.kd-week,.kd-two,.kd-cols,.kd-month{height:100%}
+.kd-week .kd-evs.kd-fit{flex:1 1 auto}
+.kd-two{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-gap:18px}.kd-two>:only-child{grid-column:1/-1}
+.kd-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-gap:18px}
+.kd-dins{display:flex;flex-direction:column}
+.kd-dr{flex:1 0 50px;display:flex;align-items:center;width:100%;padding:0;border:0;border-top:1px solid var(--k-line);background:none;color:inherit;text-align:left}
+.kd-dr .kt-d{width:58px;font-size:17px}.kd-dr strong{flex:none;width:42px;font-family:var(--k-font);font-weight:var(--k-w);font-size:25px}.kd-dr svg{flex:none;width:25px;height:25px;margin-right:14px;color:var(--k-food)}
+.kd-dr b{flex:1;min-width:0;font-size:20px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kd-dr.now .kt-d{color:var(--k-acc);font-weight:700}.kd-dr.none b,.kd-dr.none svg{color:var(--k-mut)}.kd-dr.none b{font-size:18px;font-weight:600}
+.kd-us{flex:none;margin:8px -4px 0;padding:10px 4px 0;border-top:1px solid var(--k-line)}.kd-us>b{display:block;margin:0 0 4px 2px;font-size:16px;color:var(--k-mut)}
+.kd-us .kd-btn{min-height:44px;margin:4px;padding:0 14px;border-color:var(--k-mut);background:none}.kd-us .kd-btn>span,.kd-btn>span:only-child{margin:0}
+.kd-rts{display:flex;flex-wrap:wrap;margin:0 -5px 11px}.kd-rts .kd-btn{margin:0 5px 10px;min-height:58px;font-size:18px}
+.kt .kd-rt{margin:6px 0 0;width:100%;border-color:var(--k-mut);background:none}.kd-btn.kd-rt.on{background:var(--k-acc);border-color:var(--k-acc);color:var(--k-acc-ink)}
+.kd-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));grid-gap:18px;align-items:start}
+.kd-rh{margin-bottom:4px;border-bottom:1px solid var(--k-line)}.kd-rh .kd-swn{font-family:var(--k-font);font-weight:var(--k-w);font-size:23px}
+.kd-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-auto-rows:210px;grid-gap:16px}
+.kd-empty{display:flex;align-items:center;justify-content:center;min-height:200px;padding:20px;border:1px solid var(--k-line);border-radius:var(--k-r);background:var(--k-card);text-align:center}
+.kd-mh{flex:none;display:flex;align-items:center;padding-left:6px}.kd-mh b{flex:1;font-family:var(--k-font);font-weight:var(--k-w);font-size:26px}.kd-mh button{width:52px;height:44px;border:0;background:none;color:inherit}.kd-mh svg{width:26px;height:26px}
+.kd-mw{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:2px 0 5px;font-size:15px;font-weight:600;color:var(--k-mut)}.kd-mw span{padding-left:7px}
+.kd-mg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.kd-md{display:flex;flex-direction:column;min-width:0;min-height:0;padding:5px;border:0;border-top:1px solid rgba(120,135,155,.35);background:none;color:inherit;text-align:left}
+.kd-md>b{flex:none;padding-left:2px;font-family:var(--k-font);font-weight:var(--k-w);font-size:20px;line-height:1.1}.kd-md.off{opacity:.45}.kd-md.was>div{opacity:.6}
+.kd-md.now{border:3px solid var(--k-acc);border-radius:10px;border-radius:min(10px,var(--k-r));padding:3px 2px 2px}.kd-md.now>b{color:var(--k-acc)}
+.kd-mc{width:100%}.kd-mc span{display:block;margin-top:3px;padding:2px 4px 2px 5px;border-left:4px solid;border-radius:5px;font-size:14px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden}
+.kd-mc .kd-more{min-height:0;padding:0 4px;font-size:13px}
+.kd.big .kt .kd-chore,.kd.big .kd-buy,.kd.big .kd-swn,.kd.big .kt-row b{font-size:20px}
+@media (min-width:1150px) and (min-height:800px){.kd-rail{width:118px}.kt-h b{font-size:26px}.kt .kd-chore,.kd-buy,.kd-swn,.kt-row b{font-size:20px}.kt-evs .kd-ev b{font-size:20px}.kt-d{width:70px}}
+@media (orientation:portrait) and (min-width:700px){.kd-main .kd-head{flex-wrap:nowrap}.kd-main .kd-btns{flex:none;width:auto;margin:0}.kd-main .kd-date{flex:1}}
+@media (orientation:portrait){.kd-rail{width:86px;margin-right:14px;padding:8px}.kd-rail button{font-size:15px}.kd-two{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.kt-is-week .kd-week{grid-gap:2px}.kt-is-week .kd-dayc{min-height:0}}
+@media (max-width:699px){.kd-shell{flex-direction:column-reverse}.kd-rail{flex-direction:row;width:auto;margin:8px 0 0;padding:5px}.kd-rail button{flex:1 1 0;min-width:0;min-height:52px;font-size:12px}.kd-rail button svg{width:22px;height:22px;margin-bottom:4px}
+  .kt-grid{grid-gap:12px}.kt{padding:12px}.kd-main{min-height:0}.kd-two,.kd-cols{height:auto;grid-template-rows:none;grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}.kd-cols>*{min-height:150px}.kd-page>.kd-week{height:auto;grid-template-rows:none;grid-auto-rows:auto}.kd-page>.kd-week .kd-evs.kd-fit{overflow:visible}.kd-mc span{font-size:11px;padding:1px 2px;border-left-width:3px}.kt-row small{display:none}}
 .kd.kd-night{display:flex;flex-direction:column;justify-content:flex-end;background:radial-gradient(ellipse at 70% 0%,#26305A 0%,#111733 45%,#05070D 100%);color:#E9E6DA}
 .kd-moon{position:absolute;top:14%;right:14%;width:90px;height:90px;border-radius:50%;background:#EFE3C2;box-shadow:0 0 60px 10px rgba(239,227,194,.16);opacity:.9}
 .kd-nfoot{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:0 2vw 2vh}
@@ -2614,7 +2720,7 @@ function openHomeScreen(){
   paint();
   shell('Home screen look',box,h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
 }
-const LOOK_NEWS='2026-12-24';
+const LOOK_NEWS='2026-12-24b';
 function maybeLookWelcome(){
   if(lookKey()||document.querySelector('.lw')) return;
   if(KD.open){ setTimeout(maybeLookWelcome,3000); return; }   // the kitchen screen has its own look button
@@ -3559,10 +3665,11 @@ function openMeal(d){
   if(!x) setTimeout(()=>name.focus(),60);
 }
 
-/* KITCHEN SCREEN: the home on a spare tablet. Seven days with dinners, big chores to tap for each person, and a photo.
+/* KITCHEN SCREEN: the home on a spare tablet. Home is a page of tiles each tablet arranges its own way (KD_TILE); tabs down the side open
+   the week, food, chores, lights and photos (KD_PAGE).
    It opens from the menu up top, from the kitchen/ page (which goes on an iPad's Home Screen as its own icon, ?kitchen), or #kitchen.
    It repaints every minute, keeps the screen on where the tablet allows it, goes dark at night, and starts over fresh at 4 AM. */
-const KD={open:false,el:null,iv:0,lock:null,since:0,min:'',wx:0,photo:null,photoAt:0,touch:0,night:false};
+const KD={open:false,el:null,iv:0,lock:null,since:0,min:'',wx:0,photo:null,photoAt:0,touch:0,night:false,tab:'home',edit:false,undo:[],month:null,drag:false,drop:null,lt:0,acting:0};
 async function kdLock(){ if(!KD.open||KD.lock||!('wakeLock' in navigator)||document.hidden) return;
   try{ KD.lock=await navigator.wakeLock.request('screen'); KD.lock.addEventListener('release',()=>{ KD.lock=null; }); }catch(e){ /* not allowed here: the screen may sleep */ } }
 function kdKey(e){ if(e.key==='Escape'&&KD.open&&!document.querySelector('.sheet')) closeKitchen(); }
@@ -3584,21 +3691,22 @@ function kdShow(sc,ppl){
   if(!KD.sc) KD.sc=KitchenScene.make(); KD.sc.show(document.body);
   KD.sc.set({scene:sc.k,evening:sc.evening,fireworks:sc.fire&&sc.evening,still:!kdMoves(),strip:sc.strip,people:ppl.map(pColor),pets:HAS_PET?PETS.filter(p=>['dog','cat'].includes(p.kind||'dog')).map(p=>({cat:p.kind==='cat'})):[]});
 }
-function kdCards(){ const r=e=>{ const b=e.getBoundingClientRect(); return {x:Math.round(b.left),y:Math.round(b.top),w:Math.round(b.width),h:Math.round(b.height)}; }, a=[...KD.el.querySelectorAll('.kd-dayc,.kd-panel,.kd-photo')]; const g=document.createRange(), d=KD.el.querySelector('.kd-date'), b=KD.el.querySelector('.kd-btns');
-  let x=0; if(d&&b){ g.selectNodeContents(d); [...d.children].forEach(c=>{ g.selectNodeContents(c); x=Math.max(x,g.getBoundingClientRect().right); }); x=(x+b.getBoundingClientRect().left)/2; } KD.sc.cards(a.map(r),a[0]?r(a[0]):null,x); }
+function kdCards(){ const r=e=>{ const b=e.getBoundingClientRect(); return {x:Math.round(b.left),y:Math.round(b.top),w:Math.round(b.width),h:Math.round(b.height)}; }, pg=KD.el.querySelector('.kd-page'), pb=pg&&pg.getBoundingClientRect(), a=[...KD.el.querySelectorAll('.kd-cap')].filter(e=>{ const b=e.getBoundingClientRect(); return pb&&b.top>=pb.top-1&&b.bottom<=pb.bottom+3; }), nw=a.find(e=>e.classList.contains('now')); const g=document.createRange(), d=KD.el.querySelector('.kd-date'), b=KD.el.querySelector('.kd-btns');
+  let x=0; if(d&&b){ g.selectNodeContents(d); [...d.children].forEach(c=>{ g.selectNodeContents(c); x=Math.max(x,g.getBoundingClientRect().right); }); x=(x+b.getBoundingClientRect().left)/2; } KD.sc.cards(a.map(r),nw?r(nw):null,x); }
 function openKitchen(){
   if(KD.open) return; closeSheet(); document.querySelectorAll('.tip,.tip-dim').forEach(e=>e.remove());
-  KD.open=true; KD.since=Date.now(); KD.min=''; KD.wx=Date.now(); KD.touch=0;
+  KD.open=true; KD.since=Date.now(); KD.min=''; KD.wx=Date.now(); KD.touch=0; KD.tab='home'; KD.edit=false; KD.month=null; KD.lt=Date.now();
   KD.el=h('div',{class:'kd',role:'dialog','aria-modal':'true','aria-label':'Kitchen screen'});
-  KD.el.addEventListener('click',e=>{ if(KD.night&&!e.target.closest('button')){ KD.touch=Date.now(); KD.paint(); } });   // a tap at night shows the week for 2 minutes
+  KD.el.addEventListener('click',e=>{ if(KD.night&&!e.target.closest('button')){ KD.touch=Date.now(); KD.paint(); } });   // a tap at night wakes it for 2 minutes
   KD.el.addEventListener('click',e=>{ if(!KD.night&&KD.sc&&!e.target.closest('button')) KD.sc.tap(e.clientX,e.clientY); });
-  KD.el.addEventListener('scroll',()=>{ if(KD.sc&&!KD.night) kdCards(); });
   document.body.append(KD.el); document.body.classList.add('kd-on');
   if(location.hash!=='#kitchen'){ try{ location.hash='kitchen'; }catch(e){} }
   document.addEventListener('keydown',kdKey); document.addEventListener('visibilitychange',kdVis); window.addEventListener('resize',kdFit);
   document.addEventListener('click',kdTouch,true); document.addEventListener('input',kdTouch,true);
   KD.iv=setInterval(()=>{ const n=new Date(), k=n.getHours()+':'+n.getMinutes(), idle=Date.now()-KD.touch;
     if(idle>5*6e4&&document.querySelector('.sheet')) closeSheet();   // someone walked away with a pop-up open
+    if(idle>5*6e4&&!KD.drag&&(KD.tab!=='home'||KD.edit)){ KD.tab='home'; KD.edit=false; KD.month=null; KD.paint(); }   // back to Home for whoever looks next
+    if(!KD.night&&!document.hidden) kdLoadLights();
     if(k===KD.min&&KD.night===kdDark()) return;
     if(Date.now()-KD.wx>30*6e4){ KD.wx=Date.now(); loadWeather(); }
     if(n.getHours()===4&&Date.now()-KD.since>6*36e5){ location.reload(); return; }   // once a night: fresh data and the newest app
@@ -3608,7 +3716,7 @@ function openKitchen(){
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(kdFit);
 }
 function closeKitchen(fromHash){
-  if(!KD.open) return; KD.open=false; clearInterval(KD.iv);
+  if(!KD.open) return; KD.open=false; clearInterval(KD.iv); if(KD.drop) KD.drop();
   if(KD.lock){ KD.lock.release().catch(()=>{}); KD.lock=null; }
   document.removeEventListener('keydown',kdKey); document.removeEventListener('visibilitychange',kdVis); window.removeEventListener('resize',kdFit);
   document.removeEventListener('click',kdTouch,true); document.removeEventListener('input',kdTouch,true);
@@ -3672,16 +3780,13 @@ function kdDay(d){ const its=kdItems(d), din=featOn('lists')?dinnerOn(d):null;
 function kdFeed(p,part){ const ids=homePeople(); const go1=id=>async()=>{ pickPet(p.id); await petToggle(part,'fed',id); toast(`Fed ${p.name}`); };
   if(ids.length<2) return go1(S.me)();
   chooser(`Who fed ${p.name}?`,ids.map(id=>({label:firstName(id),desc:part==='am'?'This morning':'This evening',icon:'bowl',fn:go1(id)}))); }
-function kdGroceries(){ const g=S.tasks.filter(t=>t.list==='grocery'&&!t.done).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
-  shell('Groceries',h('div',{class:'card'},g.length?g.map(t=>{ const row=h('div',{class:'row'},h('button',{class:'check',type:'button','aria-label':`Got ${t.title}`,disabled:!S.canWrite,onclick:()=>{ const x=S.tasks.find(y=>y.id===t.id); if(!x) return; row.classList.toggle('is-done',!x.done); row.firstChild.classList.toggle('on',!x.done); toggleTask(x); }},icon('check')),h('span',{class:'row-main'},h('span',{class:'row-title',text:gLabel(t)}))); return row; }):h('div',{class:'empty'},'The list is empty')),
-    h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:()=>{ closeSheet(); openAddAnything(); }},icon('plus'),'Add'))); }
 function kdSettings(){
   const box=h('div',{style:'display:flex;flex-direction:column;gap:16px'}), file=lookPhotoInput(()=>{ paint(); KD.paint(); });
   const paint=()=>{ const k=lookKey()||'garden', nt=kdNightAt();
     box.replaceChildren(h('div',null,h('span',{class:'field-label',text:'Look, on this tablet'}),lookGrid(k,v=>{ lsSet(LSP+'look',v); if(v==='photo'&&!PIC_URL) file.click(); lookApply(); paint(); KD.paint(); })),
       k==='seasons'?h('div',{class:'field'},h('label',{class:'field-label',for:'kd-scene',text:'Scene'}),h('select',{id:'kd-scene',onchange:e=>{ lsSet(LSP+'kd-scene',e.target.value); KD.paint(); }},KD_SCENES.map(([v,l])=>h('option',{value:v,selected:v===kdPick()},l))),
-        h('div',{class:'seg',role:'group','aria-label':'Movement',style:'margin-top:8px'},[['on','Moving'],['off','Still']].map(([v,l])=>h('button',{type:'button',class:(v==='on')===kdMoves()?'on':'','aria-pressed':String((v==='on')===kdMoves()),onclick:()=>{ lsSet(LSP+'kd-moves',v); paint(); KD.paint(); }},l))),h('span',{class:'hint',text:'Tap the snowmen and friends at the bottom to play.'})):null,
-      h('div',{class:'field'},h('span',{class:'field-label',text:'Goes dark at'}),h('div',{class:'seg',role:'group','aria-label':'Goes dark at'},KD_NIGHT.map(([v,l])=>h('button',{type:'button',class:v===nt?'on':'','aria-pressed':String(v===nt),onclick:()=>{ lsSet(LSP+'kd-night',v); paint(); }},l))),h('span',{class:'hint',text:'Until 6 AM. Tap the screen at night to see the week.'})),
+        h('div',{class:'seg',role:'group','aria-label':'Movement',style:'margin-top:8px'},[['on','Moving'],['off','Still']].map(([v,l])=>h('button',{type:'button',class:(v==='on')===kdMoves()?'on':'','aria-pressed':String((v==='on')===kdMoves()),onclick:()=>{ lsSet(LSP+'kd-moves',v); paint(); KD.paint(); }},l))),h('span',{class:'hint',text:'Tap the snowmen and friends at the bottom to play.'})):'',
+      h('div',{class:'field'},h('span',{class:'field-label',text:'Goes dark at'}),h('div',{class:'seg',role:'group','aria-label':'Goes dark at'},KD_NIGHT.map(([v,l])=>h('button',{type:'button',class:v===nt?'on':'','aria-pressed':String(v===nt),onclick:()=>{ lsSet(LSP+'kd-night',v); paint(); }},l))),h('span',{class:'hint',text:'Until 6 AM. Tap the screen at night to wake it.'})),
       h('p',{class:'hint',style:'margin:0',text:'Screen turning off? On the iPad: Settings, Display & Brightness, Auto-Lock, Never.'}),file); };
   paint();
   shell('Kitchen screen',box,h('div',{class:'sheet-foot'},h('button',{class:'btn',type:'button',onclick:()=>{ closeSheet(); closeKitchen(); }},'Open the full app'),h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
@@ -3691,7 +3796,7 @@ function openKitchenSetup(){
   const path=location.pathname.replace(/[^/]*$/,'')+'kitchen/', url=location.origin+path;
   const send=h('button',{class:'btn small',type:'button',onclick:async()=>{ try{ if(navigator.share) await navigator.share({title:'Homebase kitchen screen',url}); else { await navigator.clipboard.writeText(url); toast('Link copied'); } }catch(e){} }},icon('upload'),navigator.share?'Send the link to the iPad':'Copy the link');
   shell('Kitchen screen',h('div',{style:'display:flex;flex-direction:column;gap:16px'},
-    h('p',{class:'hint',style:'margin:0;font-size:15px',text:'Your week, dinners, chores and a photo on a spare iPad or tablet.'}),
+    h('p',{class:'hint',style:'margin:0;font-size:15px',text:'Your day, chores, dinners, groceries and lights on a spare iPad or tablet.'}),
     h('ol',{class:'kds-steps'},h('li',null,'On the iPad, open Safari and go to',h('span',{class:'kds-url',text:(location.host+path).replace(/\/$/,'')})),
       h('li',{text:'Tap the Share button, then Add to Home Screen.'}),
       h('li',{text:'Open the new Kitchen icon and sign in once. It opens straight to the kitchen screen from then on.'}),
@@ -3700,10 +3805,10 @@ function openKitchenSetup(){
     h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:()=>{ closeSheet(); openKitchen(); }},icon('kitchen'),'Open it on this device')));
 }
 KD.paint=function(){
-  if(!KD.open||!KD.el) return;
+  if(!KD.open||!KD.el||KD.drag) return;   // a finger is moving a tile: it repaints when it lifts
   const n=new Date(), T=today(), hr=n.getHours(), night=KD.night=kdDark(), E=KD.el;
   KD.min=hr+':'+n.getMinutes();
-  const sc=E.scrollTop, scs=[...E.querySelectorAll('.kd-chores')].map(x=>x.scrollTop); E.className='kd'+(night?' kd-night':''); E.removeAttribute('style'); E.replaceChildren();
+  const scs={}; E.querySelectorAll('[data-sc]').forEach(x=>{ scs[x.getAttribute('data-sc')]=x.scrollTop; }); E.className='kd'+(night?' kd-night':''); E.removeAttribute('style'); E.replaceChildren();
   if(night){
     kdShow(null); kdTop(null); const D=hr<6?T:addDays(T,1), din=featOn('lists')?dinnerOn(D):null;
     const bits=agenda(D,D).filter(it=>it.type==='event').slice(0,3).map(it=>`${eventTitle(it.e,D)}${it.e.time?' '+kdTimes(it.e):''}`);
@@ -3711,63 +3816,205 @@ KD.paint=function(){
     const rs=crLights().slice(0,3);
     E.append(h('div',{class:'kd-moon','aria-hidden':'true'}),
       h('div',{class:'kd-nfoot'},h('div',null,h('div',{class:'kd-nclock',text:kdClock(n)}),
-        h('p',{class:'kd-ntext',text:`${hr<6?'Today':'Tomorrow'}: ${bits.length?bits.join(' · '):'nothing planned'}`}),h('p',{class:'kd-nhint',text:'Tap to see the week'})),
+        h('p',{class:'kd-ntext',text:`${hr<6?'Today':'Tomorrow'}: ${bits.length?bits.join(' · '):'nothing planned'}`}),h('p',{class:'kd-nhint',text:'Tap to wake it'})),
         rs.length?h('div',{class:'kd-nbtns'},rs.map(r=>h('button',{class:'kd-nbtn',type:'button',onclick:kdRoutine(r)},icon(ICONS[r.icon]?r.icon:'bulb'),h('span',{text:r.name})))):null));
     return;
   }
   const sc1=kdScene(), th=kdTheme(sc1), ppl=(SOLO()?[S.me]:homePeople()).filter(Boolean).slice(0,3), can=S.canWrite&&!!db&&!!S.me;
   kdTop(th); kdShow(sc1,ppl); if(th.k==='big') E.classList.add('big');
-  const V1={'--k-ink':th.ink,'--k-mut':th.mut,'--k-card':th.card,'--k-line':th.line,'--k-acc':th.acc,'--k-acc-ink':th.accInk,'--k-now':th.now,'--k-food':th.food,'--k-r':th.r,'--k-font':th.serif?"'Fraunces',Georgia,serif":'var(--font-display)','--k-w':th.serif?'600':'800'};
+  E.classList.toggle('kd-dk',!!th.dark); const V1={'--k-solid':th.dark?'#26325F':'#FFFFFF','--k-ink':th.ink,'--k-mut':th.mut,'--k-card':th.card,'--k-line':th.line,'--k-acc':th.acc,'--k-acc-ink':th.accInk,'--k-now':th.now,'--k-food':th.food,'--k-r':th.r,'--k-font':th.serif?"'Fraunces',Georgia,serif":'var(--font-display)','--k-w':th.serif?'600':'800'};
   for(const k in V1) E.style.setProperty(k,V1[k]);
   E.style.background=th.flat; E.style.background=th.bg; if(th.k==='photo'&&PIC_URL&&!(lookNight()&&!lookIsDark(th.k))){ E.style.backgroundSize='cover'; E.style.backgroundPosition='center'; }
   if(sc1){ E.classList.add('kd-live'); E.style.setProperty('--ks',sc1.strip+'px'); E.style.background='none'; }
-  // top: the clock, who's home, and the buttons
+  // the page: tabs down the side (along the bottom on something small), the clock on top, then the tab that's open
+  if(!kdTabs().some(t=>t[0]===KD.tab)) KD.tab='home'; if(KD.tab!=='home') KD.edit=false;
   const off=window.homebase&&window.homebase.isOffline()||S.status==='error', sub=[];
   if(off) sub.push('Offline. This is the last saved copy.');
   else if(S.status==='loading'||S.status==='slow') sub.push('Loading…');
+  else if(KD.edit) sub.push('Drag a tile to move it. Pull its corner to resize it.');
   else { if(!SOLO()) for(const id of ppl){ const p=presOf(id); if(!p) continue; const left=p.state==='heading'&&p.eta?Math.round(p.eta-(Date.now()-Date.parse(p.at))/6e4):0;
       sub.push(`${firstName(id)} is ${p.state==='home'?'home':p.state==='out'?'out':left>0?`home in ${left} min`:'on the way home'}`); }
     if(sc1&&sc1.k==='christmas'&&T.slice(5,7)==='12'){ const z=25-parse(T).d; if(z>=0) sub.push(z>1?`${z} sleeps till Christmas`:z?'1 sleep till Christmas':'Merry Christmas'); }
     if(S.wx&&S.wx.text) sub.push(S.wx.text.split(' · ').slice(0,2).join(', ')); }
-  const btn=(cls,ic,l,fn)=>h('button',{type:'button',class:'kd-btn '+cls,'aria-label':l||'Kitchen screen settings',onclick:fn},icon(ic),l?h('span',null,cls==='kb-short'?[h('i',{text:l.split(' ')[0]}),l.includes(' ')?' '+l.split(' ')[1]:'']:l):null), btns=h('div',{class:'kd-btns'});
-  const rs=crLights(); if(rs.length) btns.append(btn('kb-short','bulb','Lights',()=>chooser('Lights',rs.map(r=>({label:r.name,desc:rtLeft(r)?'On now. Tap to turn off':'Tap to start',icon:ICONS[r.icon]?r.icon:'bulb',fn:kdRoutine(r)})))));
-  if(featOn('groceries')){ const c=S.tasks.filter(t=>t.list==='grocery'&&!t.done).length; btns.append(btn('kb-short','cart',c?`Groceries ${c}`:'Groceries',kdGroceries)); }
-  if(HAS_PET&&can){ const keep=S.petSel, part=petNowPart(), due=[];
-    for(const p of PETS){ pickPet(p.id); const d=petToday(); if(PET_DOG&&!petRec(d,part,'walk')) due.push([p,'walk']); else if(!petRec(d,part,'fed')) due.push([p,'fed']); } pickPet(keep);
-    if(due.length>1) btns.classList.add('tight');
-    due.slice(0,2).forEach(([p,k])=>btns.append(btn('kb-pet',k==='walk'?'paw':'bowl',`${k==='walk'?'Walk':'Feed'} ${p.name}`,()=>{ if(k==='walk'){ pickPet(p.id); openWalkQuick(part,true); } else kdFeed(p,part); }))); }
-  if(can) btns.append(btn('kb-add','plus','Add',()=>openAddAnything()));
-  btns.append(btn('kb-more','sliders','',kdSettings));
-  const head=h('header',{class:'kd-head'},h('div',{class:'kd-clock',text:kdClock(n)}),h('div',{class:'kd-date'},h('b',{text:`${WDL[wday(T)]}, ${(btns.classList.contains('tight')?MON:MONTHS)[parse(T).m-1]} ${parse(T).d}`}),sub.length?h('span',{text:sub.join(' · ')}):null),btns);
-  // the middle: seven days, with dinner at the foot of each
-  const week=h('div',{class:'kd-week'}), base=th.base||(th.dark?th.card:'#FFFFFF');
-  for(let i=0;i<7;i++){ const d=addDays(T,i), its=kdItems(d), evs=h('div',{class:'kd-evs'});
-    its.forEach(x=>{ const c=kdColor(x.who,ppl), el=h('button',{type:'button',class:'kd-ev'+(x.past?' past':''),onclick:x.fn},h('b',{text:x.title}),x.sub?h('small',{text:x.sub}):null);
-      el.style.setProperty('--pc',th.dark?kdMix(c,'#FFFFFF',.6):c); el.style.background=kdMix(c,base,th.dark?.42:.15); evs.append(el); });
-    const c=h('section',{class:'kd-dayc'+(i?'':' now'),'aria-label':i?fmtDate(d,true):'Today'},h('button',{type:'button',class:'kd-dh',onclick:()=>kdDay(d)},h('span',{text:i?WD[wday(d)]:'Today'}),h('b',{text:String(parse(d).d)})),evs);
-    if(featOn('lists')){ const din=dinnerOn(d);
-      c.append(h('button',{type:'button',class:'kd-din'+(din?'':' none'),'aria-label':din?`Dinner: ${din.name}`:'Plan dinner',onclick:()=>din&&din.event?openEvent(din.event):can&&openMeal(d)},icon(din&&!din.event?din.icon:'cfork'),h('span',{text:din?din.event?'Out':din.name:'No dinner yet'}))); }
-    week.append(c); }
-  // the bottom: chores to tap for each person, then the photo (or the grocery list until there are photos)
-  const low=h('div',{class:'kd-low'}), chores=featOn('lists')?todaysChores(T):[]; let cells=0;
-  if(featOn('lists')) ppl.forEach(id=>{ const c=pColor(id), mine=chores.filter(t=>{ const o=kdOwner(t,ppl); return o===id||!o; }).sort((a,b)=>choreDoneToday(a)-choreDoneToday(b)), k=mine.filter(t=>choreDoneToday(t)).length;
-    const list=h('div',{class:'kd-chores'},mine.map(t=>{ const done=choreDoneToday(t), late=!done&&t.due<T, both=!kdOwner(t,ppl)&&ppl.length>1;
-      const note=[late?`Late, ${rel(t.due).toLowerCase()}`:'',both?'Anyone':''].filter(Boolean).join(' · ');
-      return h('button',{type:'button',class:'kd-chore'+(done?' done':''),'aria-pressed':String(done),onclick:()=>{ if(!done&&KD.sc) KD.sc.cheer(); choreTap(t,id); }},h('span',{class:'kd-tick'},done?icon('check'):null),h('span',null,t.title,note?h('small',{text:note}):null)); }));
-    if(!mine.length) list.append(h('p',{class:'kd-none',text:S.status==='ok'?'Nothing to do today':''}));
-    const p=h('section',{class:'kd-panel','aria-label':`${firstName(id)}'s chores`},h('div',{class:'kd-who'},pDot(id,40),h('b',{text:firstName(id)}),mine.length?h('small',{text:`${k} of ${mine.length}`}):null),list);
-    p.style.background=kdMix(c,th.dark?'#141B36':'#FFFFFF',th.dark?.22:.1); p.style.setProperty('--pc',c); p.style.setProperty('--pt',th.dark?kdMix(c,'#FFFFFF',.55):c); low.append(p); cells++; });
-  const ph=kdPhoto();
-  if(ph){ const im=h('img',{alt:''}); im.src=safePhoto(ph); low.append(h('figure',{class:'kd-photo'},im,h('figcaption',null,h('b',{text:ph.caption||'A memory'}),kdAgo(ph.date)))); cells++; }
-  else if(featOn('groceries')){ const g=S.tasks.filter(t=>t.list==='grocery'&&!t.done), p=h('section',{class:'kd-panel'},h('div',{class:'kd-who'},icon('cart'),h('b',{text:'Groceries'}),g.length?h('small',{text:String(g.length)}):null),g.length?h('ul',{class:'kd-glist'},g.slice(0,5).map(t=>h('li',{text:gLabel(t)}))):h('p',{class:'kd-none',text:'The list is empty'}));
-    p.style.background=th.card; low.append(p); cells++; }
-  low.style.setProperty('--n',String(cells||1));
-  E.append(h('div',{class:'kd-day'},head,week,low));
-  // too many for a day's box: show what fits and say how many more
-  week.querySelectorAll('.kd-evs').forEach((box,i)=>{ if(box.scrollHeight<=box.clientHeight+1) return; const d=addDays(T,i), more=h('button',{type:'button',class:'kd-more',onclick:()=>kdDay(d)}); box.append(more); let k=0;
-    while(box.children.length>1&&(box.scrollHeight>box.clientHeight+1||!k)){ box.removeChild(more.previousSibling); more.textContent=`+${++k} more`; } });
-  E.scrollTop=sc; E.querySelectorAll('.kd-chores').forEach((x,i)=>{ x.scrollTop=scs[i]||0; });
+  const btn=(cls,ic,l,fn)=>h('button',{type:'button',class:'kd-btn '+cls,onclick:fn},ic?icon(ic):null,h('span',{text:l})), btns=h('div',{class:'kd-btns'}), W={T,th,ppl,can};
+  if(KD.edit) btns.append(btn('','','Start over',()=>kdKeep('')),btn('','','Undo',()=>{ if(KD.undo.length){ lsSet(LSP+'kd-tiles',KD.undo.pop()); KD.paint(); } else toast('Nothing to undo'); }),btn('kb-add','check','Done',()=>{ KD.edit=false; KD.paint(); }));
+  else { if(KD.tab==='home'&&window.PointerEvent) btns.append(btn('','grip','Move tiles',()=>{ KD.edit=true; KD.undo=[]; KD.paint(); }));
+    if(KD.tab==='week') btns.append(btn('','cal',KD.month===null?'Month':'Week',()=>{ KD.month=KD.month===null?0:null; KD.paint(); }));
+    if(can) btns.append(btn('kb-add','plus','Add',()=>openAddAnything())); }
+  const head=h('header',{class:'kd-head'},h('div',{class:'kd-clock',text:kdClock(n)}),h('div',{class:'kd-date'},h('b',{text:`${WDL[wday(T)]}, ${MONTHS[parse(T).m-1]} ${parse(T).d}`}),sub.length?h('span',{text:sub.join(' · ')}):null),btns);
+  const rail=h('nav',{class:'kd-rail','aria-label':'Kitchen screen'},kdTabs().map(([k,l,ic])=>h('button',{type:'button',class:k===KD.tab?'on':'','aria-current':k===KD.tab?'page':null,onclick:()=>kdGo(k)},icon(ic),h('span',{text:l}))),
+    h('button',{type:'button',onclick:kdSettings},icon('sliders'),h('span',{text:'More'})));
+  const page=h('div',{class:'kd-page kp-'+KD.tab+(KD.edit?' kt-edit':''),'data-sc':'page-'+KD.tab},KD_PAGE[KD.tab](W));
+  page.addEventListener('scroll',()=>{ if(KD.sc&&!KD.night) kdCards(); });
+  E.append(h('div',{class:'kd-shell'},rail,h('div',{class:'kd-main'},head,page,KD.edit?kdAddBar(W):null)));
+  kdFitAll(E);
+  E.querySelectorAll('[data-sc]').forEach(x=>{ x.scrollTop=scs[x.getAttribute('data-sc')]||0; });
   if(sc1) kdCards();
+};
+/** Boxes that can't scroll show what fits, then say how many more. */
+function kdFitAll(E){ E.querySelectorAll('.kd-fit').forEach(box=>{ const over=()=>box.scrollHeight>box.clientHeight+1; if(!over()) return;
+  box.classList.add('tight'); if(!over()||!box.children.length) return;
+  const more=h('button',{type:'button',class:'kd-more',onclick:box.kdMore}); box.append(more); let k=0;
+  while(box.children.length>1&&(over()||!k)){ box.removeChild(more.previousSibling); more.textContent=`+${++k} more`; } }); }
+
+/* The tabs. More opens the settings. */
+const KD_TABS=[['home','Home','home'],['week','Week','cal'],['food','Food','cfork'],['chores','Chores','check'],['lights','Lights','bulb'],['photos','Photos','image']];
+const kdTabs=()=>KD_TABS.filter(([k])=>k==='food'?featOn('lists')||featOn('groceries'):k==='chores'?featOn('lists'):k==='lights'?featOn('lights')&&lightsOn():true);
+function kdGo(k){ if(k==='more') return kdSettings(); KD.tab=k; KD.edit=false; KD.month=null; const p=KD.el&&KD.el.querySelector('.kd-page'); if(p) p.scrollTop=0; KD.paint(); if(k==='lights') kdLoadLights(true); }
+
+/* ---------- pieces used by the tiles and the tabs ---------- */
+function kdEv(x,W,day){ const c=kdColor(x.who,W.ppl), th=W.th, el=h('button',{type:'button',class:'kd-ev'+(x.past?' past':''),onclick:x.fn},h('b',{text:x.title}),x.sub||day?h('small',{text:[day,x.sub].filter(Boolean).join(' · ')}):null);
+  el.style.setProperty('--pc',th.dark?kdMix(c,'#FFFFFF',.6):c); el.style.background=kdMix(c,th.base||(th.dark?th.card:'#FFFFFF'),th.dark?.42:.15); return el; }
+/** Which chores go under a person, and how many are done. */
+function kdMine(id,W){ const mine=todaysChores(W.T).filter(t=>{ const o=kdOwner(t,W.ppl); return o===id||!o; }).sort((a,b)=>choreDoneToday(a)-choreDoneToday(b)); return {mine,k:mine.filter(t=>choreDoneToday(t)).length}; }
+function kdChore(t,id,W){ const done=choreDoneToday(t), late=!done&&t.due<W.T, both=!kdOwner(t,W.ppl)&&W.ppl.length>1, note=[late?`Late, ${rel(t.due).toLowerCase()}`:'',both?'Anyone':''].filter(Boolean).join(' · ');
+  return h('button',{type:'button',class:'kd-chore'+(done?' done':''),'aria-pressed':String(done),onclick:()=>{ if(!done&&KD.sc) KD.sc.cheer(); choreTap(t,id); }},h('span',{class:'kd-tick'},done?icon('check'):null),h('span',null,t.title,note?h('small',{text:note}):null)); }
+const kdPc=(el,id,th)=>{ const c=pColor(id); el.style.setProperty('--pc',c); el.style.setProperty('--pt',th.dark?kdMix(c,'#FFFFFF',.55):c); return el; };
+const kdNone=t=>h('p',{class:'kd-none',text:S.status==='ok'?t:''});
+/** The grocery list. What was just ticked stays a minute, so a slip can be tapped back. */
+function kdShop(){ return S.tasks.filter(t=>t.list==='grocery'&&(!t.done||Date.now()-Date.parse(t.doneAt||0)<6e4)).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)))
+  .map(t=>h('button',{type:'button',class:'kd-buy'+(t.done?' done':''),'aria-pressed':String(!!t.done),disabled:!S.canWrite,onclick:()=>{ const x=S.tasks.find(y=>y.id===t.id); if(x) toggleTask(x); }},h('i',null,t.done?icon('check'):null),h('span',{text:gLabel(t)}))); }
+const kdShopN=()=>S.tasks.filter(t=>t.list==='grocery'&&!t.done).length;
+
+/* Lights. Other phones change them too, so what's shown is read again every 5 minutes, and when the Lights tab opens. */
+const kdLights=()=>(LT.data&&LT.data.lights)||[];
+const kdRooms=()=>[...new Set(kdLights().map(l=>l.room||''))].map(r=>({r,ls:kdLights().filter(l=>(l.room||'')===r)}));
+async function kdLoadLights(force){ if(!KD.open||!featOn('lights')||!lightsOn()||(!force&&Date.now()-(KD.lt||0)<5*6e4)) return; KD.lt=Date.now();
+  try{ const d=await lightsCall({action:'list'}); if(!KD.acting) LT.data=d; if(KD.open) KD.paint(); }catch(e){ /* keeps what it had; tries again in 5 minutes */ } }
+async function kdLight(body,now){ now(); KD.acting=(KD.acting||0)+1; KD.paint(); let bad=false;
+  try{ const d=await lightsCall(body); if(d&&d.lights&&KD.acting<2) LT.data=d; if(d&&d.errors&&d.errors.length) toast(d.errors[0]); }catch(e){ bad=true; toast(e.message); }
+  KD.acting--; if(bad) kdLoadLights(true); if(KD.open) KD.paint(); }
+function kdSwitch(name,on,fn,open,away){ return h('div',{class:'kd-sw'},open?h('button',{type:'button',class:'kd-swn',onclick:open},name,away?h('small',{text:'Not responding'}):null):h('span',{class:'kd-swn',text:name}),
+  h('button',{type:'button',class:'kd-tog'+(on?' on':''),role:'switch','aria-checked':String(on),'aria-label':name,onclick:fn},h('i'))); }
+const kdRoomSwitch=({r,ls})=>{ const on=ls.some(l=>l.is_on); return kdSwitch(r||'Lights',on,()=>kdLight({action:'room',room:r,on:!on},()=>ls.forEach(l=>{ l.is_on=!on; }))); };
+
+/** Every pet: what's done in this part of the day, and a button for what isn't. */
+function kdPets(W){ const keep=S.petSel, part=petNowPart(), d=petToday(), out=[];
+  for(const p of PETS){ pickPet(p.id); const w=PET_DOG?petRec(d,part,'walk'):null, f=petRec(d,part,'fed'), at=r=>kdClock(new Date(r.at));
+    const need=PET_DOG&&!w?'walk':!f?'fed':'', said=[w?`Walked ${at(w)}`:'',f?`${w?'fed':'Fed'} ${at(f)}`:''].filter(Boolean).join(', ');
+    out.push(h('div',{class:'kd-pet'},icon('paw'),h('span',null,h('b',{text:p.name}),h('small',{text:said||(PET_DOG?'Not walked yet':'Not fed yet')})),
+      need&&W.can?h('button',{type:'button',class:'kd-btn kb-pet','aria-label':`${need==='walk'?'Walk':'Feed'} ${p.name}`,onclick:()=>{ if(need==='walk'){ pickPet(p.id); openWalkQuick(part,true); } else kdFeed(p,part); }},h('span',{text:need==='walk'?'Walk':'Feed'})):null)); }
+  pickPet(keep); return out; }
+function kdDinner(d,can){ const x=dinnerOn(d); return {x,fn:()=>x&&x.event?openEvent(x.event):can&&openMeal(d),label:x?x.event?`Out: ${eventTitle(x.event,d)}`:x.name:''}; }
+const kdCook=x=>x&&x.cook&&S.profiles[x.cook]?x.cook:'';
+
+/* ---------- the tiles on Home ----------
+   Kept on this tablet as [key, wide, tall] in reading order: wide out of 12 columns, tall in rows (4 fill the page). */
+function kdTileDefs(W){ const L=featOn('lists'), D=[['today','Today','sun',5,2],['next','Coming up','cal',4,2]];
+  if(L) D.push(['food','Tonight','cfork',3,2],...W.ppl.map(id=>['c:'+id,firstName(id),'check',3,2]));
+  if(featOn('groceries')) D.push(['shop','Groceries','cart',3,2]);
+  if(featOn('lights')&&lightsOn()&&(!LT.data||kdLights().length||crLights().length)) D.push(['lights','Lights','bulb',3,1]);
+  if(HAS_PET) D.push(['pet',PETS.length>1?'Pets':PET,'paw',3,1]);
+  D.push(['photos','Photos','image',4,2,1],['week','The week','kitchen',12,2,1]); if(S.wx) D.push(['wx','Weather','partly',3,1,1]);
+  if(featOn('bills')) D.push(['bills','Bills','bill',4,2,1]); D.push(['big','Next big day','cake',3,1,1]); if(!SOLO()) D.push(['notes','Latest note','chat',4,1,1]);
+  return D.map(([k,l,ic,w,hh,extra])=>({k,l,ic,w,h:hh,extra})); }
+function kdTiles(W){ const defs=kdTileDefs(W); let a=null; try{ a=JSON.parse(lsGet(LSP+'kd-tiles','')||'null'); }catch(e){}
+  const clamp=(v,lo,hi,d)=>Number.isFinite(+v)&&+v?Math.max(lo,Math.min(hi,Math.round(+v))):d;
+  if(Array.isArray(a)) return {own:true,list:a.map(t=>{ const d=Array.isArray(t)&&defs.find(x=>x.k===t[0]); return d?{...d,w:clamp(t[1],3,12,d.w),h:clamp(t[2],1,4,d.h)}:null; }).filter((t,i,z)=>t&&z.findIndex(y=>y&&y.k===t.k)===i)};
+  return {own:false,list:defs.filter(d=>!d.extra)}; }
+/** Save a new arrangement ('' = back to how it came), remembering the last one for Undo. */
+function kdKeep(v){ KD.undo.push(lsGet(LSP+'kd-tiles','')); if(KD.undo.length>30) KD.undo.shift(); lsSet(LSP+'kd-tiles',v?JSON.stringify(v.map(t=>[t.k,t.w,t.h])):''); KD.touch=Date.now(); KD.paint(); }
+const kdCols=()=>innerWidth<700?2:innerWidth>=innerHeight?12:6;
+/** Each tile goes in the first gap it fits, so nothing overlaps and moving one slides the rest. */
+function kdPack(list,cols,fill){ const g=[], at=(x,y)=>g[y]&&g[y][x], wide=t=>cols===12?t.w:cols===6?(t.w>=5?6:3):(t.w>=5?2:1); let rows=0;
+  const out=list.map(t=>{ const w=wide(t); for(let y=0;;y++) for(let x=0;x+w<=cols;x++){ let ok=true; for(let j=0;j<t.h&&ok;j++) for(let i=0;i<w;i++) if(at(x+i,y+j)){ ok=false; break; }
+    if(ok){ for(let j=0;j<t.h;j++){ g[y+j]=g[y+j]||[]; for(let i=0;i<w;i++) g[y+j][x+i]=1; } rows=Math.max(rows,y+t.h); return {x,y,w,h:t.h}; } } });
+  if(fill) out.forEach(p=>{ for(;p.x+p.w<cols;p.w++){ let ok=true; for(let j=0;j<p.h;j++) if(at(p.x+p.w,p.y+j)) ok=false; if(!ok) break; for(let j=0;j<p.h;j++) g[p.y+j][p.x+p.w]=1; } });   // as it comes: no holes at the end of a row
+  return {out,rows}; }
+function kdPlace(grid,list,own){ const cols=kdCols(), {out,rows}=kdPack(list,cols,!own); grid.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`; grid.style.gridTemplateRows=`repeat(${Math.max(rows,cols===12?4:cols===6?6:1)},minmax(${cols===2?'112px':cols===6?'88px':'100px'},1fr))`;
+  list.forEach((t,i)=>{ const p=out[i], el=[...grid.children].find(c=>c.getAttribute('data-k')===t.k); if(el) el.style.gridArea=`${p.y+1} / ${p.x+1} / span ${p.h} / span ${p.w}`; }); }
+const kdHead=(l,go,n,ic)=>h(go?'button':'div',{class:'kt-h',type:go?'button':null,onclick:go||null},ic||null,h('b',{text:l}),n?h('small',{text:String(n)}):null);
+const kdBox=(cls,kids,more)=>{ const b=h('div',{class:'kd-fit '+cls},kids); b.kdMore=more; return b; };
+const KD_TILE={
+  today(W){ const its=kdItems(W.T).sort((a,b)=>(a.past?1:0)-(b.past?1:0)); return [kdHead('Today',()=>kdDay(W.T)),kdBox('kt-evs',its.length?its.map(x=>kdEv(x,W)):kdNone('Nothing planned today'),()=>kdDay(W.T))]; },
+  next(W){ const rows=[]; for(let i=1;i<8&&rows.length<9;i++){ const d=addDays(W.T,i); kdItems(d).forEach(x=>rows.push(h('button',{type:'button',class:'kt-row',onclick:x.fn},h('span',{class:'kt-d',text:`${WD[wday(d)]} ${parse(d).d}`}),h('i',{style:`background:${W.th.dark?kdMix(kdColor(x.who,W.ppl),'#FFFFFF',.7):kdColor(x.who,W.ppl)}`}),h('b',{text:x.title}),x.sub&&x.sub!=='To do'?h('small',{text:x.sub}):null))); }
+    return [kdHead('Coming up',()=>kdGo('week')),kdBox('kt-rows',rows.length?rows:kdNone('Nothing in the next 7 days'),()=>kdGo('week'))]; },
+  food(W){ const a=kdDinner(W.T,W.can), b=kdDinner(addDays(W.T,1),W.can), ck=kdCook(a.x);
+    return [h('button',{type:'button',class:'kt-food',onclick:a.fn},h('span',{class:'kt-h'},icon(a.x&&!a.x.event?a.x.icon:'cfork'),h('b',{text:'Tonight'})),h('strong',{text:a.label||'No dinner yet'}),h('span',{text:ck?`${firstName(ck)} cooks`:a.x?'':W.can?'Tap to pick one':''})),h('button',{type:'button',class:'kt-tom',onclick:b.fn},`Tomorrow: ${b.label||'not picked'}`)]; },
+  shop(){ const n=kdShopN(), l=kdShop(); return [kdHead('Groceries',()=>kdGo('food'),n||''),h('div',{class:'kd-scroll','data-sc':'t-shop'},l.length?l:kdNone('The list is empty'))]; },
+  lights(W,t){ const rooms=kdRooms(), rs=crLights(), go=()=>kdGo('lights'), kids=rooms.map(kdRoomSwitch).concat(t.h>1||!rooms.length?rs.map(kdRtBtn):[]);
+    return [t.h>1?kdHead('Lights',go):null,h('div',{class:'kd-scroll','data-sc':'t-lights'},LT.data?kids.length?kids:kdNone('No lights yet'):h('p',{class:'kd-none',text:'Checking the lights…'}))]; },
+  pet(W){ return [h('div',{class:'kd-scroll kt-pets','data-sc':'t-pet'},kdPets(W))]; },
+  photos(){ const ph=kdPhoto(); if(!ph) return [kdHead('Photos'),kdNone('Photos you add on the Us tab show here')]; const im=h('img',{alt:''}); im.src=safePhoto(ph); return [h('button',{type:'button',class:'kt-photo',onclick:()=>viewMemory(ph)},im,h('span',null,h('b',{text:ph.caption||'A memory'}),kdAgo(ph.date)))]; },
+  week(W){ return [kdWeek(W,true)]; },
+  wx(){ const [a,...b]=(S.wx?S.wx.text:'').split(' · '); return [h('div',{class:'kt-wx'},icon((S.wx&&S.wx.icon)||'sun'),h('span',null,h('strong',{text:a.replace(' now','')}),h('small',{text:b.join(' · ')})))]; },
+  bills(W){ const l=S.bills.filter(b=>isDate(b.due)&&b.due<=addDays(W.T,45)).sort((a,b)=>a.due.localeCompare(b.due)); return [kdHead('Bills'),kdBox('kt-rows',l.length?l.map(b=>h('div',{class:'kt-row'},h('b',{text:b.name}),h('small',{text:`${money0(b.amount)} · ${b.due<W.T?'late':rel(b.due)}`}))):kdNone('Nothing due soon'),()=>shell('Bills',h('div',{class:'card'},l.map(b=>h('div',{class:'row'},h('span',{class:'row-main'},h('span',{class:'row-title',text:b.name}),h('span',{class:'row-meta'},h('span',{text:rel(b.due)}))),h('b',{text:money0(b.amount)}))))))]; },
+  big(){ const b=bigDays()[0]; return b?[h('button',{type:'button',class:'kt-big',onclick:()=>openEvent(b.e)},h('strong',{text:b.days?String(b.days):'Today'}),h('span',null,b.days?h('small',{text:b.days===1?'sleep till':'sleeps till'}):null,h('b',{text:eventTitle(b.e,b.d)})))]:[kdHead('Next big day'),kdNone('Add a birthday or anniversary to count down to it')]; },
+  notes(){ const x=[...S.notes].sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0]; return [h('button',{type:'button',class:'kt-note',onclick:openNotesSheet},h('span',{class:'kt-h'},x&&S.profiles[x.by]?pDot(x.by,28):icon('chat'),h('b',{text:x?firstName(x.by):'Notes'}),x?h('small',{text:ago(x.at)}):null),h('span',{class:'kt-nt',text:x?x.text||'':'Leave a note for each other'}))]; }
+};
+function kdPersonTile(id,W){ const {mine,k}=kdMine(id,W); return [kdHead(firstName(id),()=>kdGo('chores'),mine.length?`${k} of ${mine.length}`:'',pDot(id,30)),h('div',{class:'kd-scroll','data-sc':'t-'+id},mine.length?mine.map(t=>kdChore(t,id,W)):kdNone('Nothing to do today'))]; }
+const kdRtBtn=r=>{ const left=rtLeft(r); return h('button',{type:'button',class:'kd-btn kd-rt'+(left?' on':''),onclick:kdRoutine(r)},icon(ICONS[r.icon]?r.icon:'bulb'),h('span',{text:left?`${r.name}, off in ${left} min`:r.name})); };
+function kdTile(t,W){ const el=h('section',{class:'kt kt-is-'+(t.k.startsWith('c:')?'chores':t.k)+(t.h<2?' low':'')+(t.w>=6?' wide':'')+(KD.edit?'':' kd-cap')+(t.k==='today'&&!KD.edit?' now':''),'data-k':t.k,'aria-label':t.l}), body=h('div',{class:'kt-b'},(t.k.startsWith('c:')?kdPersonTile(t.k.slice(2),W):KD_TILE[t.k](W,t)));
+  if(t.k.startsWith('c:')) kdPc(el,t.k.slice(2),W.th);
+  el.append(body); if(!KD.edit) return el;
+  body.setAttribute('aria-hidden','true'); el.tabIndex=0; el.setAttribute('aria-label',`${t.l}. Arrow keys move it`);
+  const x=h('button',{type:'button',class:'kt-x','aria-label':`Take ${t.l} off`,onclick:()=>kdKeep(kdTiles(W).list.filter(y=>y.k!==t.k))},icon('x')), c=h('span',{class:'kt-c','aria-hidden':'true'});
+  c.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M12 5h7v7M12 19H5v-7"/></svg>';
+  el.append(x,c); el.addEventListener('pointerdown',e=>{ if(e.target.closest('.kt-x')) return; kdGrab(e,el,t.k,W,!!e.target.closest('.kt-c')); });
+  el.addEventListener('keydown',e=>{ const by={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key]; if(!by||e.target!==el) return; e.preventDefault(); const l=kdTiles(W).list, i=l.findIndex(y=>y.k===t.k), j=i+by; if(j<0||j>=l.length) return; l.splice(j,0,l.splice(i,1)[0]); kdKeep(l); const f=[...KD.el.querySelectorAll('.kt')].find(y=>y.getAttribute('data-k')===t.k); if(f) f.focus(); });
+  return el; }
+/** A finger on a tile (to move it) or on its corner (to resize it). The others slide as it goes; nothing is saved until it lifts. */
+function kdGrab(e0,el,k,W,size){
+  if(KD.drag||e0.button) return; e0.preventDefault(); KD.drag=true;
+  const grid=el.parentNode, page=grid.parentNode, list=kdTiles(W).list, first=JSON.stringify(list.map(t=>[t.k,t.w,t.h])), me=list.find(t=>t.k===k), cols=kdCols(), r=el.getBoundingClientRect(), px=e0.clientX, py=e0.clientY, gap=16;
+  const now=[kdPack(list,cols,!kdTiles(W).own).out[list.indexOf(me)]][0], cw=(grid.clientWidth+gap)/cols, rh=(el.offsetHeight+gap)/me.h, still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let ghost=null, over=k, last=e0, iv=0;
+  const slide=()=>{ const kids=[...grid.children], a=kids.map(c=>c.getBoundingClientRect()); kdPlace(grid,list,true);
+    if(!still) kids.forEach((c,i)=>{ if(c===el&&!size) return; const b=c.getBoundingClientRect(), x=a[i].left-b.left, y=a[i].top-b.top; if(!x&&!y) return; c.style.transition='none'; c.style.transform=`translate(${x}px,${y}px)`; c.getBoundingClientRect(); c.style.transition='transform .2s ease-out'; c.style.transform=''; }); };
+  // where tiles are going, not where they are mid-slide
+  const under=(x,y)=>{ const g=grid.getBoundingClientRect(), c=[...grid.children].find(c=>{ const l=g.left+c.offsetLeft-gap/2, t=g.top+c.offsetTop-gap/2; return x>=l&&x<=l+c.offsetWidth+gap&&y>=t&&y<=t+c.offsetHeight+gap; }); return c?c.getAttribute('data-k'):x>g.left&&x<g.right&&y>g.top?'end':null; };
+  if(!size){ ghost=el.cloneNode(true); ghost.className+=' kt-ghost'; ghost.removeAttribute('data-k'); ghost.style.cssText+=`;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;grid-area:auto`; KD.el.append(ghost); el.classList.add('kt-slot'); }
+  else el.classList.add('kt-size');
+  const at=e=>{ const x=e.clientX, y=e.clientY;
+    if(size){ let w=Math.max(1,Math.min(cols,Math.round(now.w+(x-px)/cw))), hh=Math.max(1,Math.min(4,Math.round(me.h0+(y-py)/rh))); w=cols===12?Math.max(3,w):cols===6?(w>4?6:3):(w>1?6:3); if(w!==me.w&&(cols===12||(w>=5)!==(me.w>=5))||hh!==me.h){ if(cols===12||(w>=5)!==(me.w>=5)) me.w=w; me.h=hh; slide(); } return; }
+    ghost.style.transform=`translate(${x-px}px,${y-py}px) rotate(-1.5deg) scale(1.02)`;
+    const u=under(x,y); if(u===over) return; over=u; if(!u||u===k) return;
+    const i=list.indexOf(me), j=u==='end'?list.length-1:list.findIndex(t=>t.k===u); if(j<0||i===j) return; list.splice(j,0,list.splice(i,1)[0]); slide(); over=under(x,y); };
+  me.h0=me.h;
+  const move=e=>{ if(e.pointerId!==e0.pointerId) return; e.preventDefault(); last=e; at(e); };
+  const up=e=>{ if(e&&e.pointerId!==e0.pointerId) return; clearInterval(iv); removeEventListener('pointermove',move); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); if(ghost) ghost.remove(); KD.drag=false; KD.drop=null;
+    if(!KD.open) return; if(JSON.stringify(list.map(t=>[t.k,t.w,t.h]))!==first&&e&&e.type!=='pointercancel') kdKeep(list); else KD.paint(); };
+  // near the top or bottom of a page that scrolls, keep going
+  iv=setInterval(()=>{ const b=page.getBoundingClientRect(), d=last.clientY<b.top+40?-14:last.clientY>b.bottom-40?14:0; if(!d||page.scrollHeight<=page.clientHeight) return; const s=page.scrollTop; page.scrollTop+=d; if(page.scrollTop!==s&&!size) at(last); },30);
+  KD.drop=up; addEventListener('pointermove',move,{passive:false}); addEventListener('pointerup',up); addEventListener('pointercancel',up);
+}
+function kdAddBar(W){ const has=kdTiles(W).list.map(t=>t.k), more=kdTileDefs(W).filter(d=>!has.includes(d.k));
+  return h('div',{class:'kt-add'},h('b',{text:more.length?'Add':'Every tile is on the page'}),more.map(d=>h('button',{type:'button',class:'kd-btn',onclick:()=>kdKeep(kdTiles(W).list.concat(d))},icon(d.ic),h('span',{text:d.l})))); }
+
+/* ---------- the pages ---------- */
+/** Seven days, with dinner at the foot of each. */
+function kdWeek(W,tile){ const week=h('div',{class:'kd-week'});
+  for(let i=0;i<7;i++){ const d=addDays(W.T,i), evs=kdBox('kd-evs',kdItems(d).map(x=>kdEv(x,W)),()=>kdDay(d));
+    const c=h('section',{class:'kd-dayc'+(tile?'':' kd-cap')+(i?'':' now'),'aria-label':i?fmtDate(d,true):'Today'},h('button',{type:'button',class:'kd-dh',onclick:()=>kdDay(d)},h('span',{text:i?WD[wday(d)]:'Today'}),h('b',{text:String(parse(d).d)})),evs);
+    if(featOn('lists')&&!tile){ const din=dinnerOn(d);
+      c.append(h('button',{type:'button',class:'kd-din'+(din?'':' none'),'aria-label':din?`Dinner: ${din.name}`:'Plan dinner',onclick:kdDinner(d,W.can).fn},icon(din&&!din.event?din.icon:'cfork'),h('span',{text:din?din.event?'Out':din.name:'No dinner yet'}))); }
+    week.append(c); }
+  return week; }
+function kdMonth(W){ const t=parse(W.T), z=t.y*12+t.m-1+KD.month, y=Math.floor(z/12), m=z-y*12+1, first=ymd(y,m,1), n=Math.ceil((wday(first)+dim(y,m))/7), go=k=>()=>{ KD.month+=k; KD.paint(); }, g=h('div',{class:'kd-mg',style:`grid-template-rows:repeat(${n},minmax(0,1fr))`});
+  for(let i=0;i<n*7;i++){ const d=addDays(first,i-wday(first)), p=parse(d); g.append(h('button',{type:'button',class:'kd-md'+(d===W.T?' now':'')+(p.m!==m?' off':d<W.T?' was':''),'aria-label':fmtDate(d,true),onclick:()=>kdDay(d)},h('b',{text:String(p.d)}),kdBox('kd-mc',p.m!==m?[]:kdItems(d).map(x=>{ const c=kdColor(x.who,W.ppl), s=h('span',{text:x.title}); s.style.background=kdMix(c,W.th.base||(W.th.dark?W.th.card:'#FFFFFF'),W.th.dark?.42:.16); s.style.borderLeftColor=W.th.dark?kdMix(c,'#FFFFFF',.6):c; return s; }),null))); }
+  return h('section',{class:'kt kd-cap kd-month'},h('div',{class:'kd-mh'},h('b',{text:MONTHS[m-1]+(y!==t.y?` ${y}`:'')}),h('button',{type:'button','aria-label':'Month before',onclick:go(-1)},icon('left')),h('button',{type:'button','aria-label':'Next month',onclick:go(1)},icon('right'))),h('div',{class:'kd-mw','aria-hidden':'true'},WD.map(d=>h('span',{text:d}))),g); }
+const KD_PAGE={
+  home(W){ const {own,list}=kdTiles(W), g=h('div',{class:'kt-grid'},list.map(t=>kdTile(t,W))); kdPlace(g,list,own||KD.edit);
+    return list.length?g:h('div',{class:'kd-empty'},kdNone('No tiles here. Tap Move tiles to add some.')); },
+  week:W=>KD.month===null?kdWeek(W):kdMonth(W),
+  food(W){ const cards=[];
+    if(featOn('lists')) cards.push(h('section',{class:'kt kd-cap'},kdHead('Dinners'),h('div',{class:'kd-scroll kd-dins','data-sc':'dins'},[0,1,2,3,4,5,6].map(i=>{ const d=addDays(W.T,i), {x,fn,label}=kdDinner(d,W.can), ck=kdCook(x);
+      return h('button',{type:'button',class:'kd-dr'+(i?'':' now')+(x?'':' none'),onclick:fn},h('span',{class:'kt-d',text:i?WD[wday(d)]:'Today'}),h('strong',{text:String(parse(d).d)}),icon(x?x.event?'cfork':x.icon:'plus'),h('b',{text:label||'Pick a dinner'}),ck?pDot(ck,30):null); }))));
+    if(featOn('groceries')){ const n=kdShopN(), l=kdShop(), low=W.can?runningLow().map(x=>x.name):[], us=W.can?[...new Set(low.concat(groceryUsuals().map(u=>u.name)))].slice(0,8):[];
+      cards.push(h('section',{class:'kt kd-cap'},kdHead('Groceries',null,n?`${n} left`:''),h('div',{class:'kd-scroll','data-sc':'shop'},l.length?l:kdNone('The list is empty')),us.length?h('div',{class:'kd-us'},h('b',{text:'Out of something? Tap it'}),us.map(u=>h('button',{type:'button',class:'kd-btn',onclick:async()=>{ await addGrocery([u]); toast(`Added ${u}`); }},h('span',{text:'+ '+u})))):null)); }
+    return h('div',{class:'kd-two'},cards); },
+  chores(W){ const soon=S.tasks.filter(t=>t.list!=='grocery'&&!t.done&&isDate(t.due)&&t.due>W.T&&t.due<=addDays(W.T,7)).sort((a,b)=>a.due.localeCompare(b.due));
+    return h('div',{class:'kd-cols'},W.ppl.map(id=>{ const {mine,k}=kdMine(id,W), p=kdPc(h('section',{class:'kd-panel kd-cap','aria-label':`${firstName(id)}'s chores`},h('div',{class:'kd-who'},pDot(id,40),h('b',{text:firstName(id)}),mine.length?h('small',{text:`${k} of ${mine.length}`}):null),h('div',{class:'kd-chores','data-sc':'c-'+id},mine.length?mine.map(t=>kdChore(t,id,W)):kdNone('Nothing to do today'))),id,W.th);
+        p.style.background=kdMix(pColor(id),W.th.dark?'#141B36':'#FFFFFF',W.th.dark?.22:.1); return p; }),
+      h('section',{class:'kt kd-cap'},kdHead('Next 7 days'),h('div',{class:'kd-scroll kt-rows','data-sc':'soon'},soon.length?soon.map(t=>h('button',{type:'button',class:'kt-row',onclick:()=>openTask(t)},h('span',{class:'kt-d',text:`${WD[wday(t.due)]} ${parse(t.due).d}`}),h('i',{style:`background:${kdColor(t.who,W.ppl)}`}),h('b',{text:t.title}))):kdNone('Nothing coming up')),
+        (S.routines||[]).length?h('div',{class:'kd-us'},h('b',{text:'Checklists'}),S.routines.map(r=>h('button',{type:'button',class:'kd-btn',onclick:()=>crOpen(r.id)},h('span',{text:r.name})))):null)); },
+  lights(){ const rs=crLights(), rooms=kdRooms(), any=kdLights().some(l=>l.is_on)&&!rs.some(x=>/^(all|lights) off$/i.test(x.name.trim()));   // their own Lights off does the same job
+    if(!LT.data) return h('div',{class:'kd-empty'},h('p',{class:'kd-none',text:'Checking the lights…'}));
+    if(!rs.length&&!rooms.length) return h('div',{class:'kd-empty'},kdNone('No lights yet. Connect them on the Lights tab in the full app.'));
+    return h('div',null,h('div',{class:'kd-rts'},rs.map(kdRtBtn),any?h('button',{type:'button',class:'kd-btn kd-rt',onclick:()=>rooms.filter(x=>x.ls.some(l=>l.is_on)).forEach(x=>kdLight({action:'room',room:x.r,on:false},()=>x.ls.forEach(l=>{ l.is_on=false; })))},icon('power'),h('span',{text:'All off'})):null),
+      h('div',{class:'kd-rooms'},rooms.map(x=>h('section',{class:'kt kd-cap'},h('div',{class:'kd-rh'},kdRoomSwitch(x)),x.ls.map(l=>kdSwitch(l.name,!!l.is_on,()=>{ const to=!l.is_on; kdLight({action:'set',id:l.id,on:to},()=>{ l.is_on=to; }); },()=>openLight(l),!l.reachable)))))); },
+  photos(){ const all=(S.memories||[]).filter(m=>safePhoto(m)).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,24);
+    return all.length?h('div',{class:'kd-pics'},all.map(m=>{ const im=h('img',{alt:'',loading:'lazy'}); im.src=safePhoto(m); return h('button',{type:'button',class:'kt-photo',onclick:()=>viewMemory(m)},im,h('span',null,h('b',{text:m.caption||'A memory'}),kdAgo(m.date))); })):h('div',{class:'kd-empty'},kdNone('Photos you add on the Us tab show here.')); }
 };
 
 /* BILLS: the month as a line (each bill a dot, filled once paid), then what's next. */
@@ -4294,10 +4541,14 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-24b',date:'December 24, 2026',title:'A new kitchen screen',items:[
+    ['kitchen','Everything on Home: today, what is coming up, dinner, chores, groceries, lights and pets, all on one page.'],
+    ['cal','Tabs on the side: Week (or the whole month), Food, Chores, Lights and Photos.'],
+    ['grip','Move the tiles: tap Move tiles, then drag one where you want it. Pull its corner to resize it, tap the X to take it off, or add more at the bottom. Each tablet keeps its own.']]},
   {v:'2026-12-24',date:'December 24, 2026',title:'Christmas on the kitchen screen',items:[
     ['kitchen','Moving seasons: on the kitchen screen, pick the Seasons look. Right now it is Christmas, with snowmen, snow and Santa. Winter, spring, summer and fall each get their own.'],
     ['sun','It plays along: tap a snowman, or tick a chore and they cheer. It turns to evening when it gets dark.'],
-    ['sliders','Your pick: choose a scene yourself, or keep it still, from the button at the top right of the kitchen screen.']]},
+    ['sliders','Your pick: choose a scene yourself, or keep it still, under More on the kitchen screen.']]},
   {v:'2026-12-23b',date:'December 23, 2026',title:'A small fix',items:[
     ['kitchen','Kitchen screen: The white bar at the top of the iPad is gone. If you still see it, delete the Kitchen icon and add it again.']]},
   {v:'2026-12-23',date:'December 23, 2026',title:'A screen for the kitchen',go:{label:'Show me',fn:()=>openKitchenSetup()},items:[
@@ -6609,6 +6860,7 @@ V.lights={
     this.paint();
   },
   paint(){
+    if(KD.open) KD.paint();
     if(LT.drag) return;   // a finger is on a dimmer: don't rebuild the tile under it
     const R=this.root; if(!R) return; const d=LT.data;
     const none=HOME&&!HOME.lights_mode&&(!d||(!(d.lights||[]).length&&!(d.buttons||[]).length&&!(d.routines||[]).length));

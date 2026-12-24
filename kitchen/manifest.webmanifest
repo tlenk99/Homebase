@@ -2,7 +2,7 @@
   "id": "../?kitchen",
   "name": "Homebase Kitchen",
   "short_name": "Kitchen",
-  "description": "Your week, dinners and chores on a spare tablet.",
+  "description": "Your day, chores, dinners and lights on a spare tablet.",
   "start_url": "../?kitchen",
   "scope": "../",
   "display": "standalone",
