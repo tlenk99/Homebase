@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="Homebase">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F2F5F4">
+<script>/* The Kitchen icon on a tablet: the kitchen screen's own background runs up behind the time and Wi-Fi, instead of a white bar. */
+if(/[?&]kitchen(=|&|$)/.test(location.search)) document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content='black-translucent';</script>
 <meta name="description" content="Shared calendar, grocery lists, bills, the dog and your lights, for one person or two. Free.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Homebase">
@@ -1382,7 +1384,7 @@ body.kd-on .scrim{z-index:46}
 body.kd-on .sheet{z-index:47}
 body.kd-on .toast{z-index:48;bottom:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .kd{position:fixed;top:0;left:0;right:0;bottom:0;z-index:45;overflow-y:auto;-webkit-overflow-scrolling:touch;color:var(--k-ink);animation:fade .25s;padding:20px;
-  padding:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+  padding:max(20px,calc(env(safe-area-inset-top,0px) + 12px)) max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
 .kd,.kd *{box-sizing:border-box}
 .kd button{font-family:var(--font-body);-webkit-tap-highlight-color:transparent;cursor:pointer}
 .kd-day{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.3fr) minmax(0,1fr);grid-gap:16px;height:100%}
@@ -2603,7 +2605,7 @@ function openHomeScreen(){
   paint();
   shell('Home screen look',box,h('div',{class:'sheet-foot'},h('button',{class:'btn primary',type:'button',onclick:closeSheet},'Done')));
 }
-const LOOK_NEWS='2026-12-23';
+const LOOK_NEWS='2026-12-23b';
 function maybeLookWelcome(){
   if(lookKey()||document.querySelector('.lw')) return;
   if(KD.open){ setTimeout(maybeLookWelcome,3000); return; }   // the kitchen screen has its own look button
@@ -3582,7 +3584,7 @@ function closeKitchen(fromHash){
   if(KD.lock){ KD.lock.release().catch(()=>{}); KD.lock=null; }
   document.removeEventListener('keydown',kdKey); document.removeEventListener('visibilitychange',kdVis); window.removeEventListener('resize',kdFit);
   document.removeEventListener('click',kdTouch,true); document.removeEventListener('input',kdTouch,true);
-  if(KD.el) KD.el.remove(); KD.el=null; document.body.classList.remove('kd-on');
+  if(KD.el) KD.el.remove(); KD.el=null; document.body.classList.remove('kd-on'); kdTop(null);
   const q=location.search.replace(/([?&])kitchen(=[^&]*)?(&|$)/,(m,a,b,z)=>z?a:'');
   try{ history.replaceState(null,'',location.pathname+q+'#'+(fromHash?location.hash.slice(1):S.tab)); }catch(e){}
 }
@@ -3613,6 +3615,11 @@ const KD_LOOKS={garden:{ink:'#22301F',mut:'#5F6D59',card:'#FFFDF6',line:'#E1E6D3
 function kdTheme(){ const k=lookKey()||'garden', dark=lookIsDark(k)||lookNight(), L=KD_LOOKS[k]||{};
   const t=dark?{ink:'#FFFFFF',mut:'#C3C9E0',card:'#1B2342',line:'#3A4468',acc:'#7FE3D2',accInk:'#0B1414',now:'#232D54',food:'#FFD08A',r:L.r}:{...L,accInk:'#FFFFFF',now:'#FFFFFF',food:'#8F4A08'};
   return {...t,k,dark,serif:L.serif,r:t.r||'18px',bg:lookBg(k),flat:dark?'#10162E':kdMix(t.acc,'#FFFFFF',.07)}; }
+/** The color at the very top of the screen, for the tablet's own bar (time, Wi-Fi) and any sliver at the edges. '' puts the app's back. */
+function kdTop(th){ const m=document.querySelector('meta[name="theme-color"]'); if(!kdTop.was) kdTop.was=m.content;
+  const c=!KD.open?'':!th?'#1D2549':th.k==='sky'?kdMix(kdMix(PIC_SKY[picPart()][0],PIC_SKY[picPart()][3],.35),'#000000',.78):th.k==='midnight'?'#182150':th.k==='photo'?(PIC_URL&&PIC_EDGE)||'#1B1D45':th.dark?{garden:'#2E4430',bold:'#2A2418',poster:'#0A0A0A',big:'#000000',seasons:'#1C2A44'}[th.k]||'#10131C'
+    :th.k==='seasons'?{winter:'#9FB8D6',spring:'#FDEFF3',summer:'#FFF1D6',fall:'#FBEBDD'}[lookSeason()]:{garden:'#E8F0DF',bold:'#F2B53C',glass:'#E9ECF5'}[th.k]||'#FFFFFF';
+  m.content=c||kdTop.was; document.documentElement.style.background=c; }
 /** Who a chore belongs to on this screen: once it's done, whoever did it. '' = either person. */
 function kdOwner(t,ppl){ if(choreDoneToday(t)){ const by=t.repeat&&t.repeat!=='none'?t.lastDoneBy:t.doneBy; if(ppl.includes(by)) return by; } return ppl.includes(t.who)?t.who:''; }
 function kdRoutine(r){ return async()=>{ const left=rtLeft(r);
@@ -3664,7 +3671,7 @@ KD.paint=function(){
   KD.min=hr+':'+n.getMinutes();
   const sc=E.scrollTop, scs=[...E.querySelectorAll('.kd-chores')].map(x=>x.scrollTop); E.className='kd'+(night?' kd-night':''); E.removeAttribute('style'); E.replaceChildren();
   if(night){
-    const D=hr<6?T:addDays(T,1), din=featOn('lists')?dinnerOn(D):null;
+    kdTop(null); const D=hr<6?T:addDays(T,1), din=featOn('lists')?dinnerOn(D):null;
     const bits=agenda(D,D).filter(it=>it.type==='event').slice(0,3).map(it=>`${eventTitle(it.e,D)}${it.e.time?' '+kdTimes(it.e):''}`);
     if(din&&!din.event) bits.push(`Dinner: ${din.name}`);
     const rs=crLights().slice(0,3);
@@ -3675,7 +3682,7 @@ KD.paint=function(){
     return;
   }
   const th=kdTheme(), ppl=(SOLO()?[S.me]:homePeople()).filter(Boolean).slice(0,3), can=S.canWrite&&!!db&&!!S.me;
-  if(th.k==='big') E.classList.add('big');
+  kdTop(th); if(th.k==='big') E.classList.add('big');
   const V1={'--k-ink':th.ink,'--k-mut':th.mut,'--k-card':th.card,'--k-line':th.line,'--k-acc':th.acc,'--k-acc-ink':th.accInk,'--k-now':th.now,'--k-food':th.food,'--k-r':th.r,'--k-font':th.serif?"'Fraunces',Georgia,serif":'var(--font-display)','--k-w':th.serif?'600':'800'};
   for(const k in V1) E.style.setProperty(k,V1[k]);
   E.style.background=th.flat; E.style.background=th.bg; if(th.k==='photo'&&PIC_URL&&!(lookNight()&&!lookIsDark(th.k))){ E.style.backgroundSize='cover'; E.style.backgroundPosition='center'; }
@@ -4250,6 +4257,8 @@ function openFeatures(){
 /* WHAT'S NEW: after an update people will notice, a short sheet shows once on each phone; past updates stay in Home & account. */
 // An entry or item can be for one app only: app:'own' / 'friends' on an entry, or a third item field 'own' / 'friends'.
 const NEWS=[
+  {v:'2026-12-23b',date:'December 23, 2026',title:'A small fix',items:[
+    ['kitchen','Kitchen screen: The white bar at the top of the iPad is gone. If you still see it, delete the Kitchen icon and add it again.']]},
   {v:'2026-12-23',date:'December 23, 2026',title:'A screen for the kitchen',go:{label:'Show me',fn:()=>openKitchenSetup()},items:[
     ['kitchen','Kitchen screen: Put a spare iPad or tablet on the counter. It shows the next 7 days with dinners, everyone\'s chores, and a photo.'],
     ['check','Tap to do things: Tick a chore in your own column and it counts as yours. Lights, groceries and Add are at the top.'],
